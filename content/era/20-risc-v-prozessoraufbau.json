@@ -1,0 +1,2053 @@
+{
+  "schemaVersion": 1,
+  "id": "era-20",
+  "module": "ERA",
+  "number": 20,
+  "slug": "risc-v-prozessoraufbau",
+  "title": "RISC-V-Prozessoraufbau",
+  "summary": "Diese Unit verbindet getaktete Speicherbausteine, RISC-V-Instruktionsformate und den Datenpfad eines vereinfachten Single-Cycle-Prozessors. Du verfolgst, wie Steuerwerk und Multiplexer die Daten leiten und wie PC, Register und Speicher am Ende eines Takts aktualisiert werden.",
+  "concepts": [
+    "Single-Cycle-Prozessor",
+    "Clock und Taktflanke",
+    "kombinatorische und sequentielle Schaltungen",
+    "RS-Latch, D-Latch und D-Flip-Flop",
+    "Register und Write Enable",
+    "kritischer Pfad",
+    "RISC-V-Instruktionsformate",
+    "Program Counter und Instruction Memory",
+    "Register File",
+    "ALU und Zero-Signal",
+    "Data Memory",
+    "Multiplexer und Steuersignale",
+    "Immediate Generator und Sign Extension",
+    "Main Decoder und ALU Decoder",
+    "PCSrc und Zustandsübergang"
+  ],
+  "keyFacts": [
+    "Kombinatorische Schaltungen hängen von aktuellen Eingängen ab; sequentielle Schaltungen zusätzlich vom gespeicherten Zustand.",
+    "Ein D-Latch ist während seiner aktiven Enable-Phase transparent und hält sonst seinen Zustand.",
+    "Ein positiv flankengesteuertes D-Flip-Flop übernimmt den Eingang an der steigenden Taktflanke.",
+    "Write Enable erlaubt einen Schreibvorgang; die Clock bestimmt, wann der Zustand übernommen wird.",
+    "Im Single-Cycle-Prozessor laufen Fetch, Decode, Execute, Memory und Writeback innerhalb einer Taktperiode; Zustand wird an der Endflanke übernommen.",
+    "Die Taktperiode muss lang genug für den langsamsten unterstützten Instruktionspfad sein; `lw` ist oft kritisch.",
+    "Im RV32-Modell sind Register 32 Bit breit und ihre Adressen 5 Bit breit, weil 5 Bit 32 Register unterscheiden.",
+    "Der PC enthält eine Adresse. Bei 4-Byte-Instruktionen gilt im Normalfall PCNext = PC + 4.",
+    "Der Instruktionsspeicher liest im vereinfachten Modell die Instruktion kombinatorisch an der vom PC gelieferten Adresse.",
+    "Das Register File hat zwei Leseports und einen Schreibport; Schreiben erfolgt bei RegWrite an der steigenden Flanke.",
+    "Die ALU ist kombinatorisch und liefert neben dem Ergebnis das Signal Zero, das 1 ist, wenn das Ergebnis 0 ist.",
+    "ALUSrc wählt den zweiten ALU-Operanden; ResultSrc wählt den Register-Schreibwert; PCSrc wählt die nächste PC-Adresse.",
+    "`lw` berechnet Basis plus Offset und schreibt den gelesenen Speicherinhalt ins Zielregister; `sw` schreibt RD2 an die berechnete Adresse.",
+    "B- und J-Immediates enthalten ein rekonstruiertes niedrigstes Nullbit und werden zum aktuellen PC addiert.",
+    "PCSrc = (Branch ∧ Zero) ∨ Jump; bei `beq` hängt der Sprung daher auch von den gelesenen Registerwerten ab.",
+    "Don't-Care-Werte dürfen 0 oder 1 sein, wenn sie das relevante Ergebnis nicht beeinflussen."
+  ],
+  "tags": [
+    "ERA",
+    "TUM",
+    "RISC-V",
+    "Prozessor",
+    "Klausur"
+  ],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+    "sha256": "b2744daa7bdad49ae7fca7fdb03ec0cad9cb9fb6cf59aac252e577131ddc4ecc",
+    "commit": "97dc5ff7cf62bf4988a14309d72677c8705c3fff"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-01T23:12:09.150Z",
+    "review": {
+      "checked": 44,
+      "fixed": 2,
+      "removed": 0,
+      "notes": "Alle 44 Fragen geprüft. Antworten, Distraktoren, Selbstständigkeit und Verify-Skripte sind korrekt. In zwei Mermaid-Diagrammen wurden Knotentexte mit Sonderzeichen in Anführungszeichen gesetzt."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-20-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "era-20-l1-q01",
+          "type": "diagram",
+          "prompt": "Welche Kette führt im Diagramm von einem Latch bis zum Prozessor?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n  G[Logikgatter] --> C[Kombinatorische Logik]\n  G --> L[Latch]\n  L --> F[D-Flip-Flop]\n  F --> R[Register und PC]\n  C --> P[Single-Cycle-Prozessor]\n  R --> P\n  I[Binäre Instruktion] --> P",
+            "caption": "Vom Gatter zum Prozessor"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Latch → D-Flip-Flop → Register und PC → Single-Cycle-Prozessor"
+            },
+            {
+              "id": "b",
+              "text": "Latch → ALU → D-Flip-Flop → Prozessor"
+            },
+            {
+              "id": "c",
+              "text": "Register und PC → Latch → kombinatorische Logik"
+            },
+            {
+              "id": "d",
+              "text": "Instruktion → Latch → ALU → D-Flip-Flop"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Das Latch bildet im Diagramm eine Stufe vor dem D-Flip-Flop. Flip-Flops bilden Register und PC, die zusammen mit kombinatorischer Logik den Prozessor bilden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "1. Das große Ganze: Von Gattern zu einem Prozessor"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Clock und Taktflanke",
+            "Single-Cycle-Prozessor"
+          ]
+        },
+        {
+          "id": "era-20-l1-q02",
+          "type": "multi",
+          "prompt": "Welche Aussagen treffen zu? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die ALU ist im betrachteten Datenpfad kombinatorisch."
+            },
+            {
+              "id": "b",
+              "text": "Bei einer kombinatorischen Schaltung hängt der Ausgang von den aktuellen Eingängen ab."
+            },
+            {
+              "id": "c",
+              "text": "Ein Multiplexer ist im betrachteten Modell ein sequentielles Bauteil."
+            },
+            {
+              "id": "d",
+              "text": "Bei einer sequentiellen Schaltung kann gespeicherter Zustand den Ausgang beeinflussen."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "ALU und Multiplexer sind kombinatorische Schaltungen. PC und Register speichern Zustand und sind sequentielle Komponenten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.1 Kombinatorische vs. sequentielle Schaltungen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "kombinatorische und sequentielle Schaltungen",
+            "ALU und Zero-Signal",
+            "Multiplexer und Steuersignale"
+          ]
+        },
+        {
+          "id": "era-20-l1-q03",
+          "type": "truefalse",
+          "prompt": "Bei einem aktiv-hohen NOR-RS-Latch ist $S=R=1$ ein gültiger Zustand, in dem das gespeicherte Bit gehalten wird.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Beim NOR-RS-Latch bedeutet $S=R=1$ der verbotene Zustand. Halten gilt bei $S=R=0$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.2 RS-Latch: das erste Gedächtnis"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "RS-Latch, D-Latch und D-Flip-Flop"
+          ]
+        },
+        {
+          "id": "era-20-l1-q04",
+          "type": "single",
+          "prompt": "Was geschieht mit einem D-Latch, solange sein Enable $E=1$ ist?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es invertiert $D$ und speichert das Ergebnis."
+            },
+            {
+              "id": "b",
+              "text": "Es übernimmt $D$ nur an der steigenden Clock-Flanke."
+            },
+            {
+              "id": "c",
+              "text": "Es hält immer den vorherigen Wert."
+            },
+            {
+              "id": "d",
+              "text": "Es ist transparent: $Q$ folgt während der aktiven Phase $D$."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein D-Latch ist pegelgesteuert. Bei $E=1$ folgt $Q$ dem Eingang $D$ während der gesamten aktiven Phase.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.3 D-Latch"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "RS-Latch, D-Latch und D-Flip-Flop"
+          ]
+        },
+        {
+          "id": "era-20-l1-q05",
+          "type": "single",
+          "prompt": "Wann übernimmt ein positiv flankengesteuertes D-Flip-Flop idealisiert den Wert an $D$?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Während der gesamten Phase mit CLK = 1"
+            },
+            {
+              "id": "b",
+              "text": "An der fallenden Taktflanke"
+            },
+            {
+              "id": "c",
+              "text": "Sobald sich $D$ ändert, unabhängig von CLK"
+            },
+            {
+              "id": "d",
+              "text": "An der steigenden Taktflanke"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein positiv flankengesteuertes D-Flip-Flop übernimmt den Wert an der steigenden Flanke und hält ihn zwischen den Flanken.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.4 D-Flip-Flop: Speicherung an der Flanke"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Clock und Taktflanke",
+            "RS-Latch, D-Latch und D-Flip-Flop"
+          ]
+        },
+        {
+          "id": "era-20-l1-q06",
+          "type": "cloze",
+          "prompt": "Ein Write Enable entscheidet, ob geschrieben wird; die Clock legt den ___ fest, an dem der neue Zustand übernommen wird.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Datenwert"
+            },
+            {
+              "id": "b",
+              "text": "Zeitpunkt"
+            },
+            {
+              "id": "c",
+              "text": "Registerindex"
+            },
+            {
+              "id": "d",
+              "text": "Opcode"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "WE erlaubt oder verhindert das Schreiben. Die Zustandsänderung erfolgt an der aktiven Clock-Flanke.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.5 Register, Write Enable und Clock"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Register und Write Enable",
+            "Clock und Taktflanke"
+          ]
+        },
+        {
+          "id": "era-20-l1-q07",
+          "type": "single",
+          "prompt": "Was enthält der Program Counter (PC) im beschriebenen Datenpfad?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Adresse der zu holenden Instruktion"
+            },
+            {
+              "id": "b",
+              "text": "Das Ergebnis der ALU"
+            },
+            {
+              "id": "c",
+              "text": "Den Opcode des nächsten Befehls"
+            },
+            {
+              "id": "d",
+              "text": "Die zuletzt ausgeführte Instruktion"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der PC ist ein Register für eine Adresse. Der Instruktionsspeicher verwendet diese Adresse, um die Instruktion zu lesen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.1 Program Counter (PC)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Program Counter und Instruction Memory"
+          ]
+        },
+        {
+          "id": "era-20-l1-q08",
+          "type": "single",
+          "prompt": "Wie liest der Instruktionsspeicher im vereinfachten Vorlesungsmodell eine Instruktion?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Er erhält Daten an WD und schreibt sie bei WE in die Instruktion."
+            },
+            {
+              "id": "b",
+              "text": "Er verwendet RD als Adresse und A als Instruktionsausgang."
+            },
+            {
+              "id": "c",
+              "text": "Er erhält die Adresse an A und liefert die Instruktion an RD kombinatorisch."
+            },
+            {
+              "id": "d",
+              "text": "Er wartet auf eine steigende Clock-Flanke, bevor RD gültig wird."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Instruktionsspeicher ist hier ein ROM mit kombinatorischem Lesen: A erhält die Adresse, RD liefert die Instruktion.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.2 Instruction Memory (Instruktionsspeicher)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Program Counter und Instruction Memory"
+          ]
+        },
+        {
+          "id": "era-20-l1-q09",
+          "type": "multi",
+          "prompt": "Welche Aussagen beschreiben das Register File korrekt? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "WE3 erlaubt den Schreibvorgang an der steigenden Flanke."
+            },
+            {
+              "id": "b",
+              "text": "A1 und A2 liefern die gelesenen Datenwerte."
+            },
+            {
+              "id": "c",
+              "text": "Es besitzt einen Schreibport für das Ergebnis."
+            },
+            {
+              "id": "d",
+              "text": "Es kann zwei Registerinhalte gleichzeitig lesen."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "A1 und A2 sind Leseadressen; die gelesenen Inhalte kommen an RD1 und RD2 heraus. A3 und WD3 bilden den Schreibport, WE3 erlaubt das Schreiben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.3 Register File (Registerbank)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Register File",
+            "Register und Write Enable"
+          ]
+        },
+        {
+          "id": "era-20-l1-q10",
+          "type": "single",
+          "prompt": "Wann ist das ALU-Signal `Zero` gleich 1?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Wenn die ALU eine Addition ausführt"
+            },
+            {
+              "id": "b",
+              "text": "Wenn das ALU-Ergebnis 0 ist"
+            },
+            {
+              "id": "c",
+              "text": "Wenn der erste ALU-Operand 0 ist"
+            },
+            {
+              "id": "d",
+              "text": "Wenn beide ALU-Operanden gleich sind"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`Zero` wird als Wahrheitswert von `[ALUResult = 0]` definiert. Bei einer Subtraktion zweier gleicher Werte ist es daher ebenfalls 1.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.4 ALU (Arithmetic Logic Unit)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "ALU und Zero-Signal"
+          ]
+        },
+        {
+          "id": "era-20-l1-q11",
+          "type": "single",
+          "prompt": "Welche Eigenschaft hat ein Multiplexer in diesem Datenpfad?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Er wählt kombinatorisch einen Eingang anhand eines Steuersignals aus."
+            },
+            {
+              "id": "b",
+              "text": "Er addiert die Eingänge und liefert die Summe."
+            },
+            {
+              "id": "c",
+              "text": "Er speichert den gewählten Wert bis zur nächsten Taktflanke."
+            },
+            {
+              "id": "d",
+              "text": "Er decodiert den Opcode in ALUControl."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Ein MUX schaltet Daten abhängig vom Steuersignal um und speichert nichts. Der Decoder erzeugt dagegen Steuersignale aus Instruktionsfeldern.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.6 Multiplexer (MUX)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Multiplexer und Steuersignale"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-20-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "era-20-l2-q01",
+          "type": "calc",
+          "prompt": "Der PC steht auf `0x100`. Für eine normale 32-Bit-Instruktion: Welche Adresse wird als PC+4 berechnet?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x120`"
+            },
+            {
+              "id": "b",
+              "text": "`0x400`"
+            },
+            {
+              "id": "c",
+              "text": "`0x104`"
+            },
+            {
+              "id": "d",
+              "text": "`0x101`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "32 Bit entsprechen 4 Byte. Deshalb wird der PC im Normalfall um 4 erhöht: `0x100 + 4 = 0x104`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.1 Program Counter (PC)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Program Counter und Instruction Memory"
+          ]
+        },
+        {
+          "id": "era-20-l2-q02",
+          "type": "calc",
+          "prompt": "Eine Registerbank hat 32 Register. Wie viele Bit braucht eine Adresse, um jedes Register auswählen zu können?",
+          "options": [
+            {
+              "id": "a",
+              "text": "5 Bit"
+            },
+            {
+              "id": "b",
+              "text": "6 Bit"
+            },
+            {
+              "id": "c",
+              "text": "32 Bit"
+            },
+            {
+              "id": "d",
+              "text": "4 Bit"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Mit 5 Bit lassen sich $2^5=32$ verschiedene Registeradressen darstellen. Die 32 Bit Datenbreite ist davon unabhängig.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "3.1 Register und Bitbreiten"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "RISC-V-Instruktionsformate",
+            "Register File"
+          ]
+        },
+        {
+          "id": "era-20-l2-q03",
+          "type": "calc",
+          "prompt": "Eine R-Typ-Addition erhält 7 und 5 als ALU-Operanden. Welche Kombination aus Ergebnis und `Zero` entsteht?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ergebnis 12, `Zero = 1`"
+            },
+            {
+              "id": "b",
+              "text": "Ergebnis 12, `Zero = 0`"
+            },
+            {
+              "id": "c",
+              "text": "Ergebnis 0, `Zero = 1`"
+            },
+            {
+              "id": "d",
+              "text": "Ergebnis 2, `Zero = 0`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Addition ergibt 12. Weil das Ergebnis nicht 0 ist, ist `Zero` gleich 0.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.1 R-Typ:      ,      ,     ,      ,       (Folien 34–39)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ALU und Zero-Signal",
+            "RISC-V-Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-20-l2-q04",
+          "type": "calc",
+          "prompt": "Bei `addi rd, rs1, imm` gilt `rs1 = 10` und das 12-Bit-Immediate ist `111111111100`. Welches Ergebnis erhält die ALU nach Sign Extension?",
+          "options": [
+            {
+              "id": "a",
+              "text": "6"
+            },
+            {
+              "id": "b",
+              "text": "14"
+            },
+            {
+              "id": "c",
+              "text": "4106"
+            },
+            {
+              "id": "d",
+              "text": "4090"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Das 12-Bit-Muster entspricht im Zweierkomplement −4. Sign Extension erhält diesen Wert, also ist $10 + (-4) = 6$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.2 I-Typ:        (Folien 41–42)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "ALU und Zero-Signal"
+          ]
+        },
+        {
+          "id": "era-20-l2-q05",
+          "type": "calc",
+          "prompt": "Für `lw x5,-8(x6)` gilt `x6 = 0x1000` und `Mem32[0x0FF8] = 99`. Welche Adresse wird berechnet und welcher Wert kommt über den Writeback-Pfad nach `x5`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Adresse `0x1000`, Wert 91"
+            },
+            {
+              "id": "b",
+              "text": "Adresse `0x0FF8`, Wert 99"
+            },
+            {
+              "id": "c",
+              "text": "Adresse `0x0FF8`, Wert `0x0FF8`"
+            },
+            {
+              "id": "d",
+              "text": "Adresse `0x1008`, Wert 99"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die ALU berechnet Basis plus vorzeichenerweiterten Offset: `0x1000 − 8 = 0x0FF8`. `lw` schreibt den Inhalt dieser Adresse, also 99, ins Zielregister.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.3 I-Typ:      – Load Word (Folien 43–45)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Data Memory",
+            "Immediate Generator und Sign Extension"
+          ]
+        },
+        {
+          "id": "era-20-l2-q06",
+          "type": "multi",
+          "prompt": "Für `sw x5,12(x6)` gelten `x5 = 99` und `x6 = 0x1000`. Welche Aussagen zum Datenpfad stimmen? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`MemWrite = 1` erlaubt das Schreiben an der Clock-Flanke."
+            },
+            {
+              "id": "b",
+              "text": "`ALUSrc = 1` wählt das Immediate als zweiten ALU-Operanden."
+            },
+            {
+              "id": "c",
+              "text": "`RD2` liefert 99 an den Datenspeicher-Eingang WD."
+            },
+            {
+              "id": "d",
+              "text": "`RegWrite = 1`, weil `sw` ein Registerziel besitzt."
+            },
+            {
+              "id": "e",
+              "text": "Die ALU-Adresse ist `0x100C`."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c",
+            "e"
+          ],
+          "explanation": "Die ALU addiert Basis und Offset; RD2 liefert das zu speichernde Wort. `sw` setzt `MemWrite=1`, schreibt aber kein Register, also ist `RegWrite=0`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.4 S-Typ:      – Store Word (Folien 46–48)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Data Memory",
+            "Register File",
+            "Multiplexer und Steuersignale"
+          ]
+        },
+        {
+          "id": "era-20-l2-q07",
+          "type": "calc",
+          "prompt": "Bei `beq` steht der PC auf `0x200`; das rekonstruierte Immediate ist −16. Die verglichenen Register sind gleich. Was ist der neue PC?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x204`"
+            },
+            {
+              "id": "b",
+              "text": "`0x1F0`"
+            },
+            {
+              "id": "c",
+              "text": "`0x1F4`"
+            },
+            {
+              "id": "d",
+              "text": "`0x210`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Bei einem genommenen Branch wird das signierte Immediate zum aktuellen PC addiert: `0x200 − 16 = 0x1F0`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.5 B-Typ:       – Branch Equal (Folien 49–52)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "PCSrc und Zustandsübergang",
+            "Immediate Generator und Sign Extension"
+          ]
+        },
+        {
+          "id": "era-20-l2-q08",
+          "type": "calc",
+          "prompt": "`jal x1, L` wird bei PC `0x200` ausgeführt; das Immediate für L ist +32. Welche Kombination wird an derselben steigenden Flanke übernommen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`x1 = 0x200`, `PC = 0x220`"
+            },
+            {
+              "id": "b",
+              "text": "`x1 = 0x204`, `PC = 0x220`"
+            },
+            {
+              "id": "c",
+              "text": "`x1 = 0x204`, `PC = 0x224`"
+            },
+            {
+              "id": "d",
+              "text": "`x1 = 0x220`, `PC = 0x204`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`jal` schreibt PC+4 als Rücksprungadresse nach `x1` und setzt den PC auf PC+Immediate. Beide Änderungen erfolgen an derselben Flanke.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.6 J-Typ:       – Jump and Link (Folien 53–55)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "PCSrc und Zustandsübergang",
+            "Program Counter und Instruction Memory"
+          ]
+        },
+        {
+          "id": "era-20-l2-q09",
+          "type": "calc",
+          "prompt": "Ein S-Immediate wird aus `imm[11:5] = 1111111` und `imm[4:0] = 11100` zusammengesetzt. Welchen signed Wert ergibt die 12-Bit-Konkatenation?",
+          "options": [
+            {
+              "id": "a",
+              "text": "−8"
+            },
+            {
+              "id": "b",
+              "text": "+4"
+            },
+            {
+              "id": "c",
+              "text": "+2044"
+            },
+            {
+              "id": "d",
+              "text": "−4"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Konkatenation ist `111111111100`. Als 12-Bit-Zweierkomplement ist das −4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "Beispiel S-Immediate:                (Folie 23)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "RISC-V-Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-20-l2-q10",
+          "type": "calc",
+          "prompt": "Für eine Instruktion gilt `Branch=0`, `Zero=1`, `Jump=1`; der PC steht auf `0x100` und das Sprungziel ist `0x120`. Bestimme `PCSrc` und `PCNext`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PCSrc=1`, `PCNext=0x104`"
+            },
+            {
+              "id": "b",
+              "text": "`PCSrc=0`, `PCNext=0x120`"
+            },
+            {
+              "id": "c",
+              "text": "`PCSrc=0`, `PCNext=0x104`"
+            },
+            {
+              "id": "d",
+              "text": "`PCSrc=1`, `PCNext=0x120`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`PCSrc=(Branch ∧ Zero) ∨ Jump`. Wegen `Jump=1` wird `PCSrc=1` und der PC-MUX wählt das Sprungziel.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.4 PCSrc: die Sprungentscheidung"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "PCSrc und Zustandsübergang",
+            "Multiplexer und Steuersignale"
+          ]
+        },
+        {
+          "id": "era-20-l2-q11",
+          "type": "diagram",
+          "prompt": "Bei `sw` soll ein Registerwort gespeichert werden. Welcher gezeichnete Pfad führt dieses Wort zum Eingang WD des Datenspeichers?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  RF[Registerbank] -->|RD1 Basis| ALU[ALU ADD]\n  EX[Immediate Extend] -->|Offset| ALU\n  ALU -->|Adresse A| MEM[Data Memory]\n  RF -->|RD2 / WD| MEM\n  CTRL[MemWrite] -.-> MEM\n  CLK[CLK] -.-> MEM",
+            "caption": "Datenpfad für `sw`"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Data Memory RD → Registerbank A3"
+            },
+            {
+              "id": "b",
+              "text": "Extend → ALU → Data Memory WD"
+            },
+            {
+              "id": "c",
+              "text": "Registerbank RD2 → Data Memory WD"
+            },
+            {
+              "id": "d",
+              "text": "PC → PC+4 → Data Memory WD"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Das zu speichernde Wort kommt aus dem zweiten Register-Leseport RD2 und geht direkt an WD. Die ALU berechnet separat die Speicheradresse.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.4 S-Typ:      – Store Word (Folien 46–48)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Data Memory",
+            "Register File"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-20-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "era-20-l3-q01",
+          "type": "calc",
+          "prompt": "Für einen Register-zu-Register-Pfad gelten $t_{CQ}=30\\,\\mathrm{ps}$, $t_{comb,max}=150\\,\\mathrm{ps}$ und $t_{setup}=20\\,\\mathrm{ps}$. Welche Mindestperiode ergibt sich aus der vereinfachten Timing-Bedingung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "180 ps"
+            },
+            {
+              "id": "b",
+              "text": "200 ps"
+            },
+            {
+              "id": "c",
+              "text": "5 ps"
+            },
+            {
+              "id": "d",
+              "text": "160 ps"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die vereinfachte Bedingung addiert Clock-to-Q, maximale kombinatorische Laufzeit und Setup-Zeit: $30+150+20=200\\,\\mathrm{ps}$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.7 Taktfrequenz und kritischer Pfad (Ergänzung)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "kritischer Pfad",
+            "Clock und Taktflanke"
+          ]
+        },
+        {
+          "id": "era-20-l3-q02",
+          "type": "single",
+          "prompt": "Warum kann die Taktperiode eines Single-Cycle-Prozessors nicht nur an einer schnellen `add`-Instruktion ausgerichtet werden?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`add` aktualisiert den PC erst zwei Perioden später."
+            },
+            {
+              "id": "b",
+              "text": "Alle Instruktionen müssen innerhalb einer Periode fertig werden; die langsamste bestimmt die Mindestperiode."
+            },
+            {
+              "id": "c",
+              "text": "Die Clock wird für `lw` abgeschaltet."
+            },
+            {
+              "id": "d",
+              "text": "Die ALU ist bei `add` sequentiell und braucht deshalb eine Sonderflanke."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Im Single-Cycle-Modell durchläuft jede unterstützte Instruktion ihren Pfad in einer Periode. Die längste kombinatorische Verzögerung bestimmt daher den Takt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.7 Taktfrequenz und kritischer Pfad (Ergänzung)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "kritischer Pfad",
+            "Single-Cycle-Prozessor"
+          ]
+        },
+        {
+          "id": "era-20-l3-q03",
+          "type": "multi",
+          "prompt": "Ordne die drei Steuersignale ihren MUX-Aufgaben zu. Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PCSrc` wählt zwischen PC+4 und PCTarget."
+            },
+            {
+              "id": "b",
+              "text": "`ResultSrc` wählt zwischen RD1 und RD2 für die ALU."
+            },
+            {
+              "id": "c",
+              "text": "`ALUSrc` wählt zwischen PC+4 und PCTarget."
+            },
+            {
+              "id": "d",
+              "text": "`ALUSrc` wählt für den zweiten ALU-Eingang zwischen RD2 und ImmExt."
+            },
+            {
+              "id": "e",
+              "text": "`ResultSrc` wählt den Wert, der an WD3 der Registerbank geht."
+            }
+          ],
+          "correct": [
+            "a",
+            "d",
+            "e"
+          ],
+          "explanation": "Die drei MUX liegen an verschiedenen Stellen: ALUSrc vor der ALU, ResultSrc vor dem Register-Schreibport und PCSrc vor dem PC-Register.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "5. Der vollständige Single-Cycle-Datenpfad (Folien 58–59)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Multiplexer und Steuersignale",
+            "PCSrc und Zustandsübergang"
+          ]
+        },
+        {
+          "id": "era-20-l3-q04",
+          "type": "truefalse",
+          "prompt": "`ALUControl` und `opcode` sind zwei Namen für dasselbe Feld in einer RISC-V-Instruktion.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Der Opcode ist Teil der Instruktion. `ALUControl` ist ein internes dreibittiges Steuersignal, das der ALU Decoder aus Main-Decoder-Signal und Funktionsfeldern erzeugt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.3 ALU Decoder"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Main Decoder und ALU Decoder",
+            "ALU und Zero-Signal"
+          ]
+        },
+        {
+          "id": "era-20-l3-q05",
+          "type": "calc",
+          "prompt": "Für ein B-Immediate sind `Instr[31]=0`, `Instr[7]=0`, `Instr[30:25]=000000` und `Instr[11:8]=1000`. Die Rekonstruktionsreihenfolge lautet `Instr[31] || Instr[7] || Instr[30:25] || Instr[11:8] || 0`. Welcher signed Offset entsteht?",
+          "options": [
+            {
+              "id": "a",
+              "text": "+8"
+            },
+            {
+              "id": "b",
+              "text": "+32"
+            },
+            {
+              "id": "c",
+              "text": "−16"
+            },
+            {
+              "id": "d",
+              "text": "+16"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Konkatenation ergibt `0000000010000`, also den Dezimalwert +16. Das letzte Bit ist bereits als implizite Null rekonstruiert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "Beispiel B-Immediate:              (Folie 25)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "RISC-V-Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-20-l3-q06",
+          "type": "multi",
+          "prompt": "Welche Aussagen zu B- und J-Immediates im beschriebenen Prozessor stimmen? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das niedrigste Immediate-Bit wird bei der Rekonstruktion als 0 angefügt."
+            },
+            {
+              "id": "b",
+              "text": "Nach dem Anfügen der Null muss man den fertigen Offset nochmals mit 2 multiplizieren."
+            },
+            {
+              "id": "c",
+              "text": "Das rekonstruierte Immediate wird für Branches zum aktuellen PC addiert."
+            },
+            {
+              "id": "d",
+              "text": "Die Immediates werden vorzeichenerweitert."
+            },
+            {
+              "id": "e",
+              "text": "Der Branch-Offset wird zum PC+4 addiert."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "B- und J-Immediates enthalten ein rekonstruiertes Nullbit und werden vorzeichenerweitert. Für Branch-Ziele dient der aktuelle PC als Basis; ein zweites Verdoppeln wäre falsch.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "7. Immediate Generator / Extend – klausurrelevante Bitverdrahtung"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "PCSrc und Zustandsübergang"
+          ]
+        },
+        {
+          "id": "era-20-l3-q07",
+          "type": "single",
+          "prompt": "Bei `sw` ist `RegWrite=0`. Warum darf `ResultSrc` in der Decoder-Tabelle als Don't Care stehen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Weil `ResultSrc` stattdessen den Immediate-Typ auswählt."
+            },
+            {
+              "id": "b",
+              "text": "Weil `sw` den PC nicht aktualisiert."
+            },
+            {
+              "id": "c",
+              "text": "Weil der Datenspeicher immer denselben Wert an RD ausgibt."
+            },
+            {
+              "id": "d",
+              "text": "Weil der Register-Schreibwert nicht übernommen wird, solange kein Registerwrite erlaubt ist."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`ResultSrc` bestimmt zwar den möglichen Register-Schreibwert, aber `RegWrite=0` verhindert das Schreiben. Daher beeinflusst die Auswahl das relevante Ergebnis nicht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.2 Main Decoder – zentrale Klausurtabelle"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Main Decoder und ALU Decoder",
+            "Register und Write Enable"
+          ]
+        },
+        {
+          "id": "era-20-l3-q08",
+          "type": "multi",
+          "prompt": "Warum berücksichtigt der ALU Decoder bei der Unterscheidung von R-Typ `add`/`sub` und I-Typ-ALU zusätzlich `op[5]`? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Instr[30] ist bei jeder Instruktion ein eigenes `sub`-Signal."
+            },
+            {
+              "id": "b",
+              "text": "`op[5]` ist die Adresse des Zielregisters."
+            },
+            {
+              "id": "c",
+              "text": "Bei I-Typ-ALU ist Instr[30] Teil des Immediates."
+            },
+            {
+              "id": "d",
+              "text": "`op[5]` hilft, R-Typ von I-Typ zu unterscheiden."
+            },
+            {
+              "id": "e",
+              "text": "Bei R-Typ kann Instr[30] als Funktionsbit für `sub` dienen."
+            }
+          ],
+          "correct": [
+            "c",
+            "d",
+            "e"
+          ],
+          "explanation": "Instr[30] hat je nach Format eine andere Bedeutung. `op[5]` unterscheidet den R-Typ-Kontext vom I-Typ, damit ein Immediate-Bit nicht fälschlich als SUB-Kennung wirkt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.3 ALU Decoder"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Main Decoder und ALU Decoder",
+            "RISC-V-Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-20-l3-q09",
+          "type": "diagram",
+          "prompt": "Beim Branch `beq` sollen die Register verglichen und zugleich ein mögliches Sprungziel berechnet werden. Welche Aussage passt zum gezeichneten Datenpfad?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  RF[Registerbank] -->|RD1| ALU[\"ALU SUB\"]\n  RF -->|RD2| ALU\n  ALU -->|Zero| AND[AND]\n  B[Branch] --> AND\n  AND -->|PCSrc| M[\"MUX PCNext\"]\n  PC[PC] --> P4[\"PC + 4\"] --> M\n  PC --> PT[\"PC + ImmExt\"] --> M\n  EX[Branch Immediate] --> PT\n  M --> PC",
+            "caption": "Vergleich und Zielberechnung bei `beq`"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Datenspeicher vergleicht RD1 und RD2 und setzt Zero."
+            },
+            {
+              "id": "b",
+              "text": "Der PC-Target-Addierer liefert direkt das Zero-Signal."
+            },
+            {
+              "id": "c",
+              "text": "Die ALU subtrahiert RD1 und RD2; ein separater Addierer berechnet PC plus Immediate."
+            },
+            {
+              "id": "d",
+              "text": "Die ALU berechnet das Sprungziel, und der PC-Addierer vergleicht die Register."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die ALU-Subtraktion erzeugt das Zero-Signal für den Vergleich. Parallel berechnet ein separater Addierer PC+Immediate als mögliches Ziel.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.5 B-Typ:       – Branch Equal (Folien 49–52)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "ALU und Zero-Signal",
+            "PCSrc und Zustandsübergang"
+          ]
+        },
+        {
+          "id": "era-20-l3-q10",
+          "type": "truefalse",
+          "prompt": "In einer Single-Cycle-CPU werden Register- und Speicherzustand schon während sich die kombinatorischen Signale einschwingen aktualisiert; die nächste Clock-Flanke ist dafür nicht nötig.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Die kombinatorische Logik berechnet die nächsten Werte innerhalb der Periode. Der gespeicherte Zustand wird erst an der aktiven Flanke übernommen, sofern das Write Enable gesetzt ist.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.6 Ein Taktzyklus im Prozessor"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Single-Cycle-Prozessor",
+            "Clock und Taktflanke"
+          ]
+        },
+        {
+          "id": "era-20-l3-q11",
+          "type": "calc",
+          "prompt": "Der Datenspeicher verwendet für ausgerichtete 32-Bit-Wörter intern den Array-Index $A/4$. Welcher Index entspricht der Byteadresse `0x100C`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "4"
+            },
+            {
+              "id": "b",
+              "text": "1027"
+            },
+            {
+              "id": "c",
+              "text": "1024"
+            },
+            {
+              "id": "d",
+              "text": "4108"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`0x100C` ist 4108 dezimal. Bei Wortadressierung ist der Index `4108/4 = 1027`; die ISA-Adresse bleibt dennoch eine Byteadresse.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.5 Data Memory (Datenspeicher)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Data Memory",
+            "Program Counter und Instruction Memory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-20-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-20-l4-q01",
+          "type": "calc",
+          "prompt": "Ein Single-Cycle-Prozessor startet mit PC `0x200`, `x0=0`. Er führt diese Instruktionen nacheinander aus:\n\n```asm\n0x200: addi x5, x0, 3\n0x204: addi x6, x5, 4\n0x208: beq  x6, x5, target   # target = 0x214\n```\n\nWelcher Zustand gilt nach der Endflanke der dritten Instruktion für `(x5, x6, PC)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`(0, 7, 0x20C)`"
+            },
+            {
+              "id": "b",
+              "text": "`(3, 7, 0x214)`"
+            },
+            {
+              "id": "c",
+              "text": "`(3, 4, 0x214)`"
+            },
+            {
+              "id": "d",
+              "text": "`(3, 7, 0x20C)`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die ersten beiden Instruktionen setzen `x5=3` und `x6=7`. Der Branch vergleicht ungleiche Werte und wird nicht genommen, daher folgt `PC+4 = 0x20C`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "9. Der gesamte Prozessor als Zustandsübergang"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Single-Cycle-Prozessor",
+            "PCSrc und Zustandsübergang",
+            "Register File"
+          ]
+        },
+        {
+          "id": "era-20-l4-q02",
+          "type": "diagram",
+          "prompt": "Bei `jal rd, L` soll sowohl die Rücksprungadresse in `rd` als auch die Zieladresse im PC landen. Welcher Pfad erfüllt jeweils diese Aufgabe?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  PC[PC] --> A[\"Addierer PC + 4\"]\n  A -->|ResultSrc = 10| RF[Registerbank rd]\n  PC --> B[\"Addierer PC + ImmExt\"]\n  EX[J-Immediate] --> B\n  B -->|PCSrc = 1| PC",
+            "caption": "Getrennte Rücksprung- und Zielpfade bei `jal`"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "RD2 → Registerbank; PC+ImmExt → Datenspeicher"
+            },
+            {
+              "id": "b",
+              "text": "ReadData → Registerbank; PC+4 → PC"
+            },
+            {
+              "id": "c",
+              "text": "PC+ImmExt → Registerbank; ALUResult → PC"
+            },
+            {
+              "id": "d",
+              "text": "PC+4 → Registerbank; PC+ImmExt → PC"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`jal` schreibt PC+4 nach `rd` und wählt PC+Immediate als neuen PC. Die beiden Werte laufen über getrennte Pfade und werden an derselben Flanke übernommen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.6 J-Typ:       – Jump and Link (Folien 53–55)"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Program Counter und Instruction Memory",
+            "Multiplexer und Steuersignale",
+            "PCSrc und Zustandsübergang"
+          ]
+        },
+        {
+          "id": "era-20-l4-q03",
+          "type": "calc",
+          "prompt": "Ein Store-Immediate wird wie folgt rekonstruiert: `imm[11:5]=1111111` und `imm[4:0]=11100`. Welche Basisadresse ergibt sich mit `rs1 = 0x2000`, wenn das Immediate signiert interpretiert wird?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x2FFC`"
+            },
+            {
+              "id": "b",
+              "text": "`0x1FFC`"
+            },
+            {
+              "id": "c",
+              "text": "`0x1FF8`"
+            },
+            {
+              "id": "d",
+              "text": "`0x2004`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die 12 Bits ergeben −4. Die ALU addiert den vorzeichenerweiterten Offset zur Basis: `0x2000 − 4 = 0x1FFC`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "7. Immediate Generator / Extend – klausurrelevante Bitverdrahtung"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "Data Memory"
+          ]
+        },
+        {
+          "id": "era-20-l4-q04-r1",
+          "type": "multi",
+          "prompt": "Für eine `beq` gelten `Branch=1`, `Jump=0` und `RegWrite=0`. In diesem Prozessor gilt `PCSrc = (Branch ∧ Zero) ∨ Jump`. Die ALU vergleicht die Register durch Subtraktion; bei gleichen Werten ist `Zero=1`. Der Main Decoder setzt für `beq` `ALUOp=01`; dieser Wert erzwingt im ALU Decoder `SUB`. Welche Aussagen stimmen? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PCSrc=1` unabhängig von `Zero`, weil `Branch=1` ist."
+            },
+            {
+              "id": "b",
+              "text": "`ALUOp=01` führt dazu, dass die ALU subtrahiert."
+            },
+            {
+              "id": "c",
+              "text": "`PCSrc=0`, wenn `Zero=0`."
+            },
+            {
+              "id": "d",
+              "text": "Die Registerbank muss `rd` beschreiben, damit der PC springen kann."
+            },
+            {
+              "id": "e",
+              "text": "`PCSrc=1`, wenn `Zero=1`."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "e"
+          ],
+          "explanation": "Mit `Branch=1` und `Jump=0` vereinfacht sich die PC-Entscheidung zu `PCSrc=Zero`. `ALUOp=01` erzwingt `SUB`, damit die ALU gleiche Registerwerte durch `Zero=1` erkennt. `RegWrite=0`, daher wird kein Register beschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.4 PCSrc: die Sprungentscheidung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "beq",
+            "PCSrc",
+            "ALUOp",
+            "RegWrite"
+          ]
+        },
+        {
+          "id": "era-20-l4-q05",
+          "type": "calc",
+          "prompt": "In einem vereinfachten Register-zu-Register-Pfad betragen $t_{CQ}=25\\,\\mathrm{ps}$, $t_{comb,max}=275\\,\\mathrm{ps}$ und $t_{setup}=20\\,\\mathrm{ps}$. Wie groß ist die Mindestperiode, und welche maximale Frequenz folgt daraus näherungsweise?",
+          "options": [
+            {
+              "id": "a",
+              "text": "320 ps und 0,32 GHz"
+            },
+            {
+              "id": "b",
+              "text": "300 ps und 3,33 GHz"
+            },
+            {
+              "id": "c",
+              "text": "275 ps und 3,64 GHz"
+            },
+            {
+              "id": "d",
+              "text": "320 ps und 3,125 GHz"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Mindestperiode ist $25+275+20=320\\,\\mathrm{ps}$. Daraus folgt $f_{max}=1/T=1/(320\\,\\mathrm{ps})=3{,}125\\,\\mathrm{GHz}$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.7 Taktfrequenz und kritischer Pfad (Ergänzung)"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "kritischer Pfad",
+            "Clock und Taktflanke"
+          ]
+        },
+        {
+          "id": "era-20-l4-q06-r1",
+          "type": "multi",
+          "prompt": "Im Register-Writeback wählt `ResultSrc` mit zwei Bits den Wert für den Schreibdateneingang des Registerfiles: `00` wählt `ALUResult`, `01` wählt `ReadData` und `10` wählt `PC+4`. `PCSrc` ist ein 1-Bit-Signal für den nächsten PC (`0`: `PC+4`, `1`: Sprungziel). `ALUSrc` ist ein 1-Bit-Signal für den zweiten ALU-Eingang (`0`: `RD2`, `1`: `ImmExt`). Welche Zuordnungen sind korrekt? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`ResultSrc=01` wählt `ReadData`."
+            },
+            {
+              "id": "b",
+              "text": "`PCSrc=01` wählt `ReadData` für das Register."
+            },
+            {
+              "id": "c",
+              "text": "`ALUSrc=10` wählt `PC+4`."
+            },
+            {
+              "id": "d",
+              "text": "`ResultSrc=10` wählt `PC+4`."
+            },
+            {
+              "id": "e",
+              "text": "`ResultSrc=00` wählt `ALUResult`."
+            }
+          ],
+          "correct": [
+            "a",
+            "d",
+            "e"
+          ],
+          "explanation": "Die drei angegebenen `ResultSrc`-Codes wählen die jeweiligen Register-Writeback-Quellen. `PCSrc` steuert den PC-MUX und ist nur ein Bit breit; `ALUSrc` steuert den zweiten ALU-Eingang und ist ebenfalls ein Bit breit.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.1 Welche Steuerleitung macht was?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ResultSrc",
+            "Writeback",
+            "PCSrc",
+            "ALUSrc"
+          ]
+        },
+        {
+          "id": "era-20-l4-q07-r1",
+          "type": "single",
+          "prompt": "Der Main Decoder liefert `ALUOp=10`; die Instruktion hat `funct3=110`. Welche interne ALU-Steuerung folgt aus der Tabelle? Wähle genau eine Antwort.",
+          "context": {
+            "type": "table",
+            "content": "| ALUOp | funct3 | ALUControl | Operation |\n|---|---|---|---|\n| 00 | xxx | 000 | ADD |\n| 01 | xxx | 001 | SUB |\n| 10 | 000 | 000 | ADD |\n| 10 | 000 | 001 | SUB |\n| 10 | 010 | 101 | SLT |\n| 10 | 110 | 011 | OR |\n| 10 | 111 | 010 | AND |",
+            "caption": "ALU-Decoder-Zuordnung für die unterstützten Instruktionen"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`ALUControl=001`, SUB"
+            },
+            {
+              "id": "b",
+              "text": "`ALUControl=011`, OR"
+            },
+            {
+              "id": "c",
+              "text": "`ALUControl=010`, AND"
+            },
+            {
+              "id": "d",
+              "text": "`ALUControl=000`, ADD"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Für `ALUOp=10` und `funct3=110` ergibt der ALU Decoder `ALUControl=011`, also OR.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.3 ALU Decoder"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ALU Decoder",
+            "ALUOp",
+            "funct3",
+            "ALUControl"
+          ]
+        },
+        {
+          "id": "era-20-l4-q08",
+          "type": "truefalse",
+          "prompt": "Ein positiv flankengesteuertes D-Flip-Flop übernimmt $D$ an der steigenden Taktflanke und hält den übernommenen Zustand zwischen den Flanken.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Das ist das Verhalten eines positiv flankengesteuerten D-Flip-Flops. D muss rund um die aktive Flanke während Setup- und Holdzeit stabil sein.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO18.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Clock und Taktflanke",
+            "RS-Latch, D-Latch und D-Flip-Flop"
+          ]
+        },
+        {
+          "id": "era-20-l4-q09",
+          "type": "calc",
+          "prompt": "Ein RISC-V-Load verwendet die Byteadresse `s0 + imm`. Gegeben sind `s0=0x1000` und das vorzeichenerweiterte Immediate −8. Welche effektive Adresse wird gelesen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x1008`"
+            },
+            {
+              "id": "b",
+              "text": "`0x0FF8`"
+            },
+            {
+              "id": "c",
+              "text": "`0x1000`"
+            },
+            {
+              "id": "d",
+              "text": "`0x0FF0`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die effektive Adresse ist Basisregister plus signiertes Offset: `0x1000 + (−8) = 0x0FF8`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO4.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "Data Memory"
+          ]
+        },
+        {
+          "id": "era-20-l4-q10",
+          "type": "single",
+          "prompt": "Eine ISA und eine Mikroarchitektur bezeichnen welche zwei Ebenen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die ISA ist ein konkreter Datenpfad; die Mikroarchitektur ist der Assemblerquelltext."
+            },
+            {
+              "id": "b",
+              "text": "Beide Begriffe bezeichnen ausschließlich die Binärdatei eines Programms."
+            },
+            {
+              "id": "c",
+              "text": "Die ISA ist der Vertrag zwischen Software und Hardware; die Mikroarchitektur ist die konkrete Implementierung."
+            },
+            {
+              "id": "d",
+              "text": "Die ISA beschreibt nur Registerbreiten; die Mikroarchitektur nur Speicheradressen."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die ISA beschreibt die von Software sichtbare Schnittstelle. Eine Mikroarchitektur wie der hier betrachtete Single-Cycle-Aufbau implementiert diese Schnittstelle mit konkreten Komponenten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO3.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "RISC-V-Instruktionsformate",
+            "Single-Cycle-Prozessor"
+          ]
+        },
+        {
+          "id": "era-20-l4-q11",
+          "type": "calc",
+          "prompt": "Bei PC `0x300` wird `jal x0, +16` ausgeführt. `x0` bleibt konstant 0. Welcher Zustand gilt danach für `(x0, PC)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`(0x304, 0x310)`"
+            },
+            {
+              "id": "b",
+              "text": "`(0x310, 0x304)`"
+            },
+            {
+              "id": "c",
+              "text": "`(0, 0x304)`"
+            },
+            {
+              "id": "d",
+              "text": "`(0, 0x310)`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`jal` setzt den PC auf `0x300+16=0x310`. Der Linkwert PC+4 wird zwar an `rd=x0` gerichtet, aber Schreibzugriffe auf x0 werden verworfen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.6 J-Typ:       – Jump and Link (Folien 53–55)"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Program Counter und Instruction Memory",
+            "PCSrc und Zustandsübergang",
+            "Register File"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-20-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Bits im echten Leben",
+      "questions": [
+        {
+          "id": "era-20-l5-q01",
+          "type": "single",
+          "prompt": "Du verbindest zwei digitale Audioquellen mit einem Ausgang. Ein Steuersignal soll jeweils genau eine Quelle durchschalten, ohne Daten zu speichern. Welcher Baustein passt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Immediate Generator"
+            },
+            {
+              "id": "b",
+              "text": "ALU"
+            },
+            {
+              "id": "c",
+              "text": "D-Flip-Flop"
+            },
+            {
+              "id": "d",
+              "text": "Multiplexer (MUX)"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein MUX leitet abhängig vom Steuersignal einen seiner Eingänge weiter. Er schaltet kombinatorisch und speichert selbst nichts.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.6 Multiplexer (MUX)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Multiplexer und Steuersignale",
+            "kombinatorische Schaltungen"
+          ]
+        },
+        {
+          "id": "era-20-l5-q02",
+          "type": "truefalse",
+          "prompt": "Ein Prozessorregister ist aus positiv flankengesteuerten D-Flip-Flops aufgebaut. Write Enable ist aktiv, während der Takt auf 1 steht, und der Eingang ändert sich mitten in dieser Phase. Stimmt das: Der Registerausgang folgt der Änderung sofort?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Write Enable erlaubt das Schreiben, legt aber nicht den Zeitpunkt fest. Das D-Flip-Flop übernimmt den Eingang erst an der steigenden Taktflanke.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.5 Register, Write Enable und Clock"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "D-Flip-Flop",
+            "Register und Write Enable",
+            "Clock und Taktflanke"
+          ]
+        },
+        {
+          "id": "era-20-l5-q03",
+          "type": "estimate",
+          "prompt": "Ein Registerfile hat 32 Register. Jede der möglichen 5-Bit-Kombinationen bezeichnet eine Registeradresse. Wie viele verschiedene Adressen kann das Feld darstellen?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 4,
+            "max": 100,
+            "step": 1,
+            "answer": 32,
+            "tolerance": 0,
+            "unit": "Adressen",
+            "scale": "linear"
+          },
+          "explanation": "Mit 5 Bit gibt es `2⁵ = 32` Bitkombinationen. Damit lassen sich genau 32 verschiedene Register adressieren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "3.1 Register und Bitbreiten"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Register und Bitbreiten"
+          ]
+        },
+        {
+          "id": "era-20-l5-q04",
+          "type": "single",
+          "prompt": "Bei einer einfachen Single-Cycle-CPU muss jede Instruktion in eine Taktperiode passen. Die längsten Pfade dauern: `add` 0,8 ns, `lw` 1,6 ns, `sw` 1,2 ns und `beq` 0,9 ns. Welcher Pfad setzt die Mindestdauer des Takts?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`lw` mit 1,6 ns"
+            },
+            {
+              "id": "b",
+              "text": "`beq` mit 0,9 ns"
+            },
+            {
+              "id": "c",
+              "text": "`sw` mit 1,2 ns"
+            },
+            {
+              "id": "d",
+              "text": "`add` mit 0,8 ns"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die Taktperiode muss lang genug für den langsamsten unterstützten Instruktionspfad sein. Hier braucht `lw` mit 1,6 ns am längsten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "2.7 Taktfrequenz und kritischer Pfad (Ergänzung)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "kritischer Pfad",
+            "Single-Cycle-Prozessor",
+            "Taktfrequenz"
+          ]
+        },
+        {
+          "id": "era-20-l5-q05",
+          "type": "single",
+          "prompt": "Du testest einen kleinen RISC-V-Rechner. Für `lw rd, off(rs)` liest er das 4-Byte-Wort an Byte-Adresse `rs + off` und schreibt es in `rd`. Wenn `x10 = 0x2000` und der Speicher an Adresse `0x2008` den Wert `73` enthält: Was steht nach der nächsten steigenden Flanke in `x5` bei `lw x5, 8(x10)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "8"
+            },
+            {
+              "id": "b",
+              "text": "73"
+            },
+            {
+              "id": "c",
+              "text": "0x2008"
+            },
+            {
+              "id": "d",
+              "text": "Der alte Inhalt von x5"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die effektive Adresse ist `0x2000 + 8 = 0x2008`. `lw` schreibt den dort gelesenen Speicherinhalt, also `73`, in `x5`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": null
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Data Memory",
+            "Immediate Generator und Sign Extension",
+            "Register File"
+          ]
+        },
+        {
+          "id": "era-20-l5-q06",
+          "type": "estimate",
+          "prompt": "Ein Programm läuft über 12 aufeinanderfolgende 4-Byte-Instruktionen, ohne einen Sprung auszuführen. Um wie viele Byte ist der PC danach weitergezählt?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 8,
+            "max": 120,
+            "step": 1,
+            "answer": 48,
+            "tolerance": 0,
+            "unit": "Byte",
+            "scale": "linear"
+          },
+          "explanation": "Pro Instruktion steigt der PC um 4 Byte. Für 12 Instruktionen ergibt das `12 × 4 = 48` Byte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.1 Program Counter (PC)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Program Counter",
+            "RISC-V-Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-20-l5-q07",
+          "type": "single",
+          "prompt": "Du debuggst den Spielloop einer Mini-CPU. `beq` springt, wenn zwei Register gleich sind; bei Erfolg addiert der Prozessor den Offset zum aktuellen PC. Bei `PC = 0x100`, Offset `+16` und `x5 = x6 = 9`: Welcher PC gilt nach der nächsten Flanke?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0x100"
+            },
+            {
+              "id": "b",
+              "text": "0x104"
+            },
+            {
+              "id": "c",
+              "text": "0x114"
+            },
+            {
+              "id": "d",
+              "text": "0x110"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Register sind gleich, also wird der Sprung genommen. Das Ziel ist der aktuelle PC plus Offset: `0x100 + 16 = 0x110`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.4 PCSrc: die Sprungentscheidung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "PCSrc und Zustandsübergang",
+            "ALU und Zero-Signal"
+          ]
+        },
+        {
+          "id": "era-20-l5-q08",
+          "type": "estimate",
+          "prompt": "Ein Datenspeicher fasst `1 KiB` (nimm `1 KiB = 1024 Byte` an) und speichert 32-Bit-Wörter mit je 4 Byte. Wie viele vollständige Wörter passen hinein?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 64,
+            "max": 390,
+            "step": 1,
+            "answer": 256,
+            "tolerance": 0,
+            "unit": "Wörter",
+            "scale": "linear"
+          },
+          "explanation": "Ein 32-Bit-Wort belegt 4 Byte. Daher passen `1024 ÷ 4 = 256` Wörter in den Speicher.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "4.5 Data Memory (Datenspeicher)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Data Memory",
+            "Register und Bitbreiten"
+          ]
+        },
+        {
+          "id": "era-20-l5-q09",
+          "type": "single",
+          "prompt": "Ein Funktionsaufruf in deiner Mini-CPU nutzt `jal rd, offset`. Dabei wird `PC + offset` zum neuen PC und `PC + 4` in `rd` gespeichert. `jal x1, +64` läuft bei `PC = 0x100`. Welche Werte gelten nach derselben steigenden Flanke?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PC = 0x164` und `x1 = 0x104`"
+            },
+            {
+              "id": "b",
+              "text": "`PC = 0x140` und `x1 = 0x100`"
+            },
+            {
+              "id": "c",
+              "text": "`PC = 0x140` und `x1 = 0x104`"
+            },
+            {
+              "id": "d",
+              "text": "`PC = 0x104` und `x1 = 0x140`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Sprung geht zum aktuellen PC plus 64, also `0x140`. Als Rücksprungadresse wird gleichzeitig `PC + 4 = 0x104` in `x1` gespeichert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "6.6 J-Typ:       – Jump and Link (Folien 53–55)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Program Counter",
+            "Multiplexer und Steuersignale",
+            "Zustandsübergang"
+          ]
+        },
+        {
+          "id": "era-20-l5-q10-r1",
+          "type": "truefalse",
+          "prompt": "Bei `sw` gilt `RegWrite=0`. Der Ausgang des Result-MUX führt ausschließlich zum Schreibdateneingang `WD3` des Registerfiles; das Registerfile übernimmt einen neuen Wert nur an der steigenden Taktflanke und nur bei `RegWrite=1`. Aussage: Wenn man bei `sw` den Wert von `ResultSrc` ändert, ändert sich dadurch der gespeicherte Inhalt des Registerfiles. Wahr oder falsch?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`RegWrite=0` verhindert das Schreiben ins Registerfile. Daher ändert eine andere `ResultSrc`-Auswahl dessen gespeicherten Inhalt nicht. `sw` kann unabhängig davon den Datenspeicher beschreiben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": "8.2 Main Decoder – zentrale Klausurtabelle"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "sw",
+            "RegWrite",
+            "ResultSrc",
+            "Registerfile"
+          ]
+        }
+      ]
+    }
+  ]
+}
