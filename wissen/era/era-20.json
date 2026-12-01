@@ -1,0 +1,627 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-20",
+  "module": "ERA",
+  "unitNumber": 20,
+  "unitTitle": "RISC-V-Prozessoraufbau",
+  "sourceSha": "b2744daa7bdad49ae7fca7fdb03ec0cad9cb9fb6cf59aac252e577131ddc4ecc",
+  "overview": "Die Unit verbindet kombinatorische Logik und getaktete Speicherbausteine mit RISC-V-Instruktionsformaten und dem Datenpfad eines vereinfachten Single-Cycle-Prozessors. Instruktionsbits und Statussignale steuern, wie PC, Register, ALU und Speicher zusammenarbeiten. Während einer Taktperiode werden die Ergebnisse berechnet; an der steigenden Taktflanke übernimmt der Prozessor die vorgesehenen Zustandsänderungen.",
+  "entries": [
+    {
+      "id": "era-20-k01",
+      "term": "Single-Cycle-Prozessor",
+      "kind": "concept",
+      "short": "Ein Single-Cycle-Prozessor führt jede unterstützte Instruktion vollständig innerhalb einer Taktperiode aus.",
+      "explanation": "Der Datenpfad verarbeitet die Instruktion vom Abruf über Decode und Execute bis zu einem gegebenenfalls nötigen Speicherzugriff und Writeback. Die kombinatorischen Signale berechnen während des Takts die benötigten Ergebnisse und den Folgezustand. An der Endflanke werden die vorgesehenen Änderungen an PC, Registerbank oder Datenspeicher übernommen.",
+      "example": "Bei `add x5, x6, x7` werden Operanden gelesen, addiert und das Ergebnis an der Endflanke in `x5` geschrieben.",
+      "pitfalls": [
+        "Fetch, Decode, Execute, Memory und Writeback haben in diesem Modell keine eigenen Taktflanken."
+      ],
+      "related": [
+        "Mikroarchitektur",
+        "Instruction Set Architecture (ISA)"
+      ],
+      "heading": "1. Das große Ganze: Von Gattern zu einem Prozessor"
+    },
+    {
+      "id": "era-20-k02",
+      "term": "Kombinatorische und sequentielle Schaltungen",
+      "kind": "concept",
+      "short": "Kombinatorische Ausgänge hängen von aktuellen Eingängen ab, sequentielle Ausgänge zusätzlich vom gespeicherten Zustand.",
+      "explanation": "Eine kombinatorische Schaltung berechnet nach ihrer Laufzeit $y=f(x)$ aus den aktuellen Eingängen, wie etwa ein Addierer, Multiplexer oder eine ALU. Eine sequentielle Schaltung besitzt einen Zustand und berechnet den Folgezustand aus aktuellem Zustand und Eingängen, etwa $q_{k+1}=g(q_k,x_k)$. Register und PC sind sequentielle Komponenten; ihre gespeicherten Werte machen mehrere Taktzyklen eines Programms möglich.",
+      "example": "Ein Addierer liefert die Summe seiner aktuellen Operanden; ein PC hält seine Adresse, bis ein neuer Wert übernommen wird.",
+      "pitfalls": [
+        "Eine kombinatorische Schaltung speichert ihr Ergebnis nicht selbst."
+      ],
+      "related": [
+        "ALU und Zero-Signal",
+        "Program Counter (PC)",
+        "D-Flip-Flop"
+      ],
+      "heading": "2.1 Kombinatorische vs. sequentielle Schaltungen"
+    },
+    {
+      "id": "era-20-k03",
+      "term": "RS-Latch",
+      "kind": "definition",
+      "short": "Ein RS-Latch speichert ein Bit mithilfe rückgekoppelter Gatter und Set- sowie Reset-Eingängen.",
+      "explanation": "Beim NOR-RS-Latch bedeuten $S=1,R=0$ Setzen auf 1 und $S=0,R=1$ Rücksetzen auf 0; bei $S=R=0$ bleibt der gültige Zustand erhalten. Der Fall $S=R=1$ ist verboten, weil beide Ausgänge 0 werden und der Zustand nach gleichzeitigem Loslassen nicht zuverlässig vorhersagbar ist. Ein NAND-RS-Latch arbeitet mit aktiv niedrigen Eingängen und hat seinen verbotenen Fall bei beiden Eingängen 0.",
+      "example": "Ist ein NOR-RS-Latch zunächst zurückgesetzt und wird dann nur $S$ aktiviert, wird der gespeicherte Ausgang $Q$ auf 1 gesetzt.",
+      "pitfalls": [
+        "Beim NOR-RS-Latch bedeutet $S=R=0$ Halten; dieselbe Eingangskodierung gilt nicht für ein NAND-Latch.",
+        "Der verbotene Zustand ist kein gültiger Speicherzustand."
+      ],
+      "related": [
+        "D-Latch",
+        "Rückkopplung und Zustand"
+      ],
+      "heading": "2.2 RS-Latch: das erste Gedächtnis"
+    },
+    {
+      "id": "era-20-k04",
+      "term": "D-Latch",
+      "kind": "definition",
+      "short": "Ein D-Latch folgt dem Eingang D während der aktiven Enable-Phase und hält seinen Wert sonst.",
+      "explanation": "Der Enable-Eingang $E$ steuert die internen Set- und Reset-Signale als $S=E\\land D$ und $R=E\\land\\neg D$, sodass beide nicht zugleich aktiv sind. Bei $E=1$ ist das Latch transparent: Änderungen an $D$ können während der gesamten aktiven Phase an $Q$ erscheinen. Bei $E=0$ ist es geschlossen und behält seinen vorherigen Wert.",
+      "example": "Wenn $E=1$ und $D$ nacheinander 0 und 1 wird, folgt $Q$ diesen Werten; sobald $E=0$ wird, hält $Q$ den zuletzt übernommenen Wert.",
+      "pitfalls": [
+        "Ein Latch ist pegelgesteuert und übernimmt nicht ausschließlich an einer einzelnen Flanke."
+      ],
+      "related": [
+        "RS-Latch",
+        "D-Flip-Flop"
+      ],
+      "heading": "2.3 D-Latch"
+    },
+    {
+      "id": "era-20-k05",
+      "term": "D-Flip-Flop",
+      "kind": "definition",
+      "short": "Ein positiv flankengesteuertes D-Flip-Flop übernimmt D bei der steigenden Taktflanke und hält den Wert dazwischen.",
+      "explanation": "Ein idealisiertes Master-Slave-Modell verwendet zwei gegensinnig aktivierte D-Latches. Bei der steigenden Flanke schließt der Master und der Slave übernimmt den zuvor gespeicherten Wert, sodass $Q(t_k^+)=D(t_k^-)$. Reale Bausteine benötigen Setup- und Hold-Zeit und haben eine Verzögerung von der Clock bis zum Ausgang.",
+      "example": "Liegt unmittelbar vor der steigenden Flanke $D=1$ an, wird danach der gespeicherte Ausgang $Q=1$.",
+      "pitfalls": [
+        "Das Dreieck am Clock-Eingang kennzeichnet Flankensteuerung; ein Latch ist dagegen pegelgesteuert.",
+        "Ein Flip-Flop folgt D nicht während der gesamten Phase, in der CLK=1 ist."
+      ],
+      "related": [
+        "D-Latch",
+        "Clock und Taktflanke",
+        "Register mit Write Enable"
+      ],
+      "heading": "2.4 D-Flip-Flop: Speicherung an der Flanke"
+    },
+    {
+      "id": "era-20-k06",
+      "term": "Clock und Taktflanke",
+      "kind": "definition",
+      "short": "Die Clock ist ein gemeinsames Taktsignal; eine aktive Taktflanke legt den Zeitpunkt für Zustandsänderungen fest.",
+      "explanation": "Im betrachteten Prozessor übernehmen PC, Registerbank und schreibbarer Datenspeicher ihre neuen Werte an der steigenden Flanke. Zwischen zwei Flanken können kombinatorische Ergebnisse wechseln und sich einschwingen. Die Clock bestimmt den Zeitpunkt der Übernahme, während ein Write Enable bestimmt, ob eine konkrete Komponente geschrieben wird.",
+      "example": "Bei `RegWrite=1` wird der Register-Schreibwert an der nächsten steigenden Flanke übernommen.",
+      "pitfalls": [
+        "Clock und Write Enable sind verschiedene Signale: Die Clock gibt den Zeitpunkt vor, das Enable erlaubt den Schreibvorgang."
+      ],
+      "related": [
+        "D-Flip-Flop",
+        "Register mit Write Enable",
+        "Single-Cycle-Prozessor"
+      ],
+      "heading": "2.4 D-Flip-Flop: Speicherung an der Flanke"
+    },
+    {
+      "id": "era-20-k07",
+      "term": "Register mit Write Enable",
+      "kind": "concept",
+      "short": "Ein Register übernimmt neue Daten an der aktiven Flanke nur dann, wenn sein Write Enable aktiv ist.",
+      "explanation": "Ein Register kann aus parallelen D-Flip-Flops bestehen; alle Bits werden gemeinsam übernommen. Ein MUX vor dem Register wählt bei aktivem $WE$ den neuen Wert $WD$ und sonst den bisherigen Wert $Q$, also $Q_{k+1}=WD_k$ bei $WE_k=1$ und $Q_{k+1}=Q_k$ bei $WE_k=0$. Der Wert wird an der aktiven Flanke übernommen, nicht allein dadurch, dass CLK gerade hoch ist.",
+      "example": "Ein 32-Bit-Register mit $WE=0$ behält bei der steigenden Flanke seinen alten 32-Bit-Wert.",
+      "pitfalls": [
+        "Ein aktives Write Enable bedeutet nicht, dass die Daten sofort mitten im Takt gespeichert werden."
+      ],
+      "related": [
+        "Clock und Taktflanke",
+        "D-Flip-Flop",
+        "Multiplexer (MUX)"
+      ],
+      "heading": "2.5 Register, Write Enable und Clock"
+    },
+    {
+      "id": "era-20-k08",
+      "term": "Taktzyklus im Single-Cycle-Prozessor",
+      "kind": "concept",
+      "short": "Während einer Taktperiode werden Instruktion und Folgezustand berechnet; an der Endflanke wird der Zustand übernommen.",
+      "explanation": "Nach einer Flanke liefert der PC die Instruktionsadresse, und Instruktionsspeicher, Registerbank, Steuerwerk sowie kombinatorische Datenpfade berechnen ihre Werte parallel. Diese Signale brauchen Zeit zum Einschwingen; es gibt keine eigene Flanke für jede Instruktionsphase. An der nächsten steigenden Flanke werden die vorgesehenen PC-, Register- und Speicheränderungen übernommen.",
+      "example": "Bei `add x5, x6, x7` wird die Summe innerhalb des Takts berechnet und `x5` gemeinsam mit dem nächsten PC an der Endflanke aktualisiert.",
+      "pitfalls": [
+        "Fetch, Decode, Execute, Memory und Writeback sind hier keine fünf getrennten Takte."
+      ],
+      "related": [
+        "Single-Cycle-Prozessor",
+        "Clock und Taktflanke",
+        "Kritischer Pfad und Taktperiode"
+      ],
+      "heading": "2.6 Ein Taktzyklus im Prozessor"
+    },
+    {
+      "id": "era-20-k09",
+      "term": "Kritischer Pfad und Taktperiode",
+      "kind": "concept",
+      "short": "Die Taktperiode muss lang genug sein, damit der langsamste unterstützte Datenpfad vor der nächsten Flanke fertig wird.",
+      "explanation": "Frequenz und Periode hängen durch $T=1/f$ zusammen; entsprechend gilt $f_{\\max}=1/T_{\\min}$. Für einen Register-zu-Register-Pfad gilt vereinfacht $T_{\\min}\\geq t_{CQ}+t_{comb,max}+t_{setup}$, wobei der längste kombinatorische Pfad die Mindestperiode begrenzt. In einem Single-Cycle-Prozessor ist `lw` oft kritisch, weil der Pfad unter anderem Registerlesen, ALU-Adressrechnung, Speicherlesen und Writeback-MUX enthält.",
+      "example": "Auch wenn `add` schnell fertig ist, muss der Takt lang genug sein, damit ein unterstütztes `lw` bis zum Register-Schreibwert durchläuft.",
+      "pitfalls": [
+        "Die Mindestperiode wird nicht allein anhand der schnellsten oder häufigsten Instruktion gewählt.",
+        "Hold-Zeit ist zusätzlich eine Mindestlaufzeitbedingung."
+      ],
+      "related": [
+        "Taktzyklus im Single-Cycle-Prozessor",
+        "Data Memory (Datenspeicher)"
+      ],
+      "heading": "2.7 Taktfrequenz und kritischer Pfad (Ergänzung)"
+    },
+    {
+      "id": "era-20-k10",
+      "term": "RV32-Register und Bitbreiten",
+      "kind": "concept",
+      "short": "Im RV32-Modell sind 32 Integerregister jeweils 32 Bit breit und werden mit 5-Bit-Registernummern adressiert.",
+      "explanation": "Fünf Bits unterscheiden 32 Register, denn $2^5=32$; die Registerdaten selbst sind 32 Bit breit. Das Register `x0` liefert immer den Wert 0 und nimmt keinen wirksamen Schreibwert an. Ein 32-Bit-Wort umfasst vier Byte; das hier gezeigte Datenpfadmodell verarbeitet 32-Bit-Instruktionen, während die allgemeine RISC-V-ISA auch komprimierte Instruktionen kennt.",
+      "example": "Die Registernummer `x18` passt in 5 Bit, obwohl der Inhalt von `x18` bis zu 32 Bit breit ist.",
+      "pitfalls": [
+        "Registeradresse und Registerinhalt haben unterschiedliche Bitbreiten.",
+        "Die 32-Bit-Instruktionslänge gilt für das gezeigte Modell und nicht für jede RISC-V-Erweiterung."
+      ],
+      "related": [
+        "Register File (Registerbank)",
+        "RISC-V-Instruktionsformate",
+        "Register"
+      ],
+      "heading": "3.1 Register und Bitbreiten"
+    },
+    {
+      "id": "era-20-k11",
+      "term": "RISC-V-Instruktionsformate",
+      "kind": "concept",
+      "short": "Die Formate R, I, S, B, U und J legen fest, wo Opcode, Registerfelder und Immediate-Bits in einer Instruktion stehen.",
+      "explanation": "In allen hier gezeigten 32-Bit-Formaten liegen `opcode` in Bits 6–0, `rd` in 11–7, `funct3` in 14–12, `rs1` in 19–15 und `rs2` in 24–20, sofern das jeweilige Format diese Felder verwendet. R-Typ ergänzt `funct7` in 31–25; I-Typ verwendet Bits 31–20 als Immediate, S-Typ teilt das Immediate zwischen 31–25 und 11–7. B- und J-Typ ordnen ihre Sprungoffset-Bits um, während U-Typ Bits 31–12 als oberes Immediate verwendet; die Teilimplementierung unterstützt nicht alle ISA-Formate oder Befehle.",
+      "example": "`add rd, rs1, rs2` verwendet R-Typ; `lw rd, imm(rs1)` verwendet I-Typ; `sw rs2, imm(rs1)` verwendet S-Typ.",
+      "pitfalls": [
+        "Das Kennen eines Formats bedeutet nicht, dass der vereinfachte Datenpfad jeden Befehl dieses Formats implementiert.",
+        "Bei B- und J-Typ liegen die Immediate-Bits nicht als durchgehendes Feld vor."
+      ],
+      "related": [
+        "RISC-V",
+        "Instruktionsfelder und Decodierung",
+        "Immediate Generator und Sign Extension"
+      ],
+      "heading": "3.2 Alle sechs Formate"
+    },
+    {
+      "id": "era-20-k12",
+      "term": "Instruktionsfelder und Decodierung",
+      "kind": "concept",
+      "short": "Der Prozessor liest Opcode, Funktionsfelder und Registerfelder aus festen Bitpositionen, um Befehl und Operanden zu bestimmen.",
+      "explanation": "Der Opcode kennzeichnet die grobe Befehlsart; `funct3` und gegebenenfalls `funct7` unterscheiden Operationen innerhalb einer Befehlsart. Die Felder `rs1` und `rs2` wählen Quellregister, während `rd` das Zielregister angibt. Beispielsweise codiert `add s0, s1, s2` die Register `x8`, `x9` und `x18` und ergibt das 32-Bit-Wort `0x01248433`.",
+      "example": "Für `add s0, s1, s2` sind `rs1=x9`, `rs2=x18`, `rd=x8`; Opcode und Funktionsfelder kennzeichnen die Addition.",
+      "pitfalls": [
+        "Opcode, `ALUOp` und `ALUControl` sind drei verschiedene Ebenen der Steuerung.",
+        "Ein Feld kann vorhanden sein, ohne dass seine Bedeutung für die aktuelle Instruktion genutzt wird."
+      ],
+      "related": [
+        "RISC-V-Instruktionsformate",
+        "Main Decoder",
+        "ALU Decoder"
+      ],
+      "heading": "3.3 Beispiel Decodierung (Folie 17)"
+    },
+    {
+      "id": "era-20-k13",
+      "term": "Program Counter (PC)",
+      "kind": "definition",
+      "short": "Der PC ist ein 32-Bit-Register, das die Adresse der aktuell zu holenden Instruktion speichert.",
+      "explanation": "Der PC enthält eine Adresse und nicht die Instruktionsbits selbst. Im Normalfall folgt auf eine 4-Byte-Instruktion $PC_{k+1}=PC_k+4$; ein Sprung kann stattdessen eine berechnete Zieladresse wählen. Der nächste PC-Wert wird wie anderer sequentieller Zustand an der aktiven Flanke übernommen.",
+      "example": "Bei `PC=0x100` ist die normale nächste Adresse `0x104`.",
+      "pitfalls": [
+        "Bei `beq` und `jal` ist die Zieladresse im Modell relativ zum aktuellen PC, nicht zu `PC+4`.",
+        "Der PC ist nicht mit dem Instruktionsspeicher zu verwechseln."
+      ],
+      "related": [
+        "Instruction Memory (Instruktionsspeicher)",
+        "PCSrc",
+        "Zustandsübergang des Prozessors"
+      ],
+      "heading": "4.1 Program Counter (PC)"
+    },
+    {
+      "id": "era-20-k14",
+      "term": "Instruction Memory (Instruktionsspeicher)",
+      "kind": "definition",
+      "short": "Der Instruktionsspeicher liefert die Instruktion, die an der vom PC angegebenen Adresse abgelegt ist.",
+      "explanation": "Im Vorlesungsmodell ist der Instruktionsspeicher ein ROM mit Adresseingang `A` und 32-Bit-Datenausgang `RD`. Das Lesen erfolgt kombinatorisch, also ohne eigenen Clock-Eingang: $Instr=IMem[PC]$. Der PC liefert die Adresse; die ausgelesenen Bits gehen anschließend unter anderem an Registerbank, Immediate-Logik und Steuerwerk.",
+      "example": "Wenn `PC=0x100` ist, liefert der Instruktionsspeicher die dort abgelegte Instruktion.",
+      "pitfalls": [
+        "Der PC enthält die Adresse und nicht den ausgelesenen Befehl.",
+        "Kombinatorisches Lesen bedeutet nicht, dass der Speicher selbst den Wert an einer Taktflanke speichert."
+      ],
+      "related": [
+        "Program Counter (PC)",
+        "RISC-V-Instruktionsformate",
+        "Single-Cycle-Datenpfad"
+      ],
+      "heading": "4.2 Instruction Memory (Instruktionsspeicher)"
+    },
+    {
+      "id": "era-20-k15",
+      "term": "Register File (Registerbank)",
+      "kind": "definition",
+      "short": "Das Register File stellt zwei kombinatorische Leseports und einen flankengesteuerten Schreibport für die Register bereit.",
+      "explanation": "Die Registeradressen `rs1` und `rs2` steuern die Leseports `RD1` und `RD2`, die im Modell $R[rs1]$ und $R[rs2]$ liefern. `rd` wählt das Zielregister; `WD3` enthält den Schreibwert und `RegWrite` erlaubt den Schreibvorgang an der steigenden Flanke. `x0` bleibt stets 0, auch wenn ein Schreibversuch auf diese Registernummer gerichtet ist.",
+      "example": "Mit `rs1=x6`, `rs2=x7` und den Registerwerten 7 und 5 liefert die Bank gleichzeitig `RD1=7` und `RD2=5`.",
+      "pitfalls": [
+        "`RD2` kann als ALU-Operand oder als direkt zu speicherndes Wort verwendet werden.",
+        "Registerlesen ist im Modell kombinatorisch; Registerschreiben erfolgt an der Flanke."
+      ],
+      "related": [
+        "RV32-Register und Bitbreiten",
+        "Steuersignale des Datenpfads",
+        "Register mit Write Enable"
+      ],
+      "heading": "4.3 Register File (Registerbank)"
+    },
+    {
+      "id": "era-20-k16",
+      "term": "ALU und Zero-Signal",
+      "kind": "definition",
+      "short": "Die ALU führt eine ausgewählte kombinatorische Operation aus und setzt Zero genau dann, wenn ihr Ergebnis 0 ist.",
+      "explanation": "Die 32-Bit-ALU berechnet aus zwei Operanden je nach internem `ALUControl` zum Beispiel ADD, SUB, AND, OR oder signed SLT. Das zusätzliche Ein-Bit-Signal ist $Zero=[ALUResult=0]$ und wird unter anderem für die `beq`-Entscheidung verwendet. Die ALU-Steuercodes sind interne Signale des Prozessors, keine RISC-V-Opcodes.",
+      "example": "Bei `beq` wird `R[rs1]-R[rs2]` berechnet; sind beide Werte gleich, ist `Zero=1`.",
+      "pitfalls": [
+        "`Zero` sagt aus, ob das ALU-Ergebnis null ist; es ist kein eigener Registervergleichs-Opcode.",
+        "Die ALU berechnet bei `lw` und `sw` eine Adresse, nicht den zu ladenden oder speichernden Datenwert."
+      ],
+      "related": [
+        "beq (Branch Equal)",
+        "ALU Decoder",
+        "Steuersignale des Datenpfads"
+      ],
+      "heading": "4.4 ALU (Arithmetic Logic Unit)"
+    },
+    {
+      "id": "era-20-k17",
+      "term": "Data Memory (Datenspeicher)",
+      "kind": "definition",
+      "short": "Der Datenspeicher liest ein Wort an einer Adresse und schreibt ein Wort bei aktivem MemWrite an der Taktflanke.",
+      "explanation": "Die ALU liefert die effektive Adresse `A`, `RD2` liefert beim Store die zu speichernden Daten `WD`, und `RD` liefert gelesene Daten. Lesen erfolgt im Modell kombinatorisch; Schreiben erfolgt nur bei `MemWrite=1` an der steigenden Flanke. Die ISA-Adressen sind Byteadressen, auch wenn ein internes Wortarray bei ausgerichteten 32-Bit-Wörtern den Index $A/4$ verwenden kann.",
+      "example": "`sw x5, 0(x10)` berechnet eine Adresse und schreibt den Inhalt von `x5` dort, wenn `MemWrite=1` ist.",
+      "pitfalls": [
+        "Beim `lw` wird der Speicherinhalt ins Zielregister geschrieben, nicht die berechnete Adresse.",
+        "Wortadressierung einer internen Speicherstruktur ändert nicht die Byteadressrechnung der ISA."
+      ],
+      "related": [
+        "lw (Load Word)",
+        "sw (Store Word)",
+        "ALU und Zero-Signal"
+      ],
+      "heading": "4.5 Data Memory (Datenspeicher)"
+    },
+    {
+      "id": "era-20-k18",
+      "term": "Multiplexer (MUX)",
+      "kind": "definition",
+      "short": "Ein Multiplexer wählt anhand eines Steuersignals einen von mehreren Eingängen aus, ohne Daten zu speichern.",
+      "explanation": "Ein 2:1-MUX mit Auswahl $S$ liefert $Y=(\\neg S\\land A)\\lor(S\\land B)$: Bei $S=0$ wird $A$, bei $S=1$ wird $B$ durchgeschaltet. Bei Mehrbitwerten wird die Auswahl auf jedes Bit des Busses angewendet. MUXe sind kombinatorische Schaltungen und lenken Daten im Prozessor auf den jeweils benötigten Pfad.",
+      "example": "Ein MUX kann zwischen `RD2` und `ImmExt` wählen, bevor der zweite ALU-Eingang belegt wird.",
+      "pitfalls": [
+        "Ein MUX speichert keinen Zustand.",
+        "`ALUSrc`, `ResultSrc` und `PCSrc` steuern unterschiedliche MUXe."
+      ],
+      "related": [
+        "Kombinatorische und sequentielle Schaltungen",
+        "Steuersignale des Datenpfads",
+        "Register mit Write Enable"
+      ],
+      "heading": "4.6 Multiplexer (MUX)"
+    },
+    {
+      "id": "era-20-k19",
+      "term": "Single-Cycle-Datenpfad",
+      "kind": "concept",
+      "short": "Der Single-Cycle-Datenpfad verbindet PC, Speicher, Registerbank, Immediate-Logik, ALU und MUXe zu einem Ausführungsweg.",
+      "explanation": "Die Instruktion steuert die Registeradressen, die Immediate-Erzeugung und das Steuerwerk; gelesene Daten gelangen über MUXe zur ALU oder zum Datenspeicher. Drei wichtige Auswahlstellen sind `ALUSrc` für den zweiten ALU-Operanden, `ResultSrc` für den Register-Schreibwert und `PCSrc` für die nächste PC-Adresse. Die kombinatorischen Wege berechnen den Folgezustand, während PC, Registerbank und beschreibbarer Speicher ihn an der Flanke übernehmen.",
+      "example": "Bei `lw` wählt `ALUSrc` das Immediate, die ALU berechnet die Adresse und `ResultSrc` wählt die gelesenen Speicherdaten fürs Zielregister.",
+      "pitfalls": [
+        "Die drei MUX-Auswahlen haben verschiedene Aufgaben und sind nicht austauschbar.",
+        "Die ALU kann parallel zum Ergebnis auch `Zero` für die PC-Entscheidung liefern."
+      ],
+      "related": [
+        "Program Counter (PC)",
+        "Register File (Registerbank)",
+        "ALU und Zero-Signal",
+        "Steuersignale des Datenpfads"
+      ],
+      "heading": "5. Der vollständige Single-Cycle-Datenpfad (Folien 58–59)"
+    },
+    {
+      "id": "era-20-k20",
+      "term": "R-Typ-ALU-Instruktionen",
+      "kind": "concept",
+      "short": "R-Typ-Befehle wie add, sub, and, or und slt verarbeiten zwei Registerwerte und schreiben das ALU-Ergebnis nach rd.",
+      "explanation": "Die Registerbank liefert `RD1=R[rs1]` und `RD2=R[rs2]`, und die ALU führt die durch Funktionsfelder bestimmte Operation aus. Bei einer Addition gilt $R[rd]\\gets R[rs1]+R[rs2]\\pmod{2^{32}}$; ähnliche Pfade verarbeiten `sub`, `and`, `or` und `slt`. Der Datenpfad bleibt dabei gleich, während sich die ALU-Steuerung ändert.",
+      "example": "Bei `add x8, x9, x18` mit `x9=7` und `x18=5` wird an der Flanke 12 nach `x8` geschrieben.",
+      "pitfalls": [
+        "R-Typ nutzt für beide ALU-Operanden Registerwerte; das unterscheidet ihn von `addi`.",
+        "`RegWrite=1` schreibt das Ergebnis, während `MemWrite=0` den Datenspeicher unverändert lässt."
+      ],
+      "related": [
+        "Register File (Registerbank)",
+        "ALU und Zero-Signal",
+        "Instruktionsfelder und Decodierung"
+      ],
+      "heading": "6.1 R-Typ:      ,      ,     ,      ,       (Folien 34–39)"
+    },
+    {
+      "id": "era-20-k21",
+      "term": "addi",
+      "kind": "definition",
+      "short": "`addi` addiert ein vorzeichenerweitertes 12-Bit-Immediate zu einem Registerwert und schreibt die Summe nach rd.",
+      "explanation": "Das Immediate steht in den Instruktionsbits 31 bis 20 und wird vor der ALU auf 32 Bit sign-extended. Dann gilt $R[rd]\\gets R[rs1]+\\operatorname{sext}_{32}(imm_{12})\\pmod{2^{32}}$. `ALUSrc` wählt das Immediate statt des zweiten Registerlesewerts.",
+      "example": "`addi x8, x9, -4` ergibt bei `x9=10` den Wert 6 in `x8`.",
+      "pitfalls": [
+        "Ein negatives Immediate wird vorzeichenerweitert und nicht mit Nullen aufgefüllt.",
+        "`addi` liest keinen Wert aus dem Datenspeicher."
+      ],
+      "related": [
+        "Immediate Generator und Sign Extension",
+        "R-Typ-ALU-Instruktionen",
+        "ALU und Zero-Signal"
+      ],
+      "heading": "6.2 I-Typ:        (Folien 41–42)"
+    },
+    {
+      "id": "era-20-k22",
+      "term": "lw (Load Word)",
+      "kind": "definition",
+      "short": "`lw` berechnet Basisadresse plus Immediate und schreibt das 32-Bit-Wort an dieser Adresse in rd.",
+      "explanation": "Die ALU berechnet $A=R[rs1]+ImmExt$ aus Basisregister und vorzeichenerweitertem Offset. Der Datenspeicher liefert `Mem32[A]`, und `ResultSrc` wählt diesen Inhalt als Wert für das Zielregister. Die Registeränderung erfolgt bei `RegWrite=1` an der steigenden Flanke.",
+      "example": "Bei `lw x8, 16(x5)`, `x5=0x1000` und `Mem32[0x1010]=42` wird 42 nach `x8` geladen.",
+      "pitfalls": [
+        "Das ALU-Ergebnis ist die Adresse; der Register-Schreibwert ist der Inhalt an dieser Adresse.",
+        "`lw` liest den Speicher, aktiviert aber nicht `MemWrite`."
+      ],
+      "related": [
+        "Data Memory (Datenspeicher)",
+        "Immediate Generator und Sign Extension",
+        "Register File (Registerbank)"
+      ],
+      "heading": "6.3 I-Typ:      – Load Word (Folien 43–45)"
+    },
+    {
+      "id": "era-20-k23",
+      "term": "sw (Store Word)",
+      "kind": "definition",
+      "short": "`sw` berechnet Basisadresse plus Immediate und schreibt den Inhalt von rs2 an diese Speicheradresse.",
+      "explanation": "Die ALU berechnet $A=R[rs1]+ImmExt$, während `RD2=R[rs2]` direkt als Speicherdaten verwendet wird. Bei `MemWrite=1` wird das Wort an der steigenden Flanke geschrieben; die Registerbank erhält keinen Schreibwert. `ALUSrc=1` gilt für die Adressrechnung, obwohl `RD2` weiterhin als zu speicherndes Wort benötigt wird.",
+      "example": "Bei `sw x8, -4(x9)`, `x9=0x1000` und `x8=42` wird 42 an `0x0FFC` gespeichert.",
+      "pitfalls": [
+        "`RD2` ist bei `sw` nicht der zweite ALU-Operand, sondern `WriteData` für den Speicher.",
+        "`ResultSrc` ist egal, wenn `RegWrite=0` ist."
+      ],
+      "related": [
+        "Data Memory (Datenspeicher)",
+        "Immediate Generator und Sign Extension",
+        "Register File (Registerbank)"
+      ],
+      "heading": "6.4 S-Typ:      – Store Word (Folien 46–48)"
+    },
+    {
+      "id": "era-20-k24",
+      "term": "beq (Branch Equal)",
+      "kind": "definition",
+      "short": "`beq` vergleicht zwei Registerwerte und wählt bei Gleichheit als nächste Adresse PC plus Branch-Offset.",
+      "explanation": "Die ALU subtrahiert `R[rs2]` von `R[rs1]`; bei Gleichheit ist `Zero=1`. Ein separater Addierer berechnet $PCTarget=PC+ImmExt$, und bei `Branch=1` entscheidet `Zero`, ob dieses Ziel oder `PC+4` gewählt wird. Die Instruktion schreibt weder ein Register noch den Datenspeicher.",
+      "example": "Bei `PC=0x100` und Offset 16 wird bei gleichen Operanden `PCNext=0x110`, sonst `PCNext=0x104`.",
+      "pitfalls": [
+        "Das Sprungziel wird zum aktuellen PC addiert, nicht zu `PC+4`.",
+        "Das ALU-Ergebnis dient dem Vergleich; es ist nicht das Sprungziel."
+      ],
+      "related": [
+        "ALU und Zero-Signal",
+        "PCSrc",
+        "Immediate Generator und Sign Extension"
+      ],
+      "heading": "6.5 B-Typ:       – Branch Equal (Folien 49–52)"
+    },
+    {
+      "id": "era-20-k25",
+      "term": "jal (Jump and Link)",
+      "kind": "definition",
+      "short": "`jal` springt zu PC plus J-Immediate und schreibt gleichzeitig PC plus 4 nach rd.",
+      "explanation": "Der Sprungzieladdierer berechnet $PC_{neu}=PC+ImmExt$, während der Writeback-Pfad $PC+4$ als Rücksprungadresse auswählt. Beide Änderungen erfolgen an derselben steigenden Flanke. Bei `jal x0, label` wird keine Rücksprungadresse erhalten, weil `x0` konstant 0 bleibt; `j label` ist ein entsprechender Pseudobefehl.",
+      "example": "Bei `PC=0x100` und Offset 64 setzt `jal x1, label` `x1=0x104` und zugleich `PC=0x140`.",
+      "pitfalls": [
+        "Nach `rd` wird `PC+4` geschrieben, nicht die Sprungzieladresse.",
+        "`jalr` benötigt einen anderen, registerbasierten Zielpfad und gehört nicht zur gezeigten Teilimplementierung."
+      ],
+      "related": [
+        "Program Counter (PC)",
+        "PCSrc",
+        "Immediate Generator und Sign Extension"
+      ],
+      "heading": "6.6 J-Typ:       – Jump and Link (Folien 53–55)"
+    },
+    {
+      "id": "era-20-k26",
+      "term": "Immediate Generator und Sign Extension",
+      "kind": "method",
+      "short": "Der Immediate Generator setzt die Immediate-Bits je nach Instruktionsformat zusammen und erweitert das Vorzeichen auf 32 Bit.",
+      "explanation": "Für I-Typ gilt $Imm_I=\\operatorname{sext}_{32}(I[31:20])$; für S-Typ werden $I[31:25]\\Vert I[11:7]$ zusammengefügt. Für B-Typ lautet die Reihenfolge $I[31]\\Vert I[7]\\Vert I[30:25]\\Vert I[11:8]\\Vert 0$, für J-Typ $I[31]\\Vert I[19:12]\\Vert I[20]\\Vert I[30:21]\\Vert 0$; anschließend wird auf 32 Bit vorzeichenerweitert. Die rekonstruierte abschließende Null bei B- und J-Immediates ist bereits Teil des Offsets.",
+      "example": "Das S-Immediate aus `sw x8, -4(x9)` wird aus den beiden Instruktionsfeldern zu `111111111100` zusammengesetzt und als −4 auf 32 Bit erweitert.",
+      "pitfalls": [
+        "Negative Immediates werden mit dem Vorzeichenbit erweitert, nicht mit Nullen.",
+        "Das implizite Nullbit bei B- und J-Immediates darf nicht noch einmal durch Multiplikation mit 2 angehängt werden.",
+        "Das Immediate eines S-Typs ist über zwei Instruktionsfelder verteilt."
+      ],
+      "related": [
+        "RISC-V-Instruktionsformate",
+        "addi",
+        "lw (Load Word)",
+        "sw (Store Word)",
+        "beq (Branch Equal)"
+      ],
+      "heading": "7. Immediate Generator / Extend – klausurrelevante Bitverdrahtung"
+    },
+    {
+      "id": "era-20-k27",
+      "term": "Steuersignale des Datenpfads",
+      "kind": "notation",
+      "short": "Steuersignale bestimmen, ob geschrieben wird und welche Datenquelle oder Operation ein Datenpfad verwendet.",
+      "explanation": "`RegWrite` und `MemWrite` erlauben Register- beziehungsweise Speicherwrites; `ALUSrc` wählt `RD2` oder `ImmExt` als zweiten ALU-Eingang. `ResultSrc` wählt `ALUResult`, `ReadData` oder `PC+4` als Register-Schreibwert, und `ImmSrc` wählt das Immediate-Format. `Branch` und `Jump` tragen zur PC-Entscheidung bei; `ALUOp` ist ein Zwischensignal des Main Decoders, während `ALUControl` die konkrete ALU-Operation auswählt.",
+      "example": "Bei `lw` ist `ALUSrc=1`, `ResultSrc=01`, `RegWrite=1` und `MemWrite=0`.",
+      "pitfalls": [
+        "`ALUSrc`, `ResultSrc` und `PCSrc` steuern unterschiedliche MUXe.",
+        "`ALUOp` und `ALUControl` sind nicht dasselbe Signal."
+      ],
+      "related": [
+        "Main Decoder",
+        "ALU Decoder",
+        "Multiplexer (MUX)",
+        "PCSrc"
+      ],
+      "heading": "8.1 Welche Steuerleitung macht was?"
+    },
+    {
+      "id": "era-20-k28",
+      "term": "Control Unit (Steuerwerk)",
+      "kind": "concept",
+      "short": "Das Steuerwerk erzeugt aus Instruktionsfeldern und Statussignalen die Steuersignale für den Datenpfad.",
+      "explanation": "Der Main Decoder bestimmt anhand des Opcodes die zentralen Steuersignale. Der ALU Decoder kombiniert `ALUOp` mit Funktionsfeldern, um `ALUControl` festzulegen. Das Statussignal `Zero` kann zusammen mit `Branch` und `Jump` die Auswahl der nächsten PC-Adresse beeinflussen.",
+      "example": "Bei `beq` veranlasst das Steuerwerk die Subtraktion und nutzt `Zero`, um zwischen `PC+4` und dem Branch-Ziel zu wählen.",
+      "pitfalls": [
+        "Das Steuerwerk ist keine Software, die Assemblerbefehle interpretiert; es ist fest verdrahtete Logik.",
+        "Der Opcode allein bestimmt bei `beq` nicht, ob der Sprung genommen wird."
+      ],
+      "related": [
+        "Main Decoder",
+        "ALU Decoder",
+        "Steuersignale des Datenpfads",
+        "PCSrc"
+      ],
+      "heading": "8. Control Unit – die Steuerung des Prozessors (Folien 56–59)"
+    },
+    {
+      "id": "era-20-k29",
+      "term": "Main Decoder",
+      "kind": "definition",
+      "short": "Der Main Decoder erzeugt aus dem Opcode die zentralen Steuersignale für den Datenpfad.",
+      "explanation": "Er bestimmt unter anderem `RegWrite`, `ImmSrc`, `ALUSrc`, `MemWrite`, `ResultSrc`, `Branch`, `ALUOp` und `Jump`. Für `lw` gelten beispielsweise `RegWrite=1`, `ImmSrc=00`, `ALUSrc=1` und `ResultSrc=01`; für `sw` gelten `MemWrite=1`, `ImmSrc=01` und `ALUSrc=1`. R-Typ und I-Typ-ALU haben `ALUOp=10`, `beq` hat `Branch=1` und `ALUOp=01`, und `jal` hat `Jump=1` sowie `ResultSrc=10`; nicht benötigte Felder können Don't-Care-Werte sein.",
+      "example": "Der Opcode von `beq` veranlasst den Decoder, einen Branch zu markieren und die ALU zum Subtrahieren für den Gleichheitstest zu konfigurieren.",
+      "pitfalls": [
+        "Der Main Decoder arbeitet primär mit dem Opcode; die konkrete R-Typ-ALU-Operation braucht zusätzlich Funktionsfelder.",
+        "Nicht jede Instruktion nutzt alle erzeugten oder tabellierten Steuersignale."
+      ],
+      "related": [
+        "Steuersignale des Datenpfads",
+        "ALU Decoder",
+        "Instruktionsfelder und Decodierung"
+      ],
+      "heading": "8.2 Main Decoder – zentrale Klausurtabelle"
+    },
+    {
+      "id": "era-20-k30",
+      "term": "ALU Decoder",
+      "kind": "definition",
+      "short": "Der ALU Decoder kombiniert ALUOp mit Funktionsfeldern, um ALUControl für die konkrete Operation zu erzeugen.",
+      "explanation": "Bei `ALUOp=00` erzwingt er ADD, etwa für `lw` und `sw`; bei `ALUOp=01` erzwingt er SUB für `beq`. Bei `ALUOp=10` wertet er `funct3`, `op[5]` und das Funktionsbit `Instr[30]` aus: ADD wird `000`, SUB `001`, SLT `101`, OR `011` und AND `010`. `op[5]` hilft, bei I-Typ-ALU-Befehlen Immediate-Bits nicht fälschlich als SUB-Markierung zu lesen.",
+      "example": "Für R-Typ-`sub` kennzeichnen die Funktionsfelder die Subtraktion und der Decoder liefert den entsprechenden SUB-Code.",
+      "pitfalls": [
+        "`ALUControl` ist die konkrete ALU-Auswahl; `ALUOp` ist nur die grobe Vorgabe des Main Decoders.",
+        "Die Tabelle deckt nur die im vereinfachten Prozessor unterstützten Operationen ab."
+      ],
+      "related": [
+        "Main Decoder",
+        "ALU und Zero-Signal",
+        "Instruktionsfelder und Decodierung"
+      ],
+      "heading": "8.3 ALU Decoder"
+    },
+    {
+      "id": "era-20-k31",
+      "term": "PCSrc",
+      "kind": "notation",
+      "short": "`PCSrc` wählt zwischen PC plus 4 und dem berechneten Sprungziel.",
+      "explanation": "Die Sprungentscheidung ist $PCSrc=(Branch\\land Zero)\\lor Jump$. Bei einem bedingten Branch ist der Zielpfad nur ausgewählt, wenn die Branch-Steuerung aktiv und das ALU-Ergebnis null ist; bei einem unbedingten `jal` genügt `Jump=1`. `PCSrc=0` wählt `PC+4`, `PCSrc=1` wählt `PCTarget`.",
+      "example": "Bei `beq` mit ungleichen Registerwerten ist `Zero=0`, daher bleibt `PCSrc=0`; bei gleichen Werten wird `PCSrc=1`.",
+      "pitfalls": [
+        "`PCSrc` ist bei `beq` nicht allein vom Opcode abhängig, sondern auch von `Zero`.",
+        "`Jump=1` wählt das Sprungziel unabhängig von `Zero`."
+      ],
+      "related": [
+        "beq (Branch Equal)",
+        "jal (Jump and Link)",
+        "Program Counter (PC)",
+        "ALU und Zero-Signal"
+      ],
+      "heading": "8.4 PCSrc: die Sprungentscheidung"
+    },
+    {
+      "id": "era-20-k32",
+      "term": "Don't-Care-Wert",
+      "kind": "concept",
+      "short": "Ein Don't-Care-Wert darf 0 oder 1 sein, wenn er das für die Instruktion relevante Ergebnis nicht beeinflusst.",
+      "explanation": "In einer Decodertabelle markiert `x` oder `xx` ein Signal, dessen konkreter Wert in diesem Fall keine Rolle spielt. Bei `sw` ist beispielsweise `ResultSrc` egal, weil kein Register geschrieben wird; bei `jal` ist `Branch` egal, weil `Jump` den PCSrc ohnehin auf 1 setzt. Don't-Care-Werte können der Vereinfachung der Steuerlogik dienen.",
+      "example": "Wenn `RegWrite=0` gilt, ändert die Auswahl von `ResultSrc` den Prozessorzustand nicht.",
+      "pitfalls": [
+        "Ein Don't-Care bedeutet nicht automatisch 0.",
+        "Ein Don't-Care ist kein verbotener Zustand."
+      ],
+      "related": [
+        "Main Decoder",
+        "Steuersignale des Datenpfads"
+      ],
+      "heading": "8.2 Main Decoder – zentrale Klausurtabelle"
+    },
+    {
+      "id": "era-20-k33",
+      "term": "Zustandsübergang des Prozessors",
+      "kind": "concept",
+      "short": "Der Zustandsübergang berechnet aus dem aktuellen PC, den Registerwerten und der Instruktion den neuen Zustand an der nächsten Flanke.",
+      "explanation": "Vor der Flanke werden Instruktion, Registeroperanden, ALU-Ergebnis, gelesene Speicherdaten, `PC+4` und `PC+ImmExt` kombinatorisch berechnet. An der Flanke wird der PC gemäß `PCSrc` aktualisiert; bei `RegWrite=1` erhält `rd` den durch `ResultSrc` gewählten Wert, und bei `MemWrite=1` wird `RD2` an `ALUResult` gespeichert. `x0` bleibt 0, und alle nicht ausgewählten Register- und Speicherwerte bleiben unverändert.",
+      "example": "Bei `lw` werden das Register `rd` mit dem gelesenen Speicherwort und der PC mit `PC+4` aktualisiert; der Datenspeicher bleibt unverändert.",
+      "pitfalls": [
+        "Die rechte Seite jeder Zustandsaktualisierung bezieht sich auf die Werte vor der Flanke.",
+        "ALU-Zwischenergebnis, Register-Schreibwert und PC-Zieladresse können drei verschiedene Werte sein."
+      ],
+      "related": [
+        "Single-Cycle-Prozessor",
+        "PCSrc",
+        "Register File (Registerbank)",
+        "Data Memory (Datenspeicher)"
+      ],
+      "heading": "9. Der gesamte Prozessor als Zustandsübergang"
+    },
+    {
+      "id": "era-20-k34",
+      "term": "Instruktion im Datenpfad verfolgen",
+      "kind": "method",
+      "short": "Verfolge eine Instruktion von ihren Feldern über Steuerung und Datenpfad bis zu den Änderungen an der Endflanke.",
+      "explanation": "Bestimme zuerst Instruktionstyp, Opcode, Registerfelder und Immediate. Ermittele danach Main-Decoder-Signale und `ALUControl`, lies `RD1`, `RD2` und `ImmExt` und berechne ALU-Ergebnis sowie gegebenenfalls `Zero`. Verfolge anschließend Speicherzugriff, `ResultSrc` und `PCSrc`, bevor du die tatsächlichen Zustandsänderungen notierst.",
+      "example": "Für `lw x5, -8(x6)` mit `x6=0x1000` ist die Adresse `0x0FF8`; bei `Mem32[0x0FF8]=99` wird 99 nach `x5` geschrieben.",
+      "pitfalls": [
+        "Notiere erst nach der Datenpfadverfolgung, was an der Flanke geschrieben wird.",
+        "Bei `sw` sind Speicherwrite und Registerwrite getrennt zu prüfen."
+      ],
+      "related": [
+        "Instruktionsfelder und Decodierung",
+        "Main Decoder",
+        "ALU Decoder",
+        "Zustandsübergang des Prozessors"
+      ],
+      "heading": "11. Klausurstrategie"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-01T23:27:20.736Z"
+  }
+}
