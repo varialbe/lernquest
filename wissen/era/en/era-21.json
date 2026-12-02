@@ -1,0 +1,695 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-21",
+  "module": "ERA",
+  "unitNumber": 21,
+  "unitTitle": "From Logic Gates to the RISC-V Processor",
+  "sourceSha": "75ee9cb5e1597b8c36684529f246373699f7dbdd5c41ea214f2288817385bb16",
+  "overview": "This unit progresses from combinational and sequential circuits (kombinatorische und sequenzielle Schaltungen) through adders, memory, and registers to a simplified single-cycle RISC-V processor. The datapath processes values; MUXes select their sources, and the Control Unit generates the appropriate control signals from instruction fields. Registers and the PC take on their next values at the clock edge.",
+  "entries": [
+    {
+      "id": "era-21-k01",
+      "term": "Combinational and sequential circuits (kombinatorische und sequenzielle Schaltungen)",
+      "kind": "concept",
+      "short": "Combinational circuits compute outputs from current inputs; sequential circuits also depend on stored state.",
+      "explanation": "After gate delay, a combinational circuit satisfies $Y=f(X)$. A sequential circuit has a state $Q$ and computes its next state from the current state and inputs, for example $Q_{next}=f(Q,X)$. In synchronous systems, the state is updated at a specified clock time.",
+      "example": "A MUX is combinational; a register is sequential.",
+      "pitfalls": [
+        "A ripple-carry adder is combinational despite its carry chain.",
+        "A wire alone does not store a value."
+      ],
+      "related": [
+        "Logic gates (Logikgatter)",
+        "D flip-flop (D-Flipflop)",
+        "Registers and write enable (Register und Write Enable)"
+      ],
+      "heading": "1. Kombinatorisch vs. sequenziell"
+    },
+    {
+      "id": "era-21-k02",
+      "term": "Logic gates (Logikgatter)",
+      "kind": "definition",
+      "short": "Logic gates implement Boolean functions such as AND, OR, NOT, and XOR on bits.",
+      "explanation": "AND is 1 when both inputs are 1; OR is 1 when at least one input is 1. XOR is 1 when the inputs differ, while NAND and NOR are the negations of AND and OR, respectively. Gates are basic building blocks for adders, MUXes, and other combinational circuits.",
+      "example": "For $a=1$ and $b=1$, $a\\land b=1$, $a\\oplus b=0$, and $\\operatorname{NAND}(a,b)=0$ hold.",
+      "pitfalls": [
+        "XOR and OR differ when both inputs are 1: XOR is then 0, while OR is 1."
+      ],
+      "related": [
+        "Half adder (Half Adder, HA)",
+        "Full adder (Full Adder, FA)",
+        "Multiplexer (MUX)"
+      ],
+      "heading": "2. Logikgatter – minimale Wiederholung"
+    },
+    {
+      "id": "era-21-k03",
+      "term": "MUX, splitter, merger, and decoder (MUX, Splitter, Merger und Decoder)",
+      "kind": "concept",
+      "short": "Splitters divide buses, mergers concatenate bit ranges, decoders generate selection signals, and MUXes select among data values of equal width.",
+      "explanation": "A splitter can, for example, extract `Instr[19:15]` from an instruction bus. A merger concatenates bit ranges into a wider bus; it does not add the bits. A decoder converts a binary index into individual selection signals. A MUX selects one of several data values of equal width.",
+      "example": "Two 16-bit buses can be concatenated into a 32-bit bus; selecting between two alternative 32-bit values requires a 32-bit MUX.",
+      "pitfalls": [
+        "Alternative outputs must not drive the same wire without an explicit, conflict-free selection.",
+        "A merger and a MUX do different jobs: concatenating and selecting, respectively."
+      ],
+      "related": [
+        "Multiplexer (MUX)",
+        "Immediate generator (Extend)",
+        "Machine-instruction encoding and RISC-V instruction formats (Maschinenbefehlscodierung und RISC-V-Instruktionsformate)"
+      ],
+      "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+    },
+    {
+      "id": "era-21-k04",
+      "term": "Multiplexer (MUX)",
+      "kind": "definition",
+      "short": "A MUX routes one of its data inputs to the output, depending on Select.",
+      "explanation": "For a 2:1 MUX with inputs $D_0,D_1$, Select $s$, and output $Y$, $Y=(\\overline{s}\\land D_0)\\lor(s\\land D_1)$ holds. When $s=0$, $D_0$ appears at the output; when $s=1$, $D_1$ appears. A 32-bit MUX selects entire 32-bit values; $k$ Select bits can choose up to $2^k$ sources.",
+      "example": "When `ALUSrc=0`, the ALU input MUX selects `RD2`; when `ALUSrc=1`, it selects the immediate.",
+      "pitfalls": [
+        "Select is a control signal, not a data value.",
+        "A 4:1 MUX can be built from three 2:1 MUXes."
+      ],
+      "related": [
+        "MUX, splitter, merger, and decoder",
+        "Controlling ALU operands with ALUSrc (Steuerung der ALU-Operanden mit ALUSrc)",
+        "Complete simplified single-cycle datapath (Vollständiger vereinfachter Single-Cycle-Datenpfad)"
+      ],
+      "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+    },
+    {
+      "id": "era-21-k05",
+      "term": "Half adder (Half Adder, HA)",
+      "kind": "definition",
+      "short": "A half adder adds two bits and produces a sum bit and a carry, but has no carry-in.",
+      "explanation": "For inputs $a$ and $b$, the sum bit is $s=a\\oplus b$ and the carry is $c=a\\land b$. Thus, $a+b=s+2c$. A half adder is suitable for an addition column with no incoming carry.",
+      "example": "For $1+1$, it produces $s=0$ and $c=1$, that is, $10_2$.",
+      "pitfalls": [
+        "An HA cannot handle a carry from the previous bit column."
+      ],
+      "related": [
+        "Logic gates",
+        "Full adder (Full Adder, FA)",
+        "Ripple-carry adder (RCA)"
+      ],
+      "heading": "4. Half Adder (HA) – zwei Bits addieren"
+    },
+    {
+      "id": "era-21-k06",
+      "term": "Full adder (Full Adder, FA)",
+      "kind": "definition",
+      "short": "A full adder adds two bits and a carry-in, producing a sum bit and a carry-out.",
+      "explanation": "For $a$, $b$, and $c_{in}$, $s=a\\oplus b\\oplus c_{in}$ holds. The carry-out is 1 when at least two of the three inputs are 1: $c_{out}=(a\\land b)\\lor(a\\land c_{in})\\lor(b\\land c_{in})$. An FA can be built from two half adders and an OR gate.",
+      "example": "For $a=1$, $b=0$, and $c_{in}=1$, $s=0$ and $c_{out}=1$ hold.",
+      "pitfalls": [
+        "The carry-out is not the AND of all three inputs; two 1s are enough."
+      ],
+      "related": [
+        "Half adder (Half Adder, HA)",
+        "Ripple-carry adder (RCA)",
+        "Carry-save adder (CSA)"
+      ],
+      "heading": "5. Full Adder (FA) – drei Bits addieren"
+    },
+    {
+      "id": "era-21-k07",
+      "term": "Ripple-carry adder (RCA)",
+      "kind": "definition",
+      "short": "An RCA adds multi-bit operands by passing each position's carry to the next higher position.",
+      "explanation": "An $n$-bit RCA connects adder stages from the least significant to the most significant position. Each stage's carry is the next stage's carry-in, so in the worst case a carry chain runs through all $n$ positions. The circuit is combinational; its idealized delay grows linearly with bit width.",
+      "example": "$0111_2+0001_2=1000_2$; the carry propagates through the lower positions.",
+      "pitfalls": [
+        "The carry chain incurs gate delay, but does not need a separate clock cycle for each stage.",
+        "An RCA adds two operands; a CSA reduces three operands to two vectors."
+      ],
+      "related": [
+        "Full adder (Full Adder, FA)",
+        "Carry, propagate, generate, and overflow (Carry, Propagate, Generate und Overflow)",
+        "Carry-save adder (CSA)"
+      ],
+      "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+    },
+    {
+      "id": "era-21-k08",
+      "term": "Carry, propagate, generate, and overflow (Carry, Propagate, Generate und Overflow)",
+      "kind": "concept",
+      "short": "Generate and propagate describe a carry's behavior at a bit position, while signed overflow follows from the carries at the sign bit.",
+      "explanation": "At bit position $i$, $g_i=a_i\\land b_i$ is called generate and $p_i=a_i\\oplus b_i$ propagate. The carry follows $c_{i+1}=g_i\\lor(p_i\\land c_i)$. In unsigned addition, a carry-out from the most significant bit indicates overflow of the unsigned range. For two's complement, $V=c_{n-1}\\oplus c_n$; signed overflow occurs when the carry into the sign bit differs from the carry out of that bit.",
+      "example": "With 4 bits, $0111+0001=1000$ produces signed overflow $7+1$, even though the unsigned value 8 is representable.",
+      "pitfalls": [
+        "Signed overflow and unsigned carry-out are different conditions.",
+        "The sign bit of the result alone is not always enough to determine signed overflow."
+      ],
+      "related": [
+        "Ripple-carry adder (RCA)",
+        "Two's-complement subtraction using an adder (Zweierkomplement-Subtraktion mit Addierer)",
+        "ALU (Arithmetic Logic Unit)"
+      ],
+      "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+    },
+    {
+      "id": "era-21-k09",
+      "term": "Two's-complement subtraction using an adder (Zweierkomplement-Subtraktion mit Addierer)",
+      "kind": "method",
+      "short": "Subtraction can be computed with an adder by inverting the second operand and adding 1.",
+      "explanation": "For $n$-bit values, $A-B=A+\\overline{B}+1$ holds modulo $2^n$. In an ADD/SUB unit, `SUB` can conditionally invert each bit of $B$ via $b_i'=b_i\\oplus SUB$ and also serve as the carry-in to the least significant position. When `SUB=0`, addition is performed; when `SUB=1`, subtraction is performed.",
+      "example": "$5-3=0101_2+1100_2+1=0010_2$ modulo 16.",
+      "pitfalls": [
+        "The additional $+1$ is part of the subtraction.",
+        "The result is limited to the chosen word width."
+      ],
+      "related": [
+        "Carry, propagate, generate, and overflow",
+        "Ripple-carry adder (RCA)",
+        "ALU (Arithmetic Logic Unit)"
+      ],
+      "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+    },
+    {
+      "id": "era-21-k10",
+      "term": "Carry-save adder (CSA)",
+      "kind": "definition",
+      "short": "A CSA reduces three operands to a sum vector and a carry vector without a carry chain; these must then be added.",
+      "explanation": "At each position, three bits of equal weight are processed independently: $s_i=a_i\\oplus b_i\\oplus d_i$, and $c_i$ is their majority function. The unshifted carry vector is shifted by one bit position so that its bits have the correct place value; $A+B+D=S+(C\\ll1)$ holds. Because carries are not passed between positions, a reduction stage has idealized constant logical depth with respect to bit width.",
+      "example": "$0111+0011+0101$ is reduced to $0001+(0111\\ll1)=01111_2$.",
+      "pitfalls": [
+        "A CSA does not yet produce the usual final sum; a carry-propagating adder is needed afterward.",
+        "A carry-save adder is not the same as a carry-select adder."
+      ],
+      "related": [
+        "Full adder (Full Adder, FA)",
+        "Ripple-carry adder (RCA)",
+        "Binary multiplier (Binärer Multiplizierer)"
+      ],
+      "heading": "7. Carry Save Adder (CSA) – drei Zahlen parallel reduzieren"
+    },
+    {
+      "id": "era-21-k11",
+      "term": "Binary multiplier (Binärer Multiplizierer)",
+      "kind": "method",
+      "short": "A binary multiplier forms partial products using AND and adds them with weights determined by their bit positions.",
+      "explanation": "For unsigned operands, $A\\cdot B=\\sum_{j=0}^{n-1}b_j(A\\ll j)$ holds; each partial-product bit is $p_{ij}=a_i\\land b_j$. The weighted partial-product rows are reduced to two vectors, for example with adders or CSA stages, before a final adder forms the product. A complete unsigned $n\\times n$ multiplier needs up to $2n$ result bits; signed multiplication requires appropriate two's-complement handling.",
+      "example": "$1011_2\\cdot0110_2=11\\cdot6=66=01000010_2$.",
+      "pitfalls": [
+        "The result can be wider than either operand.",
+        "Unsigned partial-product formation does not automatically produce the correct upper bits for signed multiplication.",
+        "The processor model's simplified ALU does not include a multiplier."
+      ],
+      "related": [
+        "Carry-save adder (CSA)",
+        "ALU (Arithmetic Logic Unit)",
+        "M extension (M-Erweiterung)"
+      ],
+      "heading": "8. Multiplizierer – Addition von Teilprodukten"
+    },
+    {
+      "id": "era-21-k12",
+      "term": "ALU (Arithmetic Logic Unit)",
+      "kind": "definition",
+      "short": "The ALU is a combinational circuit that performs an arithmetic or logical operation according to a control signal.",
+      "explanation": "The ALU receives data operands and an internal signal `ALUControl`; it outputs the result and, where applicable, status information such as `Zero`. The design described supports ADD, SUB, AND, OR, and signed SLT. `Zero` is 1 when all result bits are 0. The internal ALUControl encoding is generated by the Control Unit and is not the same as the instruction field `funct3`.",
+      "example": "For signed SLT, the result bit is 1 if A is less than B; in an implementation using subtraction, the comparison corresponds to $N\\oplus V$.",
+      "pitfalls": [
+        "`funct3` is an instruction field, while `ALUControl` is an internal control encoding.",
+        "For signed SLT, the sign bit of the subtraction is not always sufficient because overflow may occur."
+      ],
+      "related": [
+        "Logic gates",
+        "Carry, propagate, generate, and overflow",
+        "Control Unit and control signals (Control Unit und Steuersignale)"
+      ],
+      "heading": "9. ALU – mehrere Rechenoperationen in einem Bauteil"
+    },
+    {
+      "id": "era-21-k13",
+      "term": "RS latch (set/reset) (RS-Latch (Set/Reset))",
+      "kind": "definition",
+      "short": "An RS latch stores one bit through feedback and provides set, reset, and hold states.",
+      "explanation": "In the active-high NOR variant, two cross-coupled NOR gates set the state $Q$. For $S=0,R=0$, the previous value is retained; $S=1,R=0$ sets $Q=1$, and $S=0,R=1$ sets $Q=0$. The combination $S=R=1$ is invalid for this NOR circuit because both outputs become 0, and the state may be indeterminate after the inputs are released.",
+      "example": "After a set, $Q=1$ remains true if $S=0$ and $R=0$ then hold.",
+      "pitfalls": [
+        "In a NAND RS latch, inputs are often active-low and the truth table is different.",
+        "An RS latch is level-sensitive, not an edge-triggered flip-flop."
+      ],
+      "related": [
+        "Gated RS latch and D latch (Gated RS-Latch und D-Latch)",
+        "D flip-flop (D-Flipflop)"
+      ],
+      "heading": "10. RS-Latch (Set/Reset) – wie sich Gatter ein Bit merken"
+    },
+    {
+      "id": "era-21-k14",
+      "term": "Gated RS latch and D latch (Gated RS-Latch und D-Latch)",
+      "kind": "definition",
+      "short": "A D latch captures D while its enable level is active and holds the last value when closed.",
+      "explanation": "An enable $E$ can drive an RS latch with $S=D\\land E$ and $R=\\overline{D}\\land E$. In the ideal model, $Q_{next}=D$ when $E=1$ and $Q_{next}=Q_{alt}$ when $E=0$. A high-active D latch is transparent while $E=1$: changes in D can then appear immediately at Q.",
+      "example": "When $E=1$, Q follows a change in D; when $E=0$, Q retains its stored value.",
+      "pitfalls": [
+        "Transparent means that Q can follow D during the active phase.",
+        "A latch's enable phase is not the same as a flip-flop's active edge."
+      ],
+      "related": [
+        "RS latch (set/reset)",
+        "Clock (CLK)",
+        "D flip-flop (D-Flipflop)"
+      ],
+      "heading": "11. Gated RS-Latch und D-Latch"
+    },
+    {
+      "id": "era-21-k15",
+      "term": "Clock (CLK)",
+      "kind": "definition",
+      "short": "A clock is a periodic signal that provides common timing points for state changes in synchronous circuits.",
+      "explanation": "A clock typically alternates regularly between 0 and 1; registers can, for example, capture their inputs on the rising edge. For a period $T$, the frequency is $f=1/T$. Combinational circuits such as adders and MUXes do not need a clock themselves, while the clock determines when sequential state is updated.",
+      "example": "A clock with $T=2\\,\\mathrm{ns}$ has $f=500\\,\\mathrm{MHz}$.",
+      "pitfalls": [
+        "The clock determines when state is captured, but not which operation is performed.",
+        "A clock signal does not make combinational logic faster."
+      ],
+      "related": [
+        "D flip-flop",
+        "Registers and write enable",
+        "Setup time, hold time, clock-to-Q, and critical path (Setupzeit, Holdzeit, Clock-to-Q und kritischer Pfad)"
+      ],
+      "heading": "12. Clock (CLK) – wann wird gespeichert?"
+    },
+    {
+      "id": "era-21-k16",
+      "term": "D flip-flop (D-Flipflop)",
+      "kind": "definition",
+      "short": "A positive-edge-triggered D flip-flop captures D on the rising clock edge and holds Q between edges.",
+      "explanation": "For a rising edge at $t_k$, ideally $Q(t_k^+)=D(t_k^-)$ holds. Unlike a D latch, the flip-flop is not transparent between active edges. A positive-edge-triggered flip-flop can be explained ideally as a master-slave arrangement of two oppositely enabled D latches. SR, JK, and T flip-flops are other types; in a JK flip-flop, $Q$ toggles when $J=K=1$, and in a T flip-flop when $T=1$.",
+      "example": "If D is 1 immediately before the rising edge, Q becomes 1 at that edge and remains so until the next active edge.",
+      "pitfalls": [
+        "A D flip-flop responds to the active edge; a D latch responds during its active level.",
+        "A master-slave arrangement does not require two clock cycles per bit; the two latches operate in different phases of the same clock."
+      ],
+      "related": [
+        "Gated RS latch and D latch",
+        "Clock (CLK)",
+        "Registers and write enable"
+      ],
+      "heading": "13. D-Flipflop – nur an der Taktflanke speichern"
+    },
+    {
+      "id": "era-21-k17",
+      "term": "Setup time, hold time, clock-to-Q, and critical path (Setupzeit, Holdzeit, Clock-to-Q und kritischer Pfad)",
+      "kind": "definition",
+      "short": "Setup and hold times constrain when D must be stable; clock-to-Q and combinational delay constrain the achievable clock frequency.",
+      "explanation": "Setup time is the minimum time for which D must be stable before the active edge; hold time is the minimum time for which D must remain stable afterward. Clock-to-Q is the delay from the edge to a valid new Q. With no clock skew, a register-to-register path ideally satisfies $T_{CLK}\\ge t_{CQ,max}+t_{comb,max}+t_{setup}$; the slowest such path is the critical path.",
+      "example": "If clock-to-Q, combinational logic, and setup time together require 8 ns, the clock period in this model must be at least 8 ns.",
+      "pitfalls": [
+        "A higher clock frequency shortens the available period but does not make the gates faster.",
+        "Setup or hold violations can lead to incorrect capture or metastability."
+      ],
+      "related": [
+        "Clock (CLK)",
+        "D flip-flop",
+        "Single-cycle processor (Single-Cycle-Prozessor)"
+      ],
+      "heading": "14. Setup, Hold, Clock-to-Q – warum nicht unendlich schnell?"
+    },
+    {
+      "id": "era-21-k18",
+      "term": "Registers and write enable (Register und Write Enable)",
+      "kind": "definition",
+      "short": "A register stores multiple bits at a clock edge; write enable determines whether it captures the new value or retains the old one.",
+      "explanation": "A 32-bit register logically consists of 32 edge-triggered storage elements with a shared clock. At the active edge, $Q^+=D$ when $WE=1$ and $Q^+=Q$ when $WE=0$; a MUX can select the new value or the fed-back old value. `WE` is an enable signal, neither the clock nor an asynchronous reset.",
+      "example": "When $WE=0$, a register containing 12 remains at 12 on the edge, even if its data input is 20.",
+      "pitfalls": [
+        "A 32-bit register does not consist of just one single-bit flip-flop.",
+        "When $WE=1$, the new value is captured at the active edge, not immediately when WE changes."
+      ],
+      "related": [
+        "D flip-flop",
+        "Clock (CLK)",
+        "Register file (Registerbank)"
+      ],
+      "heading": "15. Register und Write Enable"
+    },
+    {
+      "id": "era-21-k19",
+      "term": "Register file (Registerbank)",
+      "kind": "definition",
+      "short": "The RV32I register file provides 32 32-bit integer registers with addressable read and write ports.",
+      "explanation": "A register address is 5 bits wide because $2^5=32$. The instruction fields `rs1` and `rs2` typically select two combinational read ports; `rd` selects the destination register for the synchronous write port. Writing occurs on the active clock edge when `WE3` or `RegWrite` is 1. `x0` always returns 0, and writes to `x0` have no effect.",
+      "example": "For `add s0,s1,s2`, A1, A2, and A3 address registers x9, x18, and x8.",
+      "pitfalls": [
+        "`rs1`, `rs2`, and `rd` encode register addresses, not the stored operand values.",
+        "Register reads are combinational in this model; register writes are synchronous."
+      ],
+      "related": [
+        "Registers and write enable",
+        "Machine-instruction encoding and RISC-V instruction formats",
+        "Zero register x0 (Nullregister x0)"
+      ],
+      "heading": "15. Register und Write Enable"
+    },
+    {
+      "id": "era-21-k20",
+      "term": "Machine-instruction encoding and RISC-V instruction formats (Maschinenbefehlscodierung und RISC-V-Instruktionsformate)",
+      "kind": "concept",
+      "short": "A machine instruction is a bit pattern whose fixed fields encode the operation, register indices, and, where applicable, an immediate.",
+      "explanation": "The assembler translates mnemonics and register aliases into instruction bits; the Instruction Memory supplies this bit pattern to the processor. The six 32-bit base formats are R, I, S, B, U, and J. Where present, `rd` is in bits 11:7, `funct3` in bits 14:12, `rs1` in bits 19:15, and `rs2` in bits 24:20. The fixed positions of register fields allow register indices to be read directly, even when an instruction type does not need a field.",
+      "example": "For `add s0,s1,s2`, the instruction word is `0x01248433`; the register aliases denote x8, x9, and x18.",
+      "pitfalls": [
+        "A format is a bit layout, not a single operation: `add` and `sub` are both R-type.",
+        "In B-type and J-type formats, immediate field names refer to positions in the assembled immediate.",
+        "The model uses standard 32-bit instructions, so the next address is normally PC+4."
+      ],
+      "related": [
+        "R-type encoding (R-Type-Codierung)",
+        "I-type encoding and sign extension (I-Type-Codierung und Sign Extension)",
+        "Register file (Registerbank)"
+      ],
+      "heading": "16. Was steht eigentlich im Instruction Memory?"
+    },
+    {
+      "id": "era-21-k21",
+      "term": "R-type encoding (R-Type-Codierung)",
+      "kind": "notation",
+      "short": "R-type encodes two source registers, a destination register, and operation fields for a register-register instruction.",
+      "explanation": "The layout is `funct7 | rs2 | rs1 | funct3 | rd | opcode`, with field widths of 7, 5, 5, 3, 5, and 7 bits. `rs1` and `rs2` select operands in the register file, `rd` identifies the destination register, and the opcode and function fields specify the operation. In RV32I, `add` and `sub` differ in part in the `funct7` field.",
+      "example": "For `add s0,s1,s2`, `rd=x8`, `rs1=x9`, and `rs2=x18`; the instruction word is `0x01248433`.",
+      "pitfalls": [
+        "Instruction bits contain register numbers, not register values.",
+        "`funct3` and `funct7` are encoding fields, not direct datapath control signals."
+      ],
+      "related": [
+        "Machine-instruction encoding and RISC-V instruction formats",
+        "Register file (Registerbank)",
+        "ALU (Arithmetic Logic Unit)"
+      ],
+      "heading": "18. R-Type codieren – Folien 16–17"
+    },
+    {
+      "id": "era-21-k22",
+      "term": "I-type encoding and sign extension (I-Type-Codierung und Sign Extension)",
+      "kind": "notation",
+      "short": "I-type encodes one source register, one destination register, and a 12-bit immediate that is sign-extended for standard ALU operations.",
+      "explanation": "The I-type layout is `imm[11:0] | rs1 | funct3 | rd | opcode`. A standard I-type immediate is a signed two's-complement value from $-2048$ to $2047$. To sign-extend it to 32 bits, 20 copies of the immediate's sign bit are prepended: $ImmExt=\\operatorname{sext}_{32}(Instr[31:20])$. This preserves the signed numeric value.",
+      "example": "The 12-bit pattern for $-4$ is `111111111100`; extended to 32 bits, it becomes `11111111 11111111 11111111 11111100`.",
+      "pitfalls": [
+        "Zero extension would incorrectly interpret the 12-bit pattern for $-4$ as 4092.",
+        "For RV32 shift immediates, only five bits encode the shift amount; upper bits specify the operation."
+      ],
+      "related": [
+        "Sign extension (Sign Extension)",
+        "Machine-instruction encoding and RISC-V instruction formats",
+        "Controlling ALU operands with ALUSrc"
+      ],
+      "heading": "19. I-Type codieren – Folien 18–19"
+    },
+    {
+      "id": "era-21-k23",
+      "term": "Sign extension (Sign Extension)",
+      "kind": "method",
+      "short": "Sign extension widens a signed two's-complement value by copying its sign bit into the new higher-order bits.",
+      "explanation": "When widening a $k$-bit value to $n$ bits, the upper $n-k$ bits are filled with bit $k-1$. A nonnegative value gains leading zeros, while a negative value gains leading ones. This preserves the signed numeric value when the destination is wider.",
+      "example": "The 12-bit pattern `111111111100` for $-4$ becomes `11111111 11111111 11111111 11111100` when extended to 32 bits.",
+      "pitfalls": [
+        "Sign extension is not zero extension; it copies the sign bit instead of always adding zeros.",
+        "In U-type, the immediate is formed directly with twelve trailing zeros; it is not extended as a signed 20-bit value."
+      ],
+      "related": [
+        "I-type encoding and sign extension",
+        "Immediate generator (Extend)",
+        "Machine-instruction encoding and RISC-V instruction formats"
+      ],
+      "heading": "19. I-Type codieren – Folien 18–19"
+    },
+    {
+      "id": "era-21-k24",
+      "term": "Program counter (PC), PC+4, and PCNext (Program Counter (PC), PC+4 und PCNext)",
+      "kind": "definition",
+      "short": "The PC is a register holding the byte address of the current instruction; PCNext is the address captured at the next edge.",
+      "explanation": "For a standard 32-bit instruction, the next address is $PC+4$ because the PC holds a byte address and the instruction is four bytes long. The PC register captures the selected value `PCNext` on the active clock edge. For jumps, `PCNext` can be a computed target address instead of PC+4.",
+      "example": "If $PC=\\mathtt{0x1000}$ and no jump is taken, then at the next edge $PC=\\mathtt{0x1004}$.",
+      "pitfalls": [
+        "A branch target is formed from the current PC plus the immediate, not PC+4 plus the immediate.",
+        "A word-addressed memory can internally map a byte address to a word index, for example using bits [31:2]."
+      ],
+      "related": [
+        "Single-cycle processor",
+        "Jump control and PCSrc (Sprungsteuerung und PCSrc)",
+        "Clock (CLK)"
+      ],
+      "heading": "20. Die Komponenten aus Folien 31–32"
+    },
+    {
+      "id": "era-21-k25",
+      "term": "Single-cycle processor (Single-Cycle-Prozessor)",
+      "kind": "concept",
+      "short": "A single-cycle processor completes the logical steps of an instruction within one clock period and commits state changes at the following edge.",
+      "explanation": "The steps are Fetch, Decode (including register read), Execute, optional Memory access, and Writeback. They are parts of one shared combinational datapath, not five separate cycles or pipeline stages with intermediate registers. At the end of the period, the PC and, where applicable, registers or data memory are updated. The longest required path determines the clock period.",
+      "example": "For `add s0,s1,s2`, the processor fetches the instruction, reads x9 and x18, adds the values, and selects the ALU result as the value to write to x8.",
+      "pitfalls": [
+        "One instruction per cycle does not mean that every instruction requires the same amount of combinational work.",
+        "Register values change only at the active edge, not when the ALU result is calculated."
+      ],
+      "related": [
+        "Program counter (PC), PC+4, and PCNext",
+        "Register file (Registerbank)",
+        "ALU (Arithmetic Logic Unit)"
+      ],
+      "heading": "20. Die Komponenten aus Folien 31–32"
+    },
+    {
+      "id": "era-21-k26",
+      "term": "Controlling ALU operands with ALUSrc (Steuerung der ALU-Operanden mit ALUSrc)",
+      "kind": "concept",
+      "short": "`ALUSrc` selects whether the ALU receives its second operand from the register file or from the immediate.",
+      "explanation": "For a register-register instruction such as `add`, the ALU receives `RD2`; for `addi`, it uses the sign-extended immediate instead. A MUX with Select `ALUSrc` makes this choice: `ALUSrc=0` selects `RD2`, while `ALUSrc=1` selects `ImmExt`. The ALU itself stays the same while the Control Unit switches the operand path.",
+      "example": "For `addi s0,s1,3` and `x9=7`, the ALU computes $7+3=10$.",
+      "pitfalls": [
+        "`ALUSrc` selects the source of the second ALU operand, not the ALU operation.",
+        "The immediate must be extended to the appropriate width before selection."
+      ],
+      "related": [
+        "Multiplexer (MUX)",
+        "I-type encoding and sign extension",
+        "ALU (Arithmetic Logic Unit)",
+        "Control Unit and control signals"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k27",
+      "term": "Load datapath (`lw`)",
+      "kind": "concept",
+      "short": "`lw` uses the ALU to compute an effective memory address and writes the value read from memory to the destination register.",
+      "explanation": "For `lw rd,imm(rs1)`, the ALU computes $A=R[rs1]+ImmExt$. The Data Memory supplies the 32-bit value at address $A$, and a writeback MUX selects `ReadData` as the value for `rd`. For the instruction shown, `RegWrite=1` and `MemWrite=0`; the PC advances normally to PC+4.",
+      "example": "If x5=`0x2000` and `Mem32[0x2010]=42`, `lw x8,16(x5)` computes address `0x2010` and writes 42 to x8.",
+      "pitfalls": [
+        "The address computed by the ALU is not the value written to the destination register by `lw`.",
+        "The writeback value comes from Data Memory, not from the ALU result."
+      ],
+      "related": [
+        "Controlling ALU operands with ALUSrc",
+        "Register file (Registerbank)",
+        "Control Unit and control signals"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k28",
+      "term": "S-type encoding and store datapath (`sw`)",
+      "kind": "concept",
+      "short": "`sw` reconstructs a split S-type immediate, adds it to the base address, and writes the value from `rs2` to data memory.",
+      "explanation": "An S-type instruction contains `rs1`, `rs2`, and an immediate, but no destination register `rd`. The signed 12-bit immediate is formed by concatenating `{Instr[31:25],Instr[11:7]}` and is sign-extended to 32 bits. The ALU computes $A=R[rs1]+ImmExt$; Data Memory receives this address and the value $R[rs2]$ as write data. For this, `MemWrite=1` and `RegWrite=0`.",
+      "example": "With x9=`0x2004` and x8=42, `sw x8,-4(x9)` writes the value 42 to `Mem32[0x2000]`.",
+      "pitfalls": [
+        "A store has no `rd` and does not write to the register file.",
+        "The store immediate must be assembled from two instruction fields in the correct order."
+      ],
+      "related": [
+        "Machine-instruction encoding and RISC-V instruction formats",
+        "Immediate generator (Extend)",
+        "Register file (Registerbank)"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k29",
+      "term": "B-type immediate and conditional branch (`beq`)",
+      "kind": "method",
+      "short": "`beq` compares two registers and selects PC+immediate as the next address if they are equal.",
+      "explanation": "The B-type immediate is assembled as `{Instr[31],Instr[7],Instr[30:25],Instr[11:8],0}` and sign-extended; its least significant bit is implicit and equal to 0. The ALU can compare the registers by subtracting them: `Zero=1` if they are equal. The branch-target path computes $PC+ImmExt$, and this address is selected instead of PC+4 when the condition is satisfied.",
+      "example": "With PC=`0x1000` and immediate 8, a satisfied `beq` leads to PC=`0x1008`; otherwise, the next address is `0x1004`.",
+      "pitfalls": [
+        "The branch target is computed from the current PC plus the offset.",
+        "No additional left shift is needed after reconstruction because the implicit zero is already included.",
+        "A simple zero check handles `beq`, but does not automatically cover all other branch conditions."
+      ],
+      "related": [
+        "Program counter (PC), PC+4, and PCNext",
+        "Immediate generator (Extend)",
+        "Jump control and PCSrc"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k30",
+      "term": "J-type and `jal`",
+      "kind": "concept",
+      "short": "`jal` jumps PC-relatively and simultaneously writes PC+4 as the return address to `rd`.",
+      "explanation": "The J-type immediate is assembled as `{Instr[31],Instr[19:12],Instr[20],Instr[30:21],0}` and sign-extended; its least significant bit is implicit and equal to 0. The instruction computes $PCNext=PC+ImmExt$ and writes $PC+4$ to `rd` through the writeback path. The PC target adder and PC MUX can be shared with branches.",
+      "example": "With PC=`0x10` and an offset of $-16$, `jal ra,L1` jumps to 0 and writes `0x14` to `ra`.",
+      "pitfalls": [
+        "`jal` writes PC+4, not the jump target address, to `rd`.",
+        "`j L1` is a pseudomemonic for `jal x0,L1`; with destination x0, the return address is discarded.",
+        "`jal` cannot directly reach every arbitrary address because its immediate is PC-relative."
+      ],
+      "related": [
+        "Program counter (PC), PC+4, and PCNext",
+        "Immediate generator (Extend)",
+        "Jump control and PCSrc"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k31",
+      "term": "U-type: `lui` and `auipc`",
+      "kind": "concept",
+      "short": "U-type forms a 32-bit immediate from the upper 20 instruction bits and twelve lower zeros.",
+      "explanation": "The U-immediate is $ImmU=\\{Instr[31:12],0^{12}\\}$; U-type has `rd`, but no source-register fields or `funct3`. `lui` writes this immediate directly to `rd`, while `auipc` adds the current PC and writes $PC+ImmU$ to `rd`. This allows large constants or PC-relative values to be constructed.",
+      "example": "`lui x21,0x8CDEF` yields `x21=0x8CDEF000`.",
+      "pitfalls": [
+        "The lower twelve immediate bits are zero in U-type and are not treated as a signed 12-bit number.",
+        "For `auipc`, the current PC is added, not PC+4.",
+        "When combining with `addi` to form arbitrary 32-bit constants, the signed interpretation of the lower immediate must be taken into account."
+      ],
+      "related": [
+        "Machine-instruction encoding and RISC-V instruction formats",
+        "Immediate generator (Extend)",
+        "Program counter (PC), PC+4, and PCNext"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k32",
+      "term": "I-type jump (`jalr`)",
+      "kind": "concept",
+      "short": "`jalr` jumps to an address computed from `rs1` and an I-type immediate, and stores PC+4 in `rd`.",
+      "explanation": "`jalr` uses the I-type layout: $R[rd]\\leftarrow PC+4$ and $PCNext=(R[rs1]+ImmExt)\\land\\mathtt{0xFFFFFFFE}$. The ALU computes the target address from a register value and the sign-extended immediate; bit 0 of the address is then cleared to 0. An additional input to the PC MUX can select this target.",
+      "example": "`jalr x0,0(ra)` jumps to the address in `ra` and discards the return address because the destination register is x0.",
+      "pitfalls": [
+        "`jalr` is I-type, not J-type.",
+        "The target is formed from `rs1+Immediate`, while `jal` forms its target from `PC+Immediate`.",
+        "The datapath described does not implement the `jalr` target path."
+      ],
+      "related": [
+        "I-type encoding and sign extension",
+        "J-type and `jal`",
+        "Program counter (PC), PC+4, and PCNext"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k33",
+      "term": "Immediate generator (Extend)",
+      "kind": "method",
+      "short": "The immediate generator extracts and reconstructs an instruction's immediate according to its format, then extends it to 32 bits.",
+      "explanation": "The generator combines splitters and a merger with sign or zero padding, then selects the result based on `ImmSrc`. For RV32: I: `Instr[31:20]`; S: `{Instr[31:25],Instr[11:7]}`; B: `{Instr[31],Instr[7],Instr[30:25],Instr[11:8],0}`; J: `{Instr[31],Instr[19:12],Instr[20],Instr[30:21],0}`; U: `{Instr[31:12],12'b0}`. I-, S-, B-, and J-type immediates are sign-extended to 32 bits; U is output directly as a 32-bit pattern.",
+      "example": "For an S-type immediate, the block places the seven bits from `Instr[31:25]` to the left of the five bits from `Instr[11:7]` and sign-extends the resulting 12 bits.",
+      "pitfalls": [
+        "Curly braces denote concatenation, not addition.",
+        "B- and J-type immediates already contain the implicit zero; they must not be shifted again.",
+        "U-type is not extended to 32 bits like a signed 20-bit I-type immediate."
+      ],
+      "related": [
+        "MUX, splitter, merger, and decoder",
+        "Sign extension",
+        "S-type encoding and store datapath (`sw`)",
+        "B-type immediate and conditional branch (`beq`)",
+        "J-type and `jal`",
+        "U-type: `lui` and `auipc`"
+      ],
+      "heading": "29. Immediate Generator / Extend – alles zusammen"
+    },
+    {
+      "id": "era-21-k34",
+      "term": "Control Unit and control signals (Control Unit und Steuersignale)",
+      "kind": "concept",
+      "short": "The Control Unit decodes instruction fields into control signals that configure MUXes, the ALU, register file, memory, and PC selection.",
+      "explanation": "The main decoder primarily uses the opcode and generates signals such as `RegWrite`, `ImmSrc`, `ALUSrc`, `MemWrite`, `ResultSrc`, `Branch`, and `Jump`. An ALU decoder combines the operation class with `funct3` and relevant `funct7` bits to generate `ALUControl`. The Control Unit processes control information; operand values remain in the datapath. A `X` in a control table means that the value in question does not matter for that instruction.",
+      "example": "For `lw`, the control logic sets, among other signals, `RegWrite=1`, `ALUSrc=1`, `MemWrite=0`, and `ResultSrc=01`.",
+      "pitfalls": [
+        "`ALUControl` is the internal ALU encoding and is not identical to `funct3`.",
+        "A don't-care `X` is not a third physical bit value.",
+        "The Control Unit does not perform the operand calculation itself."
+      ],
+      "related": [
+        "ALU (Arithmetic Logic Unit)",
+        "Controlling ALU operands with ALUSrc",
+        "Load datapath (`lw`)",
+        "Jump control and PCSrc"
+      ],
+      "heading": "30. Control Unit – die eigentliche Steuerung"
+    },
+    {
+      "id": "era-21-k35",
+      "term": "Jump control and PCSrc (Sprungsteuerung und PCSrc)",
+      "kind": "concept",
+      "short": "`PCSrc` controls the PC MUX and selects PC+4 or the jump target depending on the branch condition or an unconditional jump.",
+      "explanation": "For the branch/jump subpath shown, $PCSrc=(Branch\\land Zero)\\lor Jump$ holds. For `beq`, `Zero` indicates that the equality condition is satisfied; for `jal`, `Jump=1` forces target selection regardless of `Zero`. The MUX selects between PC+4 and PC+immediate. For `jalr`, the target address computed from `rs1+Immediate` must also be selectable.",
+      "example": "For `Branch=1`, `Zero=1`, and `Jump=0`, the branch target is selected; for `Jump=1`, the jump target is selected even when `Zero=0`.",
+      "pitfalls": [
+        "`beq` compares register values; the branch-target adder adds the offset to the PC.",
+        "`jal` jumps unconditionally, while `beq` jumps only when its condition is satisfied.",
+        "The equation given covers the `beq`/`jal` path shown; `jalr` needs an additional target path."
+      ],
+      "related": [
+        "Program counter (PC), PC+4, and PCNext",
+        "B-type immediate and conditional branch (`beq`)",
+        "J-type and `jal`",
+        "I-type jump (`jalr`)"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k36",
+      "term": "Complete simplified single-cycle datapath (Vollständiger vereinfachter Single-Cycle-Datenpfad)",
+      "kind": "concept",
+      "short": "A shared datapath executes several instruction formats by connecting computation, memory, and register components with MUXes and control signals.",
+      "explanation": "The PC addresses Instruction Memory; instruction fields control the register file, immediate generator, and Control Unit. The register file supplies operands, the ALU computes results or effective addresses, and Data Memory reads or writes data. Central MUXes select the second ALU operand (`ALUSrc`), the register writeback value (`ResultSrc`), and the next PC address (`PCSrc`). Control signals change the selections, while the datapath transports and computes values.",
+      "example": "R-type uses RD2 and the ALU result; `addi` uses the immediate; `lw` selects ReadData for writeback; `sw` writes RD2 to memory; `jal` writes PC+4 and selects the jump target.",
+      "pitfalls": [
+        "The simplified design does not implement all RV32I instructions.",
+        "Multiple active sources must not drive the same bus without explicit selection."
+      ],
+      "related": [
+        "Single-cycle processor",
+        "Control Unit and control signals",
+        "Multiplexer (MUX)",
+        "Program counter (PC), PC+4, and PCNext"
+      ],
+      "heading": "31. Der vollständige vereinfachte Single-Cycle-Datenpfad (Folien 58–59)"
+    },
+    {
+      "id": "era-21-k37",
+      "term": "Expanding the datapath step by step (Datenpfad schrittweise erweitern)",
+      "kind": "method",
+      "short": "A processor can be built step by step, adding the appropriate components and control signals for each new instruction requirement.",
+      "explanation": "First build the arithmetic and storage foundations in isolation, then extend the shared datapath. One useful order is HA, FA, RCA, and ALU; then clock, registers, PC, Instruction Memory, and register file; then R-type, `addi`, `lw`, `sw`, `beq`, and `jal`. After each extension, check that earlier instructions still work. For a simulator, determine whether memory addresses are byte or word addresses.",
+      "example": "A first working `add` path needs a PC, Instruction Memory, register file, ALU, writeback connection, and suitable `RegWrite` control.",
+      "pitfalls": [
+        "The formats share many components; they do not each need a separate CPU.",
+        "The PC needs a defined initial value."
+      ],
+      "related": [
+        "Complete simplified single-cycle datapath",
+        "Single-cycle processor",
+        "Register file (Registerbank)"
+      ],
+      "heading": "32. Praktische Bau-Reihenfolge (z. B. in Digital / Logisim)"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-02T23:38:21.034Z"
+  }
+}
