@@ -1,0 +1,2022 @@
+{
+  "schemaVersion": 1,
+  "id": "era-21",
+  "module": "ERA",
+  "number": 21,
+  "slug": "vom-gatter-zum-risc-v-prozessor",
+  "title": "Vom Gatter zum RISC-V-Prozessor",
+  "summary": "Die Unit verbindet Schaltungsgrundlagen mit dem Aufbau eines vereinfachten Single-Cycle-RISC-V-Prozessors. Sie zeigt, wie Addierer, MUXe, Register, Immediate Generator und Control Unit gemeinsam Instruktionen ausführen. Im Mittelpunkt stehen Datenfluss, Zustandsänderungen an der Taktflanke und die unterschiedlichen Anforderungen der Instruktionsformate.",
+  "concepts": [
+    "Kombinatorische und sequenzielle Schaltungen",
+    "Logikgatter",
+    "MUX und Datenpfad",
+    "Half Adder und Full Adder",
+    "RCA, CSA und Multiplizierer",
+    "ALU und Overflow",
+    "Latch, Flipflop und Timing",
+    "Register File und Write Enable",
+    "RISC-V-Instruktionsformate",
+    "Immediate Generator und Sign Extension",
+    "Single-Cycle-Datenpfad",
+    "Control Unit und Steuersignale",
+    "Program Counter und Sprungsteuerung",
+    "Maschinenbefehlscodierung"
+  ],
+  "keyFacts": [
+    "Kombinatorische Schaltungen hängen von den aktuellen Eingängen ab; sequenzielle Schaltungen zusätzlich von ihrem gespeicherten Zustand.",
+    "Ein 2:1-MUX gibt bei s=0 D0 und bei s=1 D1 aus.",
+    "Ein Splitter zerlegt einen Bus, ein Merger verkettet Bitbereiche und ein MUX wählt zwischen gleich breiten Alternativen.",
+    "Ein Half Adder bildet s=a⊕b und c=a∧b; er besitzt keinen Carry-in.",
+    "Ein Full Adder verarbeitet zwei Bits und einen Carry-in; sein Carry-out ist die Mehrheitsfunktion der drei Eingänge.",
+    "Ein Ripple Carry Adder reicht Carry von der niedrigsten zur höchsten Stelle weiter und ist kombinatorisch.",
+    "Ein Carry Save Adder reduziert drei Operanden auf Sum- und Carry-Vektoren; eine Schlussaddition bleibt nötig.",
+    "Signed Overflow beim Zweierkomplement entsteht, wenn Carry in das Vorzeichenbit und Carry aus dem Vorzeichenbit verschieden sind.",
+    "Ein positiv flankengesteuertes D-Flipflop übernimmt D an der steigenden Taktflanke; ein D-Latch ist während seiner aktiven Enable-Phase transparent.",
+    "D muss um die aktive Taktflanke für die Setup- und Holdzeit stabil sein.",
+    "Ein Register mit Write Enable übernimmt den neuen Wert an der aktiven Flanke nur dann, wenn WE=1 ist.",
+    "RV32I hat 32 Integerregister mit je 32 Bit; 5 Bit reichen, um ein Register zu adressieren.",
+    "Die Registerfelder rs1, rs2 und rd liegen in den Formaten, in denen sie vorkommen, an festen Bitpositionen.",
+    "Ein I-Type-Immediate wird als signed 12-Bit-Wert auf 32 Bit vorzeichenerweitert.",
+    "Der PC enthält eine Byte-Adresse; bei normalen 32-Bit-Instruktionen ist die Folgeadresse PC+4.",
+    "Bei lw berechnet die ALU die effektive Adresse; der Register-Schreibwert kommt aus dem Data Memory.",
+    "Bei sw wird RD2 in den Data Memory geschrieben; RegWrite ist 0 und MemWrite ist 1.",
+    "Bei jal wird PC+4 ins Zielregister geschrieben und PC auf PC+Immediate gesetzt.",
+    "Die Control Unit dekodiert Instruktionsfelder zu Steuersignalen; die Operandenwerte bleiben im Datenpfad.",
+    "Ein Single-Cycle-Prozessor führt die logischen Schritte Fetch, Decode, Execute, Memory und Writeback innerhalb einer Taktperiode aus."
+  ],
+  "tags": [
+    "ERA",
+    "TUM",
+    "RISC-V",
+    "Digitaltechnik",
+    "Prozessoraufbau"
+  ],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+    "sha256": "75ee9cb5e1597b8c36684529f246373699f7dbdd5c41ea214f2288817385bb16",
+    "commit": "ce79a826fc4c27c18cc8780a9aa5b741a74e102d"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-02T23:15:59.030Z",
+    "review": {
+      "checked": 45,
+      "fixed": 0,
+      "removed": 0,
+      "notes": "45 Fragen einschließlich Rechenbeispiele und Verify-Skripte geprüft. Antworten, Distraktoren, Erklärungen, Selbstständigkeit und Mermaid-Kontexte sind fachlich/formal stimmig; keine Korrekturen nötig."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-21-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "era-21-l1-q01",
+          "type": "truefalse",
+          "prompt": "Bei einer kombinatorischen Schaltung hängt der Ausgang nach der Gatterlaufzeit nur von den aktuellen Eingängen ab.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Eine kombinatorische Schaltung besitzt keinen gespeicherten Zustand. Ein Register oder Flipflop macht eine Schaltung sequenziell.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "1. Kombinatorisch vs. sequenziell"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Kombinatorische und sequenzielle Schaltungen"
+          ]
+        },
+        {
+          "id": "era-21-l1-q02",
+          "type": "cloze",
+          "prompt": "Bei einem 2:1-MUX gilt: Wenn $s=0$, erscheint am Ausgang ___ .",
+          "options": [
+            {
+              "id": "a",
+              "text": "$D_0\\land D_1$"
+            },
+            {
+              "id": "b",
+              "text": "$D_0$"
+            },
+            {
+              "id": "c",
+              "text": "$s$"
+            },
+            {
+              "id": "d",
+              "text": "$D_1$"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Das Select-Signal wählt die Datenquelle aus: Bei $s=0$ wird $D_0$ durchgeschaltet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "MUX und Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l1-q03",
+          "type": "single",
+          "prompt": "Was liefert ein Half Adder bei den Eingängen $a=1$ und $b=1$?",
+          "options": [
+            {
+              "id": "a",
+              "text": "$s=1, c=0$"
+            },
+            {
+              "id": "b",
+              "text": "$s=1, c=1$"
+            },
+            {
+              "id": "c",
+              "text": "$s=0, c=0$"
+            },
+            {
+              "id": "d",
+              "text": "$s=0, c=1$"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "$1+1=10_2$: Das niedrigwertige Bit ist die Summe $s=0$, der höherwertige Übertrag ist $c=1$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "4. Half Adder (HA) – zwei Bits addieren"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Half Adder und Full Adder"
+          ]
+        },
+        {
+          "id": "era-21-l1-q04",
+          "type": "multi",
+          "prompt": "Ein Full Adder bekommt $a$, $b$ und $c_{in}$. **Mehrere Aussagen können richtig sein. Wähle alle richtigen Aussagen.**",
+          "options": [
+            {
+              "id": "a",
+              "text": "Er hat keinen Carry-in."
+            },
+            {
+              "id": "b",
+              "text": "Sein Carry-out ist 1, wenn mindestens zwei der drei Eingänge 1 sind."
+            },
+            {
+              "id": "c",
+              "text": "Er bildet die Summe der drei Eingangsbits modulo 2."
+            },
+            {
+              "id": "d",
+              "text": "Sein Carry-out wird innerhalb jeder einzelnen Stufe sofort an die benachbarte Stelle weitergereicht."
+            }
+          ],
+          "correct": [
+            "b",
+            "c"
+          ],
+          "explanation": "Die Summe ist die Parität der drei Eingänge. Der Carry-out entspricht ihrer Mehrheitsfunktion; eine einzelne FA-Definition legt keine Carry-Kette zu einer Nachbarstelle fest.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "5. Full Adder (FA) – drei Bits addieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Half Adder und Full Adder"
+          ]
+        },
+        {
+          "id": "era-21-l1-q05",
+          "type": "diagram",
+          "prompt": "Ein 2:1-MUX wählt bei $s=1$ genau eine Datenquelle. Welche Quelle erscheint dann am Ausgang $Y$?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  D0[\"D0\"] --> M[\"MUX\"]\n  D1[\"D1\"] --> M\n  S[\"s\"] --> M\n  M --> Y[\"Y\"]",
+            "caption": "Datenquellen und Select-Signal eines 2:1-MUX"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Die bitweise Verknüpfung von $D_0$ und $D_1$"
+            },
+            {
+              "id": "b",
+              "text": "$D_0$"
+            },
+            {
+              "id": "c",
+              "text": "Das Select-Signal $s$"
+            },
+            {
+              "id": "d",
+              "text": "$D_1$"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei $s=1$ wählt der MUX den Eingang $D_1$ aus und leitet ihn nach $Y$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "MUX und Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l1-q06",
+          "type": "truefalse",
+          "prompt": "Ein D-Latch ist transparent, solange sein Enable-Signal $E=1$ ist.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Bei $E=1$ folgt der Ausgang des D-Latch dem Eingang D; bei $E=0$ hält es den letzten Wert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "11. Gated RS-Latch und D-Latch"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Latch, Flipflop und Timing"
+          ]
+        },
+        {
+          "id": "era-21-l1-q07",
+          "type": "single",
+          "prompt": "Wann übernimmt ein positiv flankengesteuertes D-Flipflop seinen D-Eingang?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sobald sich D ändert, unabhängig von CLK"
+            },
+            {
+              "id": "b",
+              "text": "An der fallenden Taktflanke"
+            },
+            {
+              "id": "c",
+              "text": "Während der gesamten Phase, in der CLK=1 ist"
+            },
+            {
+              "id": "d",
+              "text": "An der steigenden Taktflanke"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein positiv flankengesteuertes Flipflop übernimmt D an der steigenden Flanke und hält den Wert zwischen den Flanken.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "13. D-Flipflop – nur an der Taktflanke speichern"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Latch, Flipflop und Timing"
+          ]
+        },
+        {
+          "id": "era-21-l1-q08",
+          "type": "calc",
+          "prompt": "Ein Register File enthält 32 Register. Wie viele Adressbits braucht man, um jedes Register eindeutig auszuwählen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "5 Bit"
+            },
+            {
+              "id": "b",
+              "text": "4 Bit"
+            },
+            {
+              "id": "c",
+              "text": "6 Bit"
+            },
+            {
+              "id": "d",
+              "text": "32 Bit"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Mit 5 Bits lassen sich $2^5=32$ verschiedene Registerindizes darstellen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "15. Register und Write Enable"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Register File und Write Enable"
+          ]
+        },
+        {
+          "id": "era-21-l1-q09",
+          "type": "single",
+          "prompt": "Welches Feld eines R-Type-Befehls enthält den Index des zweiten Quellregisters?",
+          "options": [
+            {
+              "id": "a",
+              "text": "rs2"
+            },
+            {
+              "id": "b",
+              "text": "rs1"
+            },
+            {
+              "id": "c",
+              "text": "funct7"
+            },
+            {
+              "id": "d",
+              "text": "rd"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Im R-Type-Format codiert rs2 den Index des zweiten Quellregisters; das Register File liefert dessen Wert über RD2.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "17. Die sechs Instruktionsformate im Überblick"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "RISC-V-Instruktionsformate",
+            "Register File und Write Enable"
+          ]
+        },
+        {
+          "id": "era-21-l1-q10",
+          "type": "cloze",
+          "prompt": "Bei einem negativen signed Immediate wird bei der Sign Extension das ___ über die höheren Bits kopiert.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Carry-out"
+            },
+            {
+              "id": "b",
+              "text": "Opcode-Bit"
+            },
+            {
+              "id": "c",
+              "text": "Vorzeichenbit"
+            },
+            {
+              "id": "d",
+              "text": "niedrigste Bit"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die Sign Extension kopiert das Vorzeichenbit in die neu ergänzten höheren Bits, damit der signed Wert erhalten bleibt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "19. I-Type codieren – Folien 18–19"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Immediate Generator und Sign Extension"
+          ]
+        },
+        {
+          "id": "era-21-l1-q11",
+          "type": "single",
+          "prompt": "Der aktuelle PC enthält die Byte-Adresse `0x1000`. Welche Folgeadresse ergibt sich im Normalfall für eine 32-Bit-Instruktion ohne Sprung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x1008`"
+            },
+            {
+              "id": "b",
+              "text": "`0x1004`"
+            },
+            {
+              "id": "c",
+              "text": "`0x1001`"
+            },
+            {
+              "id": "d",
+              "text": "`0x1002`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Eine 32-Bit-Instruktion belegt vier Byte. Der PC wird deshalb im Normalfall um 4 erhöht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "20. Die Komponenten aus Folien 31–32"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Program Counter und Sprungsteuerung"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-21-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "era-21-l2-q01",
+          "type": "calc",
+          "prompt": "Addiere zwei 4-Bit-Zahlen: $0111_2+0001_2$. Welches 4-Bit-Summenbitmuster entsteht? Den Carry-out sollst du nicht an das Muster anhängen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0111`"
+            },
+            {
+              "id": "b",
+              "text": "`1111`"
+            },
+            {
+              "id": "c",
+              "text": "`0000`"
+            },
+            {
+              "id": "d",
+              "text": "`1000`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Carry propagiert durch die drei niedrigen 1-Bits. Die vier Summenbits ergeben `1000`; ein möglicher Carry-out wäre ein separates Bit.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "RCA, CSA und Multiplizierer"
+          ]
+        },
+        {
+          "id": "era-21-l2-q02",
+          "type": "calc",
+          "prompt": "Ein 2:1-MUX hat $D_0=\\mathtt{0x12}$, $D_1=\\mathtt{0x2A}$ und $s=0$. Welcher Wert erscheint am Ausgang?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x2A`"
+            },
+            {
+              "id": "b",
+              "text": "`0x00`"
+            },
+            {
+              "id": "c",
+              "text": "`0x38`"
+            },
+            {
+              "id": "d",
+              "text": "`0x12`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei $s=0$ wird $D_0$ ausgewählt. Die Werte werden nicht miteinander verknüpft oder addiert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "MUX und Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l2-q03",
+          "type": "truefalse",
+          "prompt": "Ein Ripple Carry Adder ist kombinatorisch; seine Full Adder benötigen nicht jeweils einen eigenen Takt.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Der Carry wandert durch die Gatterkette und verursacht Laufzeit, aber der RCA ist eine kombinatorische Schaltung ohne einen Takt pro Stufe.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "RCA, CSA und Multiplizierer",
+            "Kombinatorische und sequenzielle Schaltungen"
+          ]
+        },
+        {
+          "id": "era-21-l2-q04",
+          "type": "multi",
+          "prompt": "Ein Carry Save Adder verarbeitet drei Operanden. **Mehrere Aussagen können richtig sein. Wähle alle richtigen Aussagen.**",
+          "options": [
+            {
+              "id": "a",
+              "text": "Er kann bei der Reduktion mehrerer Teilproduktzeilen eines Multiplizierers eingesetzt werden."
+            },
+            {
+              "id": "b",
+              "text": "Er reduziert die drei Operanden auf einen Sum- und einen Carry-Vektor."
+            },
+            {
+              "id": "c",
+              "text": "Der Carry einer Stelle wird innerhalb der CSA-Stufe sofort an den Full Adder der nächsten Stelle weitergegeben."
+            },
+            {
+              "id": "d",
+              "text": "Am Ende ist für eine einzelne Summe noch eine Carry-propagating Schlussaddition nötig."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "Der CSA speichert den Carry als zweiten Vektor, statt ihn innerhalb der Stufe weiterzureichen. Deshalb bleibt eine Schlussaddition nötig; die Reduktion vieler Teilprodukte ist ein typischer Einsatz.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "7. Carry Save Adder (CSA) – drei Zahlen parallel reduzieren"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "RCA, CSA und Multiplizierer"
+          ]
+        },
+        {
+          "id": "era-21-l2-q05",
+          "type": "calc",
+          "prompt": "Eine Clock hat die Periode $T=2\\,\\mathrm{ns}$. Welche Frequenz entspricht dieser Periode?",
+          "options": [
+            {
+              "id": "a",
+              "text": "$50\\,\\mathrm{MHz}$"
+            },
+            {
+              "id": "b",
+              "text": "$500\\,\\mathrm{MHz}$"
+            },
+            {
+              "id": "c",
+              "text": "$2\\,\\mathrm{GHz}$"
+            },
+            {
+              "id": "d",
+              "text": "$250\\,\\mathrm{MHz}$"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Mit $f=1/T$ ergibt sich $1/(2\\,\\mathrm{ns})=500\\,\\mathrm{MHz}$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "12. Clock (CLK) – wann wird gespeichert?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Latch, Flipflop und Timing"
+          ]
+        },
+        {
+          "id": "era-21-l2-q06",
+          "type": "diagram",
+          "prompt": "Für `lw x8, 16(x5)` gilt $x5=\\mathtt{0x2000}$ und $Mem32[\\mathtt{0x2010}]=42$. Der gezeigte Datenpfad berechnet zuerst die Adresse und wählt danach den Writeback-Wert. Welcher Wert wird in x8 geschrieben?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  RF[\"Register File\"] -->|RD1| ALU[\"ALU: Adresse\"]\n  IMM[\"Immediate\"] --> ALU\n  ALU -->|effektive Adresse| DM[\"Data Memory\"]\n  ALU -->|ALUResult| WB[\"Writeback-MUX\"]\n  DM -->|ReadData| WB\n  WB --> RF",
+            "caption": "Datenfluss eines Load-Befehls"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`16`, das Immediate"
+            },
+            {
+              "id": "b",
+              "text": "Der alte Wert von x8"
+            },
+            {
+              "id": "c",
+              "text": "`42`, der gelesene Speicherinhalt"
+            },
+            {
+              "id": "d",
+              "text": "`0x2010`, die effektive Adresse"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die ALU berechnet $0x2000+16=0x2010$. Der Data Memory liefert an dieser Adresse 42, und der Writeback-MUX wählt diesen gelesenen Wert für x8.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "23. Stufe 3 – I-Type:      hinzufügen (Folien 43–45)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Single-Cycle-Datenpfad",
+            "MUX und Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l2-q07",
+          "type": "single",
+          "prompt": "Warum wird ein negatives 12-Bit-I-Type-Immediate vorzeichenerweitert, bevor es die 32-Bit-ALU erreicht?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Damit die ALU einen Carry-in erhält"
+            },
+            {
+              "id": "b",
+              "text": "Damit sein signed Wert bei der Erweiterung auf 32 Bit erhalten bleibt"
+            },
+            {
+              "id": "c",
+              "text": "Damit ein negatives Immediate stets positiv wird"
+            },
+            {
+              "id": "d",
+              "text": "Damit der Opcode in die oberen 20 Bits verschoben wird"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Sign Extension kopiert das Vorzeichenbit. Zero Extension würde ein negatives 12-Bit-Muster als großen positiven Wert interpretieren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "19. I-Type codieren – Folien 18–19"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Immediate Generator und Sign Extension"
+          ]
+        },
+        {
+          "id": "era-21-l2-q08",
+          "type": "calc",
+          "prompt": "Ein `beq` bei $PC=\\mathtt{0x1000}$ ist genommen. Sein bereits rekonstruierter signed Byte-Offset ist $+12$. Welche Adresse wird in den PC übernommen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x100C`"
+            },
+            {
+              "id": "b",
+              "text": "`0x0FF4`"
+            },
+            {
+              "id": "c",
+              "text": "`0x1010`"
+            },
+            {
+              "id": "d",
+              "text": "`0x1004`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Ein genommener Branch berechnet $PC+ImmExt$, also $0x1000+12=0x100C$. Es wird nicht zusätzlich $PC+4$ addiert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "25. B-Type:       (Folien 49–52)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Program Counter und Sprungsteuerung",
+            "Immediate Generator und Sign Extension"
+          ]
+        },
+        {
+          "id": "era-21-l2-q09",
+          "type": "multi",
+          "prompt": "Bei einem `sw` gibt es kein Registerziel. **Mehrere Aussagen können richtig sein. Wähle alle richtigen Aussagen.**",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Feld rd enthält das Zielregister für den neuen Speicherwert."
+            },
+            {
+              "id": "b",
+              "text": "RD2 liefert den zu speichernden Wert."
+            },
+            {
+              "id": "c",
+              "text": "RegWrite ist 0."
+            },
+            {
+              "id": "d",
+              "text": "MemWrite ist 1."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Ein Store schreibt in den Data Memory und nicht ins Register File. rs2 liefert die zu speichernden Daten; deshalb sind RegWrite=0 und MemWrite=1.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "24. S-Type:      (Folien 46–48)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "RISC-V-Instruktionsformate",
+            "Control Unit und Steuersignale",
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l2-q10",
+          "type": "single",
+          "prompt": "Bei `lw` berechnet die ALU Basisregister plus Immediate. Was muss der Writeback-MUX für das Zielregister auswählen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Den Wert von PC+4"
+            },
+            {
+              "id": "b",
+              "text": "Den Wert von RD2"
+            },
+            {
+              "id": "c",
+              "text": "Die effektive Adresse aus der ALU"
+            },
+            {
+              "id": "d",
+              "text": "Den gelesenen Wert aus dem Data Memory"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Das ALU-Ergebnis ist bei `lw` die Adresse des Speicherzugriffs. Der geladene Datenwert kommt aus dem Data Memory und wird ins Zielregister geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "23. Stufe 3 – I-Type:      hinzufügen (Folien 43–45)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "MUX und Datenpfad",
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l2-q11",
+          "type": "single",
+          "prompt": "Welche Erweiterung ermöglicht es, mit demselben Datenpfad sowohl `add` als auch `addi` auszuführen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein zweiter, eigener Prozessor für I-Type"
+            },
+            {
+              "id": "b",
+              "text": "Ein MUX nach dem PC, der rs1 oder rs2 auswählt"
+            },
+            {
+              "id": "c",
+              "text": "Ein zusätzliches Register zwischen ALU und Clock"
+            },
+            {
+              "id": "d",
+              "text": "Ein MUX vor ALU-Eingang B, der RD2 oder ImmExt auswählt"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`add` verwendet RD2 als zweiten Operanden, `addi` das Immediate. Ein MUX mit ALUSrc wählt die passende Quelle aus.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "22. Stufe 2 – I-Type:        hinzufügen (Folien 41–42)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "MUX und Datenpfad",
+            "Single-Cycle-Datenpfad"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-21-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "era-21-l3-q01",
+          "type": "truefalse",
+          "prompt": "Bei der 4-Bit-Zweierkomplementaddition `1111 + 0001` entsteht signed Overflow.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`1111` steht signed für −1 und `0001` für +1; die Summe ist 0 und darstellbar. Carry-out allein bedeutet keinen signed Overflow.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "ALU und Overflow"
+          ]
+        },
+        {
+          "id": "era-21-l3-q02",
+          "type": "cloze",
+          "prompt": "Beim Carry Save Addieren gilt für drei Operanden $A,B,D$: $A+B+D=S+___$.",
+          "options": [
+            {
+              "id": "a",
+              "text": "$C$"
+            },
+            {
+              "id": "b",
+              "text": "$A\\oplus B\\oplus D$"
+            },
+            {
+              "id": "c",
+              "text": "$S\\ll1$"
+            },
+            {
+              "id": "d",
+              "text": "$C\\ll1$"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Carry-Vektor wird um eine Stelle nach links gewichtet. Darum lautet die Erhaltungsgleichung $A+B+D=S+(C\\ll1)$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "7. Carry Save Adder (CSA) – drei Zahlen parallel reduzieren"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "RCA, CSA und Multiplizierer"
+          ]
+        },
+        {
+          "id": "era-21-l3-q03",
+          "type": "truefalse",
+          "prompt": "Bei einer n-Bit-Zweierkomplementaddition zeigt ein Carry-out aus dem höchstwertigen Bit für sich allein immer signed Overflow an.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Signed Overflow ist die XOR-Verknüpfung von Carry in das Vorzeichenbit und Carry aus dem Vorzeichenbit. Ein Carry-out allein reicht dafür nicht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "ALU und Overflow"
+          ]
+        },
+        {
+          "id": "era-21-l3-q04",
+          "type": "calc",
+          "prompt": "Für einen Register-zu-Register-Pfad gelten $t_{CQ,max}=0{,}3\\,\\mathrm{ns}$, $t_{comb,max}=1{,}1\\,\\mathrm{ns}$ und $t_{setup}=0{,}2\\,\\mathrm{ns}$. Welche minimale Taktperiode erfüllt die angegebene Setup-Bedingung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "$1{,}3\\,\\mathrm{ns}$"
+            },
+            {
+              "id": "b",
+              "text": "$1{,}4\\,\\mathrm{ns}$"
+            },
+            {
+              "id": "c",
+              "text": "$1{,}8\\,\\mathrm{ns}$"
+            },
+            {
+              "id": "d",
+              "text": "$1{,}6\\,\\mathrm{ns}$"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Setup-Bedingung verlangt mindestens $t_{CQ,max}+t_{comb,max}+t_{setup}=0{,}3+1{,}1+0{,}2=1{,}6\\,\\mathrm{ns}$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "14. Setup, Hold, Clock-to-Q – warum nicht unendlich schnell?"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Latch, Flipflop und Timing"
+          ]
+        },
+        {
+          "id": "era-21-l3-q05",
+          "type": "diagram",
+          "prompt": "Die Control Unit liefert `Branch` und `Jump`; die ALU liefert `Zero`. Welche logische Beziehung beschreibt das gezeigte `PCSrc`-Signal?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  Branch[\"Branch\"] --> AND[\"AND\"]\n  Zero[\"Zero\"] --> AND\n  AND --> OR[\"OR\"]\n  Jump[\"Jump\"] --> OR\n  OR --> PCSrc[\"PCSrc\"]",
+            "caption": "Zusammenführung von bedingtem Branch und unbedingtem Jump"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "$PCSrc=Branch\\land Jump$"
+            },
+            {
+              "id": "b",
+              "text": "$PCSrc=(Branch\\land Zero)\\lor Jump$"
+            },
+            {
+              "id": "c",
+              "text": "$PCSrc=Branch\\lor Zero$"
+            },
+            {
+              "id": "d",
+              "text": "$PCSrc=Branch\\land Zero$"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Ein bedingter Branch wählt sein Ziel bei $Branch\\land Zero$; `Jump` erzwingt die Auswahl unabhängig von Zero.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "30. Control Unit – die eigentliche Steuerung"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Control Unit und Steuersignale",
+            "Program Counter und Sprungsteuerung"
+          ]
+        },
+        {
+          "id": "era-21-l3-q06",
+          "type": "single",
+          "prompt": "Ein B-Type-Immediate ist bereits aus den Instruktionsfeldern rekonstruiert und enthält das implizite niedrigste Nullbit. Was muss die Hardware beim Addieren zum PC damit tun?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Immediate von PC+4 abziehen"
+            },
+            {
+              "id": "b",
+              "text": "Das Immediate als Registerindex interpretieren"
+            },
+            {
+              "id": "c",
+              "text": "Das Immediate direkt zum aktuellen PC addieren"
+            },
+            {
+              "id": "d",
+              "text": "Das Immediate vor der Addition nochmals um ein Bit nach links schieben"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die Rekonstruktion hat das Nullbit bereits angefügt. Der PC-Target-Addierer berechnet daher direkt $PC+ImmExt$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "25. B-Type:       (Folien 49–52)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "Program Counter und Sprungsteuerung"
+          ]
+        },
+        {
+          "id": "era-21-l3-q07",
+          "type": "single",
+          "prompt": "Ein S-Type-Store besitzt kein Registerziel. Welcher Instruktionsbitbereich enthält deshalb hier das niedrige Immediate-Teilfeld statt eines rd-Feldes?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Instr[19:15]"
+            },
+            {
+              "id": "b",
+              "text": "Instr[11:7]"
+            },
+            {
+              "id": "c",
+              "text": "Instr[24:20]"
+            },
+            {
+              "id": "d",
+              "text": "Instr[31:25]"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Beim S-Type wird das Immediate auf zwei Felder aufgeteilt: Instr[31:25] und Instr[11:7]. Das Format besitzt kein rd.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "24. S-Type:      (Folien 46–48)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Maschinenbefehlscodierung",
+            "RISC-V-Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-21-l3-q08",
+          "type": "multi",
+          "prompt": "Splitter, Merger und MUX haben unterschiedliche Aufgaben. **Mehrere Aussagen können richtig sein. Wähle alle richtigen Aussagen.**",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein Merger wählt mit einem Steuersignal einen von zwei vollständigen 32-Bit-Werten aus."
+            },
+            {
+              "id": "b",
+              "text": "Ein MUX kann zwei alternative 32-Bit-Werte abhängig von einem Select-Signal auswählen."
+            },
+            {
+              "id": "c",
+              "text": "Ein Splitter kann Instr[19:15] als Registerindex herauslösen."
+            },
+            {
+              "id": "d",
+              "text": "Ein Merger kann zwei disjunkte 16-Bit-Felder zu einem 32-Bit-Bus verketten."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Splitter zerlegt Busse, Merger verkettet Felder und MUXe wählen Alternativen. Ein Merger ist kein Ersatz für die Auswahlfunktion eines MUX.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "MUX und Datenpfad",
+            "Maschinenbefehlscodierung"
+          ]
+        },
+        {
+          "id": "era-21-l3-q09",
+          "type": "single",
+          "prompt": "Welche beiden Werte gehören bei `jal rd, offset` zu den zwei unterschiedlichen Zielen der Instruktion?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ins Register `rd` kommt PC+offset; der PC erhält PC+4."
+            },
+            {
+              "id": "b",
+              "text": "Ins Register `rd` kommt der ALUResult; der PC bleibt unverändert."
+            },
+            {
+              "id": "c",
+              "text": "Ins Register `rd` kommt der alte PC; der PC erhält den Wert von `rd`."
+            },
+            {
+              "id": "d",
+              "text": "Ins Register `rd` kommt PC+4; der PC erhält PC+offset."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`jal` speichert die Rücksprungadresse PC+4 im Zielregister und springt gleichzeitig PC-relativ zu PC+offset.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "26. J-Type:       (Folien 53–56)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Program Counter und Sprungsteuerung",
+            "Control Unit und Steuersignale"
+          ]
+        },
+        {
+          "id": "era-21-l3-q10",
+          "type": "single",
+          "prompt": "Welche Aussage über `jalr` trifft zu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`jalr` ist J-Type und berechnet sein Ziel ausschließlich aus dem aktuellen PC."
+            },
+            {
+              "id": "b",
+              "text": "`jalr` ist I-Type und bildet sein Ziel aus Registerwert plus Immediate; Bit 0 wird auf 0 gesetzt."
+            },
+            {
+              "id": "c",
+              "text": "`jalr` kann keine Rücksprungadresse speichern."
+            },
+            {
+              "id": "d",
+              "text": "`jalr` ist S-Type und schreibt den Rücksprungwert in den Data Memory."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`jalr` verwendet das I-Type-Layout. Das Sprungziel ist $(R[rs1]+ImmExt)\\land 0xFFFFFFFE$; PC+4 kann in rd gespeichert werden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "28. I-Type nochmals:        (ergänzend, nicht im Folien-Datenpfad umgesetzt)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "RISC-V-Instruktionsformate",
+            "Program Counter und Sprungsteuerung"
+          ]
+        },
+        {
+          "id": "era-21-l3-q11",
+          "type": "truefalse",
+          "prompt": "Im Single-Cycle-Modell sind Fetch, Decode, Execute, Memory und Writeback fünf getrennte Takte eines Befehls.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Die Bezeichnungen beschreiben logische Arbeitsschritte im Datenpfad. Sie laufen innerhalb einer Taktperiode, nicht in fünf separaten Takten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "20. Die Komponenten aus Folien 31–32"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Single-Cycle-Datenpfad",
+            "Latch, Flipflop und Timing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-21-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-21-l4-q01",
+          "type": "multi",
+          "prompt": "Ein vereinfachter RV32-Single-Cycle-Prozessor führt `lw x8, 16(x5)` bei $PC=\\mathtt{0x1000}$ aus. Es gilt $x5=\\mathtt{0x2000}$ und $Mem32[\\mathtt{0x2010}]=42$. **Mehrere Aussagen können richtig sein. Wähle alle richtigen Aussagen.**",
+          "options": [
+            {
+              "id": "a",
+              "text": "Im Normalfall wird PC auf `0x1004` gesetzt."
+            },
+            {
+              "id": "b",
+              "text": "Die ALU berechnet `0x2010` als effektive Adresse."
+            },
+            {
+              "id": "c",
+              "text": "MemWrite muss 1 sein, damit das Wort gelesen wird."
+            },
+            {
+              "id": "d",
+              "text": "Die effektive Adresse `0x2010` wird direkt als geladener Wert nach x8 geschrieben."
+            },
+            {
+              "id": "e",
+              "text": "An der aktiven Flanke wird 42 nach x8 geschrieben."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "e"
+          ],
+          "explanation": "Die ALU bildet Basis plus Offset, der Data Memory liefert den Inhalt an dieser Adresse und der Writeback-MUX wählt diesen Inhalt. `lw` schreibt nicht in den Speicher, und der PC geht ohne Sprung um 4 weiter.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Single-Cycle-Datenpfad",
+            "Control Unit und Steuersignale",
+            "Program Counter und Sprungsteuerung"
+          ]
+        },
+        {
+          "id": "era-21-l4-q02",
+          "type": "calc",
+          "prompt": "Ein gemeinsamer 4-Bit-ADD/SUB-Addierer berechnet $A-B$ als $A+\\overline{B}+1$ modulo $2^4$. Für $A=0011_2$ und $B=0101_2$: Welches 4-Bit-Ergebnis entsteht bei SUB=1?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`1110`"
+            },
+            {
+              "id": "b",
+              "text": "`1000`"
+            },
+            {
+              "id": "c",
+              "text": "`0010`"
+            },
+            {
+              "id": "d",
+              "text": "`0001`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "$\\overline{0101}=1010$, daher $0011+1010+1=1110$ modulo 16. Als 4-Bit-Zweierkomplement steht das Ergebnis für −2.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO16.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "ALU und Overflow",
+            "RCA, CSA und Multiplizierer"
+          ]
+        },
+        {
+          "id": "era-21-l4-q03",
+          "type": "calc",
+          "prompt": "Ein Carry Save Addierer reduziert drei vorzeichenlose 4-Bit-Operanden auf zwei Vektoren; danach addiert ein Endaddierer diese. Für `0110`, `0011` und `0001`: Welchen Dezimalwert hat die Gesamtsumme?",
+          "options": [
+            {
+              "id": "a",
+              "text": "9"
+            },
+            {
+              "id": "b",
+              "text": "8"
+            },
+            {
+              "id": "c",
+              "text": "10"
+            },
+            {
+              "id": "d",
+              "text": "11"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die Operanden stehen für 6, 3 und 1. Der CSA erhält die Summe 6+3+1=10, auch wenn sie zunächst als Sum- und Carry-Vektor vorliegt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO19.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "RCA, CSA und Multiplizierer"
+          ]
+        },
+        {
+          "id": "era-21-l4-q04",
+          "type": "multi",
+          "prompt": "Für `add s0, s1, s2` gelten im RV32-Modell `s0=x8`, `s1=x9`, `s2=x18`, $x9=7$ und $x18=5$. **Mehrere Aussagen können richtig sein. Wähle alle richtigen Aussagen.**",
+          "options": [
+            {
+              "id": "a",
+              "text": "x8 übernimmt 12 erst an der aktiven Taktflanke, wenn RegWrite=1 ist."
+            },
+            {
+              "id": "b",
+              "text": "A1 muss den Wert 7 enthalten, weil rs1 den Registerinhalt codiert."
+            },
+            {
+              "id": "c",
+              "text": "RD1 und RD2 liefern 7 und 5; die ALU berechnet 12."
+            },
+            {
+              "id": "d",
+              "text": "Die Registeradressen an A1, A2 und A3 sind 9, 18 und 8."
+            },
+            {
+              "id": "e",
+              "text": "Die Instruktion schreibt 12 direkt in den PC."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "rs1, rs2 und rd codieren Registerindizes, nicht deren Inhalte. Das Register File liefert die Werte 7 und 5, die ALU bildet 12, und das Register übernimmt das Ergebnis an der Taktflanke.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "21. Stufe 1 – Nur R-Type bauen (Folien 34–39)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Maschinenbefehlscodierung",
+            "Register File und Write Enable",
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l4-q05",
+          "type": "calc",
+          "prompt": "Ein genommener `beq` steht bei $PC=\\mathtt{0x2000}$. Sein bereits rekonstruiertes signed Byte-Offset ist $-8$. Welche Adresse wird zum nächsten PC?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x1FFC`"
+            },
+            {
+              "id": "b",
+              "text": "`0x1FF8`"
+            },
+            {
+              "id": "c",
+              "text": "`0x2004`"
+            },
+            {
+              "id": "d",
+              "text": "`0x2008`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Das Branch-Ziel ist der aktuelle PC plus den bereits rekonstruierten Offset: $0x2000-8=0x1FF8$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "25. B-Type:       (Folien 49–52)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "Program Counter und Sprungsteuerung"
+          ]
+        },
+        {
+          "id": "era-21-l4-q06",
+          "type": "multi",
+          "prompt": "Ein `jal x1, +16` wird bei $PC=\\mathtt{0x80}$ ausgeführt; das ALU-Signal `Zero` ist 0. **Mehrere Aussagen können richtig sein. Wähle alle richtigen Aussagen.**",
+          "options": [
+            {
+              "id": "a",
+              "text": "x1 erhält `0x84` als Rücksprungadresse."
+            },
+            {
+              "id": "b",
+              "text": "Der nächste PC ist `0x90`."
+            },
+            {
+              "id": "c",
+              "text": "Der nächste PC ist `0x84`, weil jal immer PC+4 wählt."
+            },
+            {
+              "id": "d",
+              "text": "x1 erhält die Sprungzieladresse `0x90`."
+            },
+            {
+              "id": "e",
+              "text": "Der Sprung wird nur genommen, wenn `Zero=1` ist."
+            }
+          ],
+          "correct": [
+            "a",
+            "b"
+          ],
+          "explanation": "`jal` springt unbedingt zu $PC+16=0x90$ und schreibt gleichzeitig $PC+4=0x84$ nach x1. Das Zero-Signal ist für diesen unbedingten Sprung nicht erforderlich.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "26. J-Type:       (Folien 53–56)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Program Counter und Sprungsteuerung",
+            "Control Unit und Steuersignale"
+          ]
+        },
+        {
+          "id": "era-21-l4-q07",
+          "type": "multi",
+          "prompt": "Für `sw x8, -4(x9)` gelten $x9=\\mathtt{0x2004}$ und $x8=42$. **Mehrere Aussagen können richtig sein. Wähle alle richtigen Aussagen.**",
+          "options": [
+            {
+              "id": "a",
+              "text": "MemWrite ist 1."
+            },
+            {
+              "id": "b",
+              "text": "Der Data Memory erhält 42 als WriteData."
+            },
+            {
+              "id": "c",
+              "text": "Das Immediate wird als Registerindex verwendet."
+            },
+            {
+              "id": "d",
+              "text": "RegWrite ist 1, weil das Format ein Zielregister enthält."
+            },
+            {
+              "id": "e",
+              "text": "Die effektive Adresse ist `0x2000`."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "e"
+          ],
+          "explanation": "Die Adresse entsteht aus $0x2004-4=0x2000$. x8 liefert die zu speichernden Daten, MemWrite ist aktiv und es wird kein Register beschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "24. S-Type:      (Folien 46–48)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "RISC-V-Instruktionsformate",
+            "Control Unit und Steuersignale",
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l4-q08",
+          "type": "single",
+          "prompt": "Welche Aufgabe hat die Control Unit im gemeinsamen Datenpfad?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sie verarbeitet die 32-Bit-Operanden selbst und speichert das Rechenergebnis."
+            },
+            {
+              "id": "b",
+              "text": "Sie ersetzt das Register File und enthält alle Registerwerte."
+            },
+            {
+              "id": "c",
+              "text": "Sie dekodiert Instruktionsfelder und erzeugt Steuersignale für Datenpfad und MUXe."
+            },
+            {
+              "id": "d",
+              "text": "Sie liefert bei jedem Befehl automatisch PC+4."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die Control Unit dekodiert unter anderem opcode und Funktionsfelder. Sie wählt dadurch Datenpfade und Operationen aus, verarbeitet aber nicht selbst die Operandenwerte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "30. Control Unit – die eigentliche Steuerung"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Control Unit und Steuersignale",
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l4-q09",
+          "type": "calc",
+          "prompt": "Bei `lui x5, 0x12345` werden die 20 Immediate-Bits in die oberen Bits übernommen und die unteren 12 Bits auf 0 gesetzt. Welcher Wert steht danach in x5?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x12345FFF`"
+            },
+            {
+              "id": "b",
+              "text": "`0x00012345`"
+            },
+            {
+              "id": "c",
+              "text": "`0x12345000`"
+            },
+            {
+              "id": "d",
+              "text": "`0x1234500C`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "U-Type bildet $ImmU=0x12345\\ll12$, also `0x12345000`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "27. U-Type:       und         (Codierung Folien 20–21; Datenpfad ergänzend)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Immediate Generator und Sign Extension",
+            "RISC-V-Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-21-l4-q10",
+          "type": "single",
+          "prompt": "Ein Datenpfad unterstützt `add` und `addi`. Beide nutzen dieselbe ALU, aber der zweite Operand stammt je nach Befehl aus einer anderen Quelle. Welche Änderung ermöglicht diese gemeinsame Nutzung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein ALUSrc-MUX wählt RD2 oder ImmExt für ALU-Eingang B."
+            },
+            {
+              "id": "b",
+              "text": "Ein Merge verbindet RD2 und ImmExt gleichzeitig mit Eingang B."
+            },
+            {
+              "id": "c",
+              "text": "Eine zweite Clock wählt die ALU-Operation."
+            },
+            {
+              "id": "d",
+              "text": "Ein ResultSrc-MUX wählt rs1 oder rs2 als PC."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der gemeinsame Datenpfad führt beide Instruktionen zur selben ALU. Der ALUSrc-MUX wählt für `add` RD2 und für `addi` ImmExt aus.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "31. Der vollständige vereinfachte Single-Cycle-Datenpfad (Folien 58–59)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "MUX und Datenpfad",
+            "Single-Cycle-Datenpfad",
+            "Control Unit und Steuersignale"
+          ]
+        },
+        {
+          "id": "era-21-l4-q11",
+          "type": "calc",
+          "prompt": "Führe das folgende Programm mit $x5=7$ und $x0=0$ aus. Der Branch-Offset ist bereits ein signed Byte-Offset. Welcher Wert steht danach in x8?",
+          "context": {
+            "type": "code",
+            "content": "0x1000: addi x8, x5, 5\n0x1004: beq  x8, x8, +8\n0x1008: addi x8, x8, 1\n0x100C: addi x8, x8, -2",
+            "language": "asm",
+            "caption": "Vier Instruktionen mit einem genommenen Branch"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "12"
+            },
+            {
+              "id": "b",
+              "text": "15"
+            },
+            {
+              "id": "c",
+              "text": "13"
+            },
+            {
+              "id": "d",
+              "text": "10"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die erste Instruktion setzt x8 auf 12. Der Branch bei `0x1004` springt um 8 Byte zu `0x100C` und überspringt die Erhöhung; dort zieht `addi` 2 ab. x8 endet bei 10.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "33. Mini-Programm: Alles zusammen im Kopf simulieren"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Program Counter und Sprungsteuerung",
+            "Immediate Generator und Sign Extension",
+            "Single-Cycle-Datenpfad"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-21-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Bits, Chips und Alltag",
+      "questions": [
+        {
+          "id": "era-21-l5-q01",
+          "type": "single",
+          "prompt": "Du verbindest zwei Laptops mit einem digitalen Video-Umschalter. Je nach Knopfdruck geht genau einer von zwei gleich breiten Datenströmen zum Monitor. Welcher Baustein passt dazu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein Splitter zerlegt einen Datenstrom in Bitfelder."
+            },
+            {
+              "id": "b",
+              "text": "Ein Register addiert die beiden Datenströme."
+            },
+            {
+              "id": "c",
+              "text": "Ein Half Adder speichert den zuletzt gewählten Strom."
+            },
+            {
+              "id": "d",
+              "text": "Ein 2:1-MUX wählt einen der beiden Datenströme aus."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein MUX wählt abhängig von einem Select-Signal zwischen gleich breiten Alternativen. Genau so lässt sich die Eingangsauswahl im Prozessor modellieren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "MUX",
+            "Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l5-q02-r1",
+          "type": "single",
+          "prompt": "Bei `add x8,x9,x18` sind `rs1` und `rs2` die Indizes der Quellregister und `rd` der Index des Zielregisters. Die Registerbank verwendet `A1=rs1` und `A2=rs2` als Leseadressen; `RD1` und `RD2` liefern die Werte aus diesen Registern. `A3=rd` ist die Schreibadresse. Im Register File gilt `x9=7` und `x18=5`. Welche Signale liegen an den genannten Ports?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A1=8, A2=8, A3=9; RD1=7, RD2=5"
+            },
+            {
+              "id": "b",
+              "text": "A1=9, A2=18, A3=8; RD1=9, RD2=18"
+            },
+            {
+              "id": "c",
+              "text": "A1=7, A2=5, A3=8; RD1=9, RD2=18"
+            },
+            {
+              "id": "d",
+              "text": "A1=9, A2=18, A3=8; RD1=7, RD2=5"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`rs1=9` und `rs2=18` wählen die Quellregister x9 und x18 aus. Daher liefert die Registerbank `RD1=7` und `RD2=5`. Das Zielregister x8 wird über `rd` an `A3` angegeben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "Register File (Registerbank) – Folie 31"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Registerbank",
+            "Registerindizes",
+            "Leseports"
+          ]
+        },
+        {
+          "id": "era-21-l5-q03",
+          "type": "estimate",
+          "prompt": "Du zeichnest eine Wahrheitstabelle mit 5 Eingangsbits. Jede mögliche Eingabebelegung bekommt eine eigene Zeile. Wie viele Zeilen hat die Tabelle?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 8,
+            "max": 72,
+            "step": 1,
+            "answer": 32,
+            "tolerance": 0,
+            "unit": "Zeilen",
+            "scale": "linear"
+          },
+          "explanation": "Jedes der 5 Bits hat 2 mögliche Werte. Damit gibt es $2^5=32$ Eingabebelegungen und ebenso viele Zeilen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "2. Logikgatter – minimale Wiederholung"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Logikgatter",
+            "Wahrheitstabelle"
+          ]
+        },
+        {
+          "id": "era-21-l5-q04",
+          "type": "single",
+          "prompt": "Du debugst `lw x8,12(x5)` auf einem vereinfachten RV32I-Prozessor. Der Registerwert `x5` ist `0x2000`, und an Adresse `0x200c` liegt der Wert 42. Der Load liest von `R[x5]+12` und schreibt den gelesenen Speicherwert nach `x8`. Was landet in `x8`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "42"
+            },
+            {
+              "id": "b",
+              "text": "0x2000"
+            },
+            {
+              "id": "c",
+              "text": "12"
+            },
+            {
+              "id": "d",
+              "text": "0x200c"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die ALU berechnet zuerst die effektive Adresse `0x2000+12=0x200c`. In `x8` wird danach der dort gelesene Wert 42 geschrieben, nicht die Adresse.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "31. Der vollständige vereinfachte Single-Cycle-Datenpfad (Folien 58–59)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ALU",
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-21-l5-q05",
+          "type": "single",
+          "prompt": "Ein Compiler gibt `addi x8,x9,-4` aus. Das signed 12-Bit-Immediate ist `111111111100` und wird durch Kopieren seines Vorzeichenbits auf 32 Bit erweitert. Welchen signed Zahlenwert erhält die ALU?",
+          "options": [
+            {
+              "id": "a",
+              "text": "-12"
+            },
+            {
+              "id": "b",
+              "text": "4"
+            },
+            {
+              "id": "c",
+              "text": "4092"
+            },
+            {
+              "id": "d",
+              "text": "-4"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Das höchstwertige Bit des 12-Bit-Zweierkomplements ist 1, daher ist der Wert negativ. Vorzeichenerweiterung bewahrt den Wert −4; Zero Extension würde ihn fälschlich als 4092 lesen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "Sign Extension"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "I-Type",
+            "Sign Extension"
+          ]
+        },
+        {
+          "id": "era-21-l5-q06",
+          "type": "estimate",
+          "prompt": "Ein signed I-Type-Immediate hat 12 Bits. Wie viele verschiedene Zahlenwerte kann es darstellen?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 3000,
+            "max": 4600,
+            "step": 4,
+            "answer": 4096,
+            "tolerance": 0,
+            "unit": "Werte",
+            "scale": "linear"
+          },
+          "explanation": "Mit 12 Bits gibt es $2^{12}=4096$ Bitmuster. Als signed Zweierkomplement reichen sie von −2048 bis 2047, also insgesamt 4096 verschiedene Werte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "19. I-Type codieren – Folien 18–19"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "I-Type",
+            "Zweierkomplement",
+            "Sign Extension"
+          ]
+        },
+        {
+          "id": "era-21-l5-q07",
+          "type": "single",
+          "prompt": "Du verfolgst einen Funktionsaufruf in einem RV32I-Prozessor: `jal x1,+24` bei `PC=0x1000`. Für `jal` gilt: `x1` erhält `PC+4`, der neue PC ist `PC+Offset`. Welche Werte entstehen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "x1=0x1004; PCNext=0x1028"
+            },
+            {
+              "id": "b",
+              "text": "x1=0x1018; PCNext=0x1004"
+            },
+            {
+              "id": "c",
+              "text": "x1=0x1000; PCNext=0x1018"
+            },
+            {
+              "id": "d",
+              "text": "x1=0x1004; PCNext=0x1018"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`jal` speichert die Rücksprungadresse `PC+4=0x1004` in `x1`. Parallel springt der PC um 24 Byte auf `0x1018`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "31. Der vollständige vereinfachte Single-Cycle-Datenpfad (Folien 58–59)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Program Counter",
+            "J-Type"
+          ]
+        },
+        {
+          "id": "era-21-l5-q08",
+          "type": "estimate",
+          "prompt": "Ein Instruction Memory hat 1 KiB = 1024 Byte. Jede normale 32-Bit-RISC-V-Instruktion belegt 4 Byte. Wie viele solcher Instruktionen passen hinein?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 80,
+            "max": 360,
+            "step": 4,
+            "answer": 256,
+            "tolerance": 0,
+            "unit": "Instruktionen",
+            "scale": "linear"
+          },
+          "explanation": "Eine Instruktion belegt 32/8=4 Byte. Daher passen $1024/4=256$ Instruktionen in 1 KiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "20. Die Komponenten aus Folien 31–32"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Program Counter",
+            "Maschinenbefehlscodierung"
+          ]
+        },
+        {
+          "id": "era-21-l5-q09",
+          "type": "single",
+          "prompt": "Ein digitaler Fahrradcomputer zeigt 147 Umdrehungen an. Sein Register hat aktuell `Q=147`, am Eingang `D=153` und bei der nächsten steigenden Taktflanke `WE=0`. Bei `WE=0` hält ein Register seinen alten Wert. Was steht danach in `Q`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "147"
+            },
+            {
+              "id": "b",
+              "text": "300"
+            },
+            {
+              "id": "c",
+              "text": "0"
+            },
+            {
+              "id": "d",
+              "text": "153"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Bei deaktiviertem Write Enable übernimmt das Register den neuen Eingangswert nicht, sondern hält `Q=147`. Die Änderung würde nur mit `WE=1` an der aktiven Flanke stattfinden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "15. Register und Write Enable"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Register",
+            "Write Enable",
+            "Taktflanke"
+          ]
+        },
+        {
+          "id": "era-21-l5-q10",
+          "type": "single",
+          "prompt": "Du entwirfst einen Mikrocontroller, der jede Instruktion in einer Taktperiode ausführt. `lw` braucht zusätzlich zum Rechnen noch einen Speicherzugriff. Was bestimmt die kürzeste sichere Taktperiode?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der langsamste benötigte Datenpfad, etwa ein Load bis zum Register-Writeback, muss inklusive Registerlaufzeiten und Setup-Zeit vor der nächsten Flanke fertig sein."
+            },
+            {
+              "id": "b",
+              "text": "Nur der schnellste Befehl zählt, weil langsamere Befehle später fertig werden dürfen."
+            },
+            {
+              "id": "c",
+              "text": "Fetch, Decode, Execute, Memory und Writeback brauchen immer fünf einzelne Takte."
+            },
+            {
+              "id": "d",
+              "text": "Eine höhere Taktfrequenz macht die Gatter von selbst schneller."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Im Single-Cycle-Prozessor muss der längste benötigte Register-zu-Register-Pfad innerhalb einer Periode abgeschlossen sein. Dabei zählen unter anderem Clock-to-Q und Setup-Zeit; ein Load kann wegen Speicherzugriff und Writeback den kritischen Pfad bilden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": "14. Setup, Hold, Clock-to-Q – warum nicht unendlich schnell?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Single-Cycle-Datenpfad",
+            "Setup-Zeit",
+            "Kritischer Pfad"
+          ]
+        }
+      ]
+    }
+  ]
+}
