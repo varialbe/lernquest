@@ -1,0 +1,695 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-21",
+  "module": "ERA",
+  "unitNumber": 21,
+  "unitTitle": "Vom Gatter zum RISC-V-Prozessor",
+  "sourceSha": "75ee9cb5e1597b8c36684529f246373699f7dbdd5c41ea214f2288817385bb16",
+  "overview": "Die Unit führt von kombinatorischen und sequenziellen Schaltungen über Addierer, Speicher und Register zum vereinfachten Single-Cycle-RISC-V-Prozessor. Der Datenpfad verarbeitet Werte; MUXe wählen ihre Quellen, und die Control Unit erzeugt aus Instruktionsfeldern die passenden Steuersignale. Register und PC übernehmen ihre nächsten Werte an der Taktflanke.",
+  "entries": [
+    {
+      "id": "era-21-k01",
+      "term": "Kombinatorische und sequenzielle Schaltungen",
+      "kind": "concept",
+      "short": "Kombinatorische Schaltungen berechnen Ausgänge aus aktuellen Eingängen, sequenzielle Schaltungen berücksichtigen zusätzlich gespeicherten Zustand.",
+      "explanation": "Für eine kombinatorische Schaltung gilt nach der Gatterlaufzeit $Y=f(X)$. Eine sequenzielle Schaltung besitzt einen Zustand $Q$ und berechnet den Folgezustand aus Zustand und Eingängen, etwa $Q_{next}=f(Q,X)$. In synchronen Systemen wird der Zustand zu einem festgelegten Taktzeitpunkt übernommen.",
+      "example": "Ein MUX ist kombinatorisch; ein Register ist sequenziell.",
+      "pitfalls": [
+        "Ein Ripple-Carry-Addierer ist trotz seiner Carry-Kette kombinatorisch.",
+        "Eine Leitung allein speichert keinen Wert."
+      ],
+      "related": [
+        "Logikgatter",
+        "D-Flipflop",
+        "Register und Write Enable"
+      ],
+      "heading": "1. Kombinatorisch vs. sequenziell"
+    },
+    {
+      "id": "era-21-k02",
+      "term": "Logikgatter",
+      "kind": "definition",
+      "short": "Logikgatter bilden Boolesche Funktionen wie AND, OR, NOT und XOR auf Bits ab.",
+      "explanation": "AND ist 1, wenn beide Eingänge 1 sind; OR ist 1, wenn mindestens ein Eingang 1 ist. XOR ist 1, wenn die Eingänge verschieden sind, und NAND beziehungsweise NOR sind die negierten Ergebnisse von AND beziehungsweise OR. Gatter bilden Grundbausteine für Addierer, MUXe und weitere kombinatorische Schaltungen.",
+      "example": "Für $a=1$ und $b=1$ gilt $a\\land b=1$, $a\\oplus b=0$ und $\\operatorname{NAND}(a,b)=0$.",
+      "pitfalls": [
+        "XOR und OR unterscheiden sich bei zwei Einsen: XOR ist dann 0, OR ist 1."
+      ],
+      "related": [
+        "Halbaddierer (Half Adder, HA)",
+        "Volladdierer (Full Adder, FA)",
+        "Multiplexer (MUX)"
+      ],
+      "heading": "2. Logikgatter – minimale Wiederholung"
+    },
+    {
+      "id": "era-21-k03",
+      "term": "MUX, Splitter, Merger und Decoder",
+      "kind": "concept",
+      "short": "Splitter zerlegen Busse, Merger verketten Bitbereiche, Decoder erzeugen Auswahlsignale und MUXe wählen zwischen gleich breiten Datenwerten.",
+      "explanation": "Ein Splitter kann zum Beispiel `Instr[19:15]` aus einem Instruktionsbus herausführen. Ein Merger verkettet Bitbereiche zu einem breiteren Bus; dabei werden Bits nicht addiert. Ein Decoder wandelt einen binären Index in einzelne Auswahlsignale um. Ein MUX wählt einen von mehreren gleich breiten Datenwerten aus.",
+      "example": "Zwei 16-Bit-Busse lassen sich zu einem 32-Bit-Bus verketten; für zwei alternative 32-Bit-Werte braucht man einen 32-Bit-MUX.",
+      "pitfalls": [
+        "Alternative Ausgänge dürfen nicht ohne explizite, konfliktfreie Auswahl dieselbe Leitung treiben.",
+        "Merger und MUX erfüllen verschiedene Aufgaben: verketten beziehungsweise auswählen."
+      ],
+      "related": [
+        "Multiplexer (MUX)",
+        "Immediate Generator (Extend)",
+        "Maschinenbefehlscodierung und RISC-V-Instruktionsformate"
+      ],
+      "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+    },
+    {
+      "id": "era-21-k04",
+      "term": "Multiplexer (MUX)",
+      "kind": "definition",
+      "short": "Ein MUX leitet abhängig von Select einen seiner Dateneingänge zum Ausgang weiter.",
+      "explanation": "Für einen 2:1-MUX mit Eingängen $D_0,D_1$, Select $s$ und Ausgang $Y$ gilt $Y=(\\overline{s}\\land D_0)\\lor(s\\land D_1)$. Bei $s=0$ erscheint $D_0$, bei $s=1$ erscheint $D_1$ am Ausgang. Ein 32-Bit-MUX wählt ganze 32-Bit-Werte aus; $k$ Select-Bits können bis zu $2^k$ Quellen auswählen.",
+      "example": "Bei `ALUSrc=0` wählt der ALU-Eingangs-MUX `RD2`, bei `ALUSrc=1` das Immediate.",
+      "pitfalls": [
+        "Select ist ein Steuersignal, kein Datenwert.",
+        "Ein 4:1-MUX lässt sich aus drei 2:1-MUXen aufbauen."
+      ],
+      "related": [
+        "MUX, Splitter, Merger und Decoder",
+        "Steuerung der ALU-Operanden mit ALUSrc",
+        "Vollständiger vereinfachter Single-Cycle-Datenpfad"
+      ],
+      "heading": "3. Multiplexer (MUX) – der wichtigste Schalter im Prozessor"
+    },
+    {
+      "id": "era-21-k05",
+      "term": "Halbaddierer (Half Adder, HA)",
+      "kind": "definition",
+      "short": "Ein Halbaddierer addiert zwei Bits und liefert Summenbit und Übertrag, aber keinen Carry-in.",
+      "explanation": "Für Eingänge $a$ und $b$ ist das Summenbit $s=a\\oplus b$ und der Carry $c=a\\land b$. Damit gilt $a+b=s+2c$. Der Halbaddierer eignet sich für eine Additionsspalte ohne eingehenden Übertrag.",
+      "example": "Bei $1+1$ liefert er $s=0$ und $c=1$, also $10_2$.",
+      "pitfalls": [
+        "Ein HA kann keinen Übertrag aus der vorherigen Bitspalte verarbeiten."
+      ],
+      "related": [
+        "Logikgatter",
+        "Volladdierer (Full Adder, FA)",
+        "Ripple-Carry-Addierer (RCA)"
+      ],
+      "heading": "4. Half Adder (HA) – zwei Bits addieren"
+    },
+    {
+      "id": "era-21-k06",
+      "term": "Volladdierer (Full Adder, FA)",
+      "kind": "definition",
+      "short": "Ein Volladdierer addiert zwei Bits und einen Carry-in und liefert Summenbit und Carry-out.",
+      "explanation": "Für $a$, $b$ und $c_{in}$ gilt $s=a\\oplus b\\oplus c_{in}$. Der Carry-out ist 1, wenn mindestens zwei der drei Eingänge 1 sind: $c_{out}=(a\\land b)\\lor(a\\land c_{in})\\lor(b\\land c_{in})$. Ein FA lässt sich aus zwei Halbaddierern und einem OR-Gatter aufbauen.",
+      "example": "Bei $a=1$, $b=0$ und $c_{in}=1$ gilt $s=0$ und $c_{out}=1$.",
+      "pitfalls": [
+        "Der Carry-out ist nicht das AND aller drei Eingänge; zwei Einsen reichen."
+      ],
+      "related": [
+        "Halbaddierer (Half Adder, HA)",
+        "Ripple-Carry-Addierer (RCA)",
+        "Carry-Save-Addierer (CSA)"
+      ],
+      "heading": "5. Full Adder (FA) – drei Bits addieren"
+    },
+    {
+      "id": "era-21-k07",
+      "term": "Ripple-Carry-Addierer (RCA)",
+      "kind": "definition",
+      "short": "Ein RCA addiert mehrbitige Operanden, indem jede Stelle ihren Carry an die nächsthöhere Stelle weitergibt.",
+      "explanation": "Ein $n$-Bit-RCA verbindet Addierstufen von der niederwertigsten zur höchstwertigen Stelle. Der Carry einer Stufe ist der Carry-in der nächsten, sodass im ungünstigsten Fall eine Carry-Kette über alle $n$ Stellen läuft. Die Schaltung ist kombinatorisch; ihre idealisierte Verzögerung wächst linear mit der Bitbreite.",
+      "example": "$0111_2+0001_2=1000_2$; der Carry läuft durch die unteren Stellen.",
+      "pitfalls": [
+        "Die Carry-Kette benötigt Gatterlaufzeit, aber keinen eigenen Takt pro Stufe.",
+        "Ein RCA addiert zwei Operanden; ein CSA reduziert drei Operanden zu zwei Vektoren."
+      ],
+      "related": [
+        "Volladdierer (Full Adder, FA)",
+        "Carry, Propagate, Generate und Overflow",
+        "Carry-Save-Addierer (CSA)"
+      ],
+      "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+    },
+    {
+      "id": "era-21-k08",
+      "term": "Carry, Propagate, Generate und Overflow",
+      "kind": "concept",
+      "short": "Generate und Propagate beschreiben das Verhalten eines Carry an einer Bitstelle, während Signed Overflow aus den Carries am Vorzeichenbit folgt.",
+      "explanation": "Für Bitstelle $i$ heißen $g_i=a_i\\land b_i$ Generate und $p_i=a_i\\oplus b_i$ Propagate. Der Carry folgt $c_{i+1}=g_i\\lor(p_i\\land c_i)$. Bei unsigned Addition zeigt ein Carry-out aus dem höchstwertigen Bit einen Überlauf des unsigned Wertebereichs an. Beim Zweierkomplement gilt $V=c_{n-1}\\oplus c_n$; Signed Overflow entsteht, wenn Carry in das Vorzeichenbit und Carry aus diesem Bit verschieden sind.",
+      "example": "Bei 4 Bit ergibt $0111+0001=1000$ den signed Überlauf $7+1$, obwohl der unsigned Wert 8 darstellbar ist.",
+      "pitfalls": [
+        "Signed Overflow und unsigned Carry-out sind unterschiedliche Aussagen.",
+        "Das Vorzeichenbit des Ergebnisses allein genügt nicht immer, um Signed Overflow festzustellen."
+      ],
+      "related": [
+        "Ripple-Carry-Addierer (RCA)",
+        "Zweierkomplement-Subtraktion mit Addierer",
+        "ALU (Arithmetic Logic Unit)"
+      ],
+      "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+    },
+    {
+      "id": "era-21-k09",
+      "term": "Zweierkomplement-Subtraktion mit Addierer",
+      "kind": "method",
+      "short": "Subtraktion lässt sich mit einem Addierer berechnen, indem der zweite Operand invertiert und 1 addiert wird.",
+      "explanation": "Für $n$-Bit-Werte gilt $A-B=A+\\overline{B}+1$ modulo $2^n$. In einem ADD/SUB-Baustein kann `SUB` jedes Bit von $B$ über $b_i'=b_i\\oplus SUB$ bedingt invertieren und zugleich als Carry-in der niedrigsten Stelle dienen. Bei `SUB=0` wird addiert; bei `SUB=1` wird subtrahiert.",
+      "example": "$5-3=0101_2+1100_2+1=0010_2$ modulo 16.",
+      "pitfalls": [
+        "Das zusätzliche $+1$ gehört zur Subtraktion dazu.",
+        "Das Ergebnis ist auf die gewählte Wortbreite begrenzt."
+      ],
+      "related": [
+        "Carry, Propagate, Generate und Overflow",
+        "Ripple-Carry-Addierer (RCA)",
+        "ALU (Arithmetic Logic Unit)"
+      ],
+      "heading": "6. Ripple Carry Adder (RCA) – zwei ganze Zahlen addieren"
+    },
+    {
+      "id": "era-21-k10",
+      "term": "Carry-Save-Addierer (CSA)",
+      "kind": "definition",
+      "short": "Ein CSA reduziert drei Operanden ohne Carry-Kette auf einen Summen- und einen Carry-Vektor, die anschließend addiert werden müssen.",
+      "explanation": "Jede Stelle verarbeitet drei gleich gewichtete Bits unabhängig: $s_i=a_i\\oplus b_i\\oplus d_i$, und $c_i$ ist deren Mehrheitsfunktion. Der unverschobene Carry-Vektor wird um eine Bitposition verschoben, damit seine Bits das richtige Stellengewicht erhalten; es gilt $A+B+D=S+(C\\ll1)$. Da kein Carry zwischen Stellen weitergereicht wird, hat eine Reduktionsstufe idealisiert konstante logische Tiefe bezüglich der Bitbreite.",
+      "example": "$0111+0011+0101$ wird zu $0001+(0111\\ll1)=01111_2$.",
+      "pitfalls": [
+        "Ein CSA liefert noch nicht die gewöhnliche Endsumme; danach ist ein Carry-propagating Addierer nötig.",
+        "Carry-Save-Addierer ist nicht dasselbe wie Carry-Select-Addierer."
+      ],
+      "related": [
+        "Volladdierer (Full Adder, FA)",
+        "Ripple-Carry-Addierer (RCA)",
+        "Binärer Multiplizierer"
+      ],
+      "heading": "7. Carry Save Adder (CSA) – drei Zahlen parallel reduzieren"
+    },
+    {
+      "id": "era-21-k11",
+      "term": "Binärer Multiplizierer",
+      "kind": "method",
+      "short": "Ein binärer Multiplizierer bildet Teilprodukte mit AND und addiert sie entsprechend ihrer Bitposition gewichtet.",
+      "explanation": "Für unsigned Operanden gilt $A\\cdot B=\\sum_{j=0}^{n-1}b_j(A\\ll j)$; jedes Teilproduktbit ist $p_{ij}=a_i\\land b_j$. Die gewichteten Teilproduktzeilen werden etwa mit Addierern oder CSA-Stufen auf zwei Vektoren reduziert, bevor ein Endaddierer das Produkt bildet. Ein vollständiger unsigned $n\\times n$-Multiplizierer benötigt bis zu $2n$ Ergebnisbits; signed Multiplikation braucht eine passende Zweierkomplementbehandlung.",
+      "example": "$1011_2\\cdot0110_2=11\\cdot6=66=01000010_2$.",
+      "pitfalls": [
+        "Das Ergebnis kann breiter als jeder einzelne Operand sein.",
+        "Unsigned-Teilproduktbildung liefert nicht automatisch die korrekten oberen Bits einer signed Multiplikation.",
+        "Die vereinfachte ALU des Prozessormodells enthält keinen Multiplizierer."
+      ],
+      "related": [
+        "Carry-Save-Addierer (CSA)",
+        "ALU (Arithmetic Logic Unit)",
+        "M-Erweiterung"
+      ],
+      "heading": "8. Multiplizierer – Addition von Teilprodukten"
+    },
+    {
+      "id": "era-21-k12",
+      "term": "ALU (Arithmetic Logic Unit)",
+      "kind": "definition",
+      "short": "Die ALU ist eine kombinatorische Schaltung, die abhängig von einem Steuersignal eine arithmetische oder logische Operation ausführt.",
+      "explanation": "Die ALU erhält Datenoperanden und ein internes Signal `ALUControl`; sie gibt das Ergebnis und gegebenenfalls Statusinformationen wie `Zero` aus. Im beschriebenen Entwurf sind ADD, SUB, AND, OR und signed SLT vorgesehen. `Zero` ist 1, wenn alle Ergebnisbits 0 sind. Die interne ALUControl-Codierung wird von der Control Unit erzeugt und ist nicht dasselbe wie das Instruktionsfeld `funct3`.",
+      "example": "Bei signed SLT ist das Ergebnisbit 1, wenn A kleiner als B ist; bei einer Implementierung über Subtraktion entspricht der Vergleich $N\\oplus V$.",
+      "pitfalls": [
+        "`funct3` ist ein Instruktionsfeld, `ALUControl` eine interne Steuercodierung.",
+        "Bei signed SLT reicht das Vorzeichenbit der Subtraktion wegen möglichem Overflow nicht immer."
+      ],
+      "related": [
+        "Logikgatter",
+        "Carry, Propagate, Generate und Overflow",
+        "Control Unit und Steuersignale"
+      ],
+      "heading": "9. ALU – mehrere Rechenoperationen in einem Bauteil"
+    },
+    {
+      "id": "era-21-k13",
+      "term": "RS-Latch (Set/Reset)",
+      "kind": "definition",
+      "short": "Ein RS-Latch speichert ein Bit durch Rückkopplung und bietet Set-, Reset- und Haltezustände.",
+      "explanation": "Bei der aktiv-high NOR-Variante setzen zwei rückgekoppelte NOR-Gatter den Zustand $Q$. Für $S=0,R=0$ bleibt der vorherige Wert erhalten; $S=1,R=0$ setzt $Q=1$ und $S=0,R=1$ setzt $Q=0$. Die Kombination $S=R=1$ ist bei dieser NOR-Schaltung ungültig, weil beide Ausgänge 0 werden und der Zustand nach der Freigabe unbestimmt sein kann.",
+      "example": "Nach einem Set bleibt $Q=1$, wenn anschließend $S=0$ und $R=0$ gelten.",
+      "pitfalls": [
+        "Beim NAND-RS-Latch sind Eingänge häufig aktiv-low und die Wahrheitstabelle ist anders.",
+        "Ein RS-Latch ist pegelsensitiv, kein flankengesteuertes Flipflop."
+      ],
+      "related": [
+        "Gated RS-Latch und D-Latch",
+        "D-Flipflop"
+      ],
+      "heading": "10. RS-Latch (Set/Reset) – wie sich Gatter ein Bit merken"
+    },
+    {
+      "id": "era-21-k14",
+      "term": "Gated RS-Latch und D-Latch",
+      "kind": "definition",
+      "short": "Ein D-Latch übernimmt D während seines aktiven Enable-Pegels und hält den letzten Wert, wenn es geschlossen ist.",
+      "explanation": "Ein Enable $E$ kann ein RS-Latch mit $S=D\\land E$ und $R=\\overline{D}\\land E$ ansteuern. Im idealen Modell gilt $Q_{next}=D$ bei $E=1$ und $Q_{next}=Q_{alt}$ bei $E=0$. Ein High-aktiver D-Latch ist während $E=1$ transparent: Änderungen an D können dann unmittelbar an Q erscheinen.",
+      "example": "Bei $E=1$ folgt Q einem Wechsel von D; bei $E=0$ bleibt Q auf seinem gespeicherten Wert.",
+      "pitfalls": [
+        "Transparent bedeutet, dass Q während der aktiven Phase D folgen kann.",
+        "Die Enable-Phase eines Latches ist nicht dasselbe wie die aktive Flanke eines Flipflops."
+      ],
+      "related": [
+        "RS-Latch (Set/Reset)",
+        "Clock (CLK)",
+        "D-Flipflop"
+      ],
+      "heading": "11. Gated RS-Latch und D-Latch"
+    },
+    {
+      "id": "era-21-k15",
+      "term": "Clock (CLK)",
+      "kind": "definition",
+      "short": "Die Clock ist ein periodisches Signal, das in synchronen Schaltungen gemeinsame Zeitpunkte für Zustandsänderungen vorgibt.",
+      "explanation": "Die Clock wechselt typischerweise regelmäßig zwischen 0 und 1; Register können ihre Eingänge beispielsweise an der steigenden Flanke übernehmen. Bei Periodendauer $T$ ist die Frequenz $f=1/T$. Kombinatorische Schaltungen wie Addierer und MUXe benötigen selbst keine Clock, während die Clock festlegt, wann sequenzielle Zustände aktualisiert werden.",
+      "example": "Eine Clock mit $T=2\\,\\mathrm{ns}$ hat $f=500\\,\\mathrm{MHz}$.",
+      "pitfalls": [
+        "Die Clock gibt den Zeitpunkt der Zustandsübernahme vor, aber nicht die Rechenoperation.",
+        "Ein Clock-Signal macht kombinatorische Logik nicht schneller."
+      ],
+      "related": [
+        "D-Flipflop",
+        "Register und Write Enable",
+        "Setupzeit, Holdzeit, Clock-to-Q und kritischer Pfad"
+      ],
+      "heading": "12. Clock (CLK) – wann wird gespeichert?"
+    },
+    {
+      "id": "era-21-k16",
+      "term": "D-Flipflop",
+      "kind": "definition",
+      "short": "Ein positiv flankengesteuertes D-Flipflop übernimmt D an der steigenden Clock-Flanke und hält Q zwischen den Flanken.",
+      "explanation": "Für eine steigende Flanke bei $t_k$ gilt idealisiert $Q(t_k^+)=D(t_k^-)$. Anders als ein D-Latch ist das Flipflop zwischen aktiven Flanken nicht transparent. Ein positiv flankengesteuertes Flipflop lässt sich idealisiert durch zwei gegensinnig aktivierte D-Latches als Master-Slave-Aufbau erklären. SR-, JK- und T-Flipflops sind weitere Typen; beim JK-Typ toggelt $Q$ bei $J=K=1$, beim T-Typ bei $T=1$.",
+      "example": "Ist D unmittelbar vor der steigenden Flanke 1, wird Q an dieser Flanke 1 und bleibt danach bis zur nächsten aktiven Flanke erhalten.",
+      "pitfalls": [
+        "Ein D-Flipflop reagiert auf die aktive Flanke, ein D-Latch während seines aktiven Pegels.",
+        "Master-Slave benötigt nicht zwei Takte pro Bit; beide Latches arbeiten in unterschiedlichen Phasen desselben Takts."
+      ],
+      "related": [
+        "Gated RS-Latch und D-Latch",
+        "Clock (CLK)",
+        "Register und Write Enable"
+      ],
+      "heading": "13. D-Flipflop – nur an der Taktflanke speichern"
+    },
+    {
+      "id": "era-21-k17",
+      "term": "Setupzeit, Holdzeit, Clock-to-Q und kritischer Pfad",
+      "kind": "definition",
+      "short": "Setup- und Holdzeit begrenzen, wann D stabil sein muss; Clock-to-Q und kombinatorische Verzögerung begrenzen die erreichbare Taktfrequenz.",
+      "explanation": "Setupzeit ist die Mindestzeit, in der D vor der aktiven Flanke stabil sein muss; Holdzeit ist die Mindestzeit, in der D danach stabil bleiben muss. Clock-to-Q ist die Verzögerung zwischen der Flanke und einem gültigen neuen Q. Ohne Clock-Skew gilt für einen Register-zu-Register-Pfad idealisiert $T_{CLK}\\ge t_{CQ,max}+t_{comb,max}+t_{setup}$; der langsamste solche Pfad ist der kritische Pfad.",
+      "example": "Wenn Clock-to-Q, kombinatorische Logik und Setupzeit zusammen 8 ns benötigen, muss die Taktperiode in diesem Modell mindestens 8 ns betragen.",
+      "pitfalls": [
+        "Eine höhere Taktfrequenz verkürzt die verfügbare Periode, macht aber die Gatter nicht schneller.",
+        "Setup- oder Hold-Verletzungen können zu einer falschen Übernahme oder Metastabilität führen."
+      ],
+      "related": [
+        "Clock (CLK)",
+        "D-Flipflop",
+        "Single-Cycle-Prozessor"
+      ],
+      "heading": "14. Setup, Hold, Clock-to-Q – warum nicht unendlich schnell?"
+    },
+    {
+      "id": "era-21-k18",
+      "term": "Register und Write Enable",
+      "kind": "definition",
+      "short": "Ein Register speichert mehrere Bits an einer Clock-Flanke; Write Enable bestimmt, ob es den neuen oder den alten Wert übernimmt.",
+      "explanation": "Ein 32-Bit-Register besteht logisch aus 32 flankengesteuerten Speicherelementen mit gemeinsamer Clock. An der aktiven Flanke gilt $Q^+=D$ bei $WE=1$ und $Q^+=Q$ bei $WE=0$; ein MUX kann dafür den neuen Wert oder den rückgeführten alten Wert auswählen. `WE` ist ein Freigabesignal und weder die Clock noch ein asynchroner Reset.",
+      "example": "Bei $WE=0$ bleibt ein Register mit Inhalt 12 an der Flanke auf 12, auch wenn am Dateneingang 20 anliegt.",
+      "pitfalls": [
+        "Ein 32-Bit-Register besteht nicht aus nur einem Ein-Bit-Flipflop.",
+        "Bei $WE=1$ wird der neue Wert an der aktiven Flanke übernommen, nicht sofort beim Wechsel von WE."
+      ],
+      "related": [
+        "D-Flipflop",
+        "Clock (CLK)",
+        "Register File (Registerbank)"
+      ],
+      "heading": "15. Register und Write Enable"
+    },
+    {
+      "id": "era-21-k19",
+      "term": "Register File (Registerbank)",
+      "kind": "definition",
+      "short": "Das RV32I-Register File bietet 32 Integerregister zu je 32 Bit mit adressierbaren Lese- und Schreibports.",
+      "explanation": "Eine Registeradresse ist 5 Bit breit, weil $2^5=32$ gilt. Die Instruktionsfelder `rs1` und `rs2` wählen typischerweise zwei kombinatorische Leseports; `rd` wählt das Zielregister für den synchronen Schreibport. Das Schreiben erfolgt an der aktiven Clock-Flanke, wenn `WE3` beziehungsweise `RegWrite` 1 ist. `x0` liefert immer 0 und Schreibversuche auf `x0` ändern nichts.",
+      "example": "Bei `add s0,s1,s2` adressieren A1, A2 und A3 die Register x9, x18 und x8.",
+      "pitfalls": [
+        "`rs1`, `rs2` und `rd` codieren Registeradressen, nicht die gespeicherten Operandenwerte.",
+        "Registerlesen ist im Modell kombinatorisch, Registerschreiben synchron."
+      ],
+      "related": [
+        "Register und Write Enable",
+        "Maschinenbefehlscodierung und RISC-V-Instruktionsformate",
+        "Nullregister x0"
+      ],
+      "heading": "15. Register und Write Enable"
+    },
+    {
+      "id": "era-21-k20",
+      "term": "Maschinenbefehlscodierung und RISC-V-Instruktionsformate",
+      "kind": "concept",
+      "short": "Ein Maschinenbefehl ist ein Bitmuster, dessen feste Felder Operation, Registerindizes und gegebenenfalls ein Immediate codieren.",
+      "explanation": "Der Assembler übersetzt Mnemonics und Registeraliasnamen in Instruktionsbits; das Instruction Memory liefert dieses Bitmuster an den Prozessor. Die sechs 32-Bit-Basisformate heißen R, I, S, B, U und J. Wo sie vorkommen, liegen `rd` in Bits 11:7, `funct3` in 14:12, `rs1` in 19:15 und `rs2` in 24:20. Die festen Registerfeldpositionen erlauben, Registerindizes direkt auszulesen, auch wenn ein Instruktionstyp ein Feld nicht benötigt.",
+      "example": "Für `add s0,s1,s2` lautet das Instruktionswort `0x01248433`; die Registeraliasnamen bezeichnen x8, x9 und x18.",
+      "pitfalls": [
+        "Ein Format ist ein Bitlayout, keine einzelne Operation: `add` und `sub` sind beide R-Type.",
+        "Bei B- und J-Type bezeichnen Immediate-Feldnamen Positionen im zusammengesetzten Immediate.",
+        "Das Modell verwendet normale 32-Bit-Instruktionen, daher ist die Folgeadresse im Normalfall PC+4."
+      ],
+      "related": [
+        "R-Type-Codierung",
+        "I-Type-Codierung und Sign Extension",
+        "Register File (Registerbank)"
+      ],
+      "heading": "16. Was steht eigentlich im Instruction Memory?"
+    },
+    {
+      "id": "era-21-k21",
+      "term": "R-Type-Codierung",
+      "kind": "notation",
+      "short": "R-Type codiert zwei Quellregister, ein Zielregister sowie Operationsfelder für eine Register-Register-Instruktion.",
+      "explanation": "Das Layout ist `funct7 | rs2 | rs1 | funct3 | rd | opcode` mit Feldbreiten 7, 5, 5, 3, 5 und 7 Bit. `rs1` und `rs2` wählen Operanden im Register File, `rd` bezeichnet das Zielregister, und Opcode sowie Funktionsfelder legen die Operation fest. In RV32I unterscheiden sich `add` und `sub` unter anderem im `funct7`-Feld.",
+      "example": "Für `add s0,s1,s2` sind `rd=x8`, `rs1=x9` und `rs2=x18`; das Instruktionswort ist `0x01248433`.",
+      "pitfalls": [
+        "Instruktionsbits enthalten die Registernummern, nicht die Registerwerte.",
+        "`funct3` und `funct7` sind Codierungsfelder, keine unmittelbaren Datenpfad-Steuersignale."
+      ],
+      "related": [
+        "Maschinenbefehlscodierung und RISC-V-Instruktionsformate",
+        "Register File (Registerbank)",
+        "ALU (Arithmetic Logic Unit)"
+      ],
+      "heading": "18. R-Type codieren – Folien 16–17"
+    },
+    {
+      "id": "era-21-k22",
+      "term": "I-Type-Codierung und Sign Extension",
+      "kind": "notation",
+      "short": "I-Type codiert ein Quellregister, ein Zielregister und ein 12-Bit-Immediate, das für normale ALU-Operationen vorzeichenerweitert wird.",
+      "explanation": "Das I-Type-Layout lautet `imm[11:0] | rs1 | funct3 | rd | opcode`. Ein normales I-Type-Immediate ist ein signed Zweierkomplementwert von $-2048$ bis $2047$. Beim Vorzeichenerweitern auf 32 Bit werden 20 Kopien des Immediate-Vorzeichenbits vorangestellt: $ImmExt=\\operatorname{sext}_{32}(Instr[31:20])$. Dadurch bleibt der signed Zahlenwert erhalten.",
+      "example": "Das 12-Bit-Muster für $-4$ ist `111111111100`; auf 32 Bit wird es `11111111 11111111 11111111 11111100`.",
+      "pitfalls": [
+        "Zero Extension würde das 12-Bit-Muster von $-4$ fälschlich als 4092 interpretieren.",
+        "Bei RV32-Shift-Immediates codieren nur fünf Bits die Shift-Anzahl; obere Bits dienen der Operationscodierung."
+      ],
+      "related": [
+        "Sign Extension",
+        "Maschinenbefehlscodierung und RISC-V-Instruktionsformate",
+        "Steuerung der ALU-Operanden mit ALUSrc"
+      ],
+      "heading": "19. I-Type codieren – Folien 18–19"
+    },
+    {
+      "id": "era-21-k23",
+      "term": "Sign Extension",
+      "kind": "method",
+      "short": "Sign Extension erweitert einen signed Zweierkomplementwert, indem sie sein Vorzeichenbit in die neu hinzukommenden höherwertigen Bits kopiert.",
+      "explanation": "Beim Erweitern eines $k$-Bit-Werts auf $n$ Bit werden die oberen $n-k$ Bits mit dem Bit $k-1$ gefüllt. Ein nichtnegativer Wert erhält führende Nullen, ein negativer Wert führende Einsen. So bleibt der signed Zahlenwert erhalten, wenn das Ziel breiter ist.",
+      "example": "Das 12-Bit-Muster `111111111100` für $-4$ wird auf 32 Bit zu `11111111 11111111 11111111 11111100`.",
+      "pitfalls": [
+        "Sign Extension ist keine Zero Extension; sie kopiert das Vorzeichenbit statt immer Nullen anzufügen.",
+        "Bei U-Type wird das Immediate direkt mit zwölf unteren Nullen aufgebaut und nicht wie ein signed 20-Bit-Wert erweitert."
+      ],
+      "related": [
+        "I-Type-Codierung und Sign Extension",
+        "Immediate Generator (Extend)",
+        "Maschinenbefehlscodierung und RISC-V-Instruktionsformate"
+      ],
+      "heading": "19. I-Type codieren – Folien 18–19"
+    },
+    {
+      "id": "era-21-k24",
+      "term": "Program Counter (PC), PC+4 und PCNext",
+      "kind": "definition",
+      "short": "Der PC ist ein Register mit der Byte-Adresse der aktuellen Instruktion; PCNext ist die Adresse, die an der nächsten Flanke übernommen wird.",
+      "explanation": "Bei einer normalen 32-Bit-Instruktion ist die Folgeadresse $PC+4$, weil der PC eine Byte-Adresse enthält und die Instruktion vier Byte lang ist. Das PC-Register übernimmt den ausgewählten Wert `PCNext` an der aktiven Clock-Flanke. Bei Sprüngen kann `PCNext` statt PC+4 eine berechnete Zieladresse sein.",
+      "example": "Wenn $PC=\\mathtt{0x1000}$ und kein Sprung ausgeführt wird, wird an der nächsten Flanke $PC=\\mathtt{0x1004}$.",
+      "pitfalls": [
+        "Ein Branch-Ziel wird aus dem aktuellen PC plus Immediate gebildet, nicht aus PC+4 plus Immediate.",
+        "Ein wortadressierter Speicherbaustein kann eine Byte-Adresse intern etwa über Bits [31:2] auf einen Wortindex abbilden."
+      ],
+      "related": [
+        "Single-Cycle-Prozessor",
+        "Sprungsteuerung und PCSrc",
+        "Clock (CLK)"
+      ],
+      "heading": "20. Die Komponenten aus Folien 31–32"
+    },
+    {
+      "id": "era-21-k25",
+      "term": "Single-Cycle-Prozessor",
+      "kind": "concept",
+      "short": "Ein Single-Cycle-Prozessor erledigt die logischen Schritte einer Instruktion innerhalb einer Taktperiode und übernimmt Zustandsänderungen an der folgenden Flanke.",
+      "explanation": "Die Arbeitsschritte heißen Fetch, Decode beziehungsweise Registerlesen, Execute, gegebenenfalls Memory und Writeback. Sie sind Abschnitte eines gemeinsamen kombinatorischen Datenpfads, keine fünf separaten Takte oder Pipeline-Stufen mit Zwischenregistern. Am Ende der Periode werden der PC und gegebenenfalls Register oder Datenspeicher aktualisiert. Der längste benötigte Pfad bestimmt die Taktperiode.",
+      "example": "Bei `add s0,s1,s2` holt der Prozessor die Instruktion, liest x9 und x18, addiert die Werte und wählt das ALU-Ergebnis als Schreibwert für x8.",
+      "pitfalls": [
+        "Ein Befehl pro Takt bedeutet nicht, dass jeder Befehl gleich viel kombinatorische Arbeit benötigt.",
+        "Registerwerte ändern sich erst an der aktiven Flanke, nicht schon beim Berechnen des ALU-Ergebnisses."
+      ],
+      "related": [
+        "Program Counter (PC), PC+4 und PCNext",
+        "Register File (Registerbank)",
+        "ALU (Arithmetic Logic Unit)"
+      ],
+      "heading": "20. Die Komponenten aus Folien 31–32"
+    },
+    {
+      "id": "era-21-k26",
+      "term": "Steuerung der ALU-Operanden mit ALUSrc",
+      "kind": "concept",
+      "short": "`ALUSrc` wählt, ob die ALU ihren zweiten Operanden aus dem Register File oder aus dem Immediate erhält.",
+      "explanation": "Bei einer Register-Register-Instruktion wie `add` erhält die ALU `RD2`; bei `addi` wird stattdessen das vorzeichenerweiterte Immediate verwendet. Ein MUX mit Select `ALUSrc` bildet diese Auswahl: `ALUSrc=0` wählt `RD2`, `ALUSrc=1` wählt `ImmExt`. Die ALU selbst bleibt dieselbe, während die Control Unit den Operandenpfad umstellt.",
+      "example": "Bei `addi s0,s1,3` und `x9=7` berechnet die ALU $7+3=10$.",
+      "pitfalls": [
+        "`ALUSrc` wählt die Quelle des zweiten ALU-Operanden, nicht die ALU-Operation.",
+        "Das Immediate muss vor der Auswahl auf die passende Breite erweitert sein."
+      ],
+      "related": [
+        "Multiplexer (MUX)",
+        "I-Type-Codierung und Sign Extension",
+        "ALU (Arithmetic Logic Unit)",
+        "Control Unit und Steuersignale"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k27",
+      "term": "Load-Datenpfad (`lw`)",
+      "kind": "concept",
+      "short": "`lw` berechnet mit der ALU eine effektive Speicheradresse und schreibt den gelesenen Speicherwert ins Zielregister.",
+      "explanation": "Für `lw rd,imm(rs1)` berechnet die ALU $A=R[rs1]+ImmExt$. Der Data Memory liefert den 32-Bit-Wert an Adresse $A$, und ein Writeback-MUX wählt `ReadData` als Wert für `rd`. Für den gezeigten Befehl gelten `RegWrite=1` und `MemWrite=0`; der PC wird normal auf PC+4 gesetzt.",
+      "example": "Ist x5=`0x2000` und `Mem32[0x2010]=42`, berechnet `lw x8,16(x5)` die Adresse `0x2010` und schreibt 42 nach x8.",
+      "pitfalls": [
+        "Die von der ALU berechnete Adresse ist nicht der Wert, der bei `lw` ins Zielregister geschrieben wird.",
+        "Der Writeback-Wert kommt aus dem Data Memory, nicht aus dem ALU-Ergebnis."
+      ],
+      "related": [
+        "Steuerung der ALU-Operanden mit ALUSrc",
+        "Register File (Registerbank)",
+        "Control Unit und Steuersignale"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k28",
+      "term": "S-Type-Codierung und Store-Datenpfad (`sw`)",
+      "kind": "concept",
+      "short": "`sw` rekonstruiert ein geteiltes S-Type-Immediate, addiert es zur Basisadresse und schreibt den Wert aus `rs2` in den Datenspeicher.",
+      "explanation": "Ein S-Type-Befehl enthält `rs1`, `rs2` und ein Immediate, aber kein Zielregister `rd`. Das signed 12-Bit-Immediate entsteht durch Konkatenation `{Instr[31:25],Instr[11:7]}` und wird auf 32 Bit vorzeichenerweitert. Die ALU berechnet $A=R[rs1]+ImmExt$; der Data Memory erhält diese Adresse und den Wert $R[rs2]$ als Schreibdaten. Dafür gilt `MemWrite=1` und `RegWrite=0`.",
+      "example": "Bei x9=`0x2004` und x8=42 schreibt `sw x8,-4(x9)` den Wert 42 nach `Mem32[0x2000]`.",
+      "pitfalls": [
+        "Ein Store hat kein `rd` und schreibt nicht ins Register File.",
+        "Das Store-Immediate muss aus zwei Instruktionsfeldern in der richtigen Reihenfolge zusammengesetzt werden."
+      ],
+      "related": [
+        "Maschinenbefehlscodierung und RISC-V-Instruktionsformate",
+        "Immediate Generator (Extend)",
+        "Register File (Registerbank)"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k29",
+      "term": "B-Type-Immediate und bedingter Sprung (`beq`)",
+      "kind": "method",
+      "short": "`beq` vergleicht zwei Register und wählt PC+Immediate als Folgeadresse, wenn sie gleich sind.",
+      "explanation": "Das B-Type-Immediate wird als `{Instr[31],Instr[7],Instr[30:25],Instr[11:8],0}` zusammengesetzt und vorzeichenerweitert; das niedrigste Bit ist implizit 0. Die ALU kann die Register durch Subtraktion vergleichen: `Zero=1`, wenn sie gleich sind. Der Sprungzielpfad berechnet $PC+ImmExt$, und bei erfüllter Bedingung wird diese Adresse statt PC+4 gewählt.",
+      "example": "Bei PC=`0x1000` und Immediate 8 führt ein erfülltes `beq` zu PC=`0x1008`; andernfalls ist die Folgeadresse `0x1004`.",
+      "pitfalls": [
+        "Das Branch-Ziel wird aus dem aktuellen PC plus Offset berechnet.",
+        "Nach der Rekonstruktion ist kein zusätzlicher Links-Shift nötig, weil die implizite Null bereits enthalten ist.",
+        "Eine einfache Zero-Prüfung deckt `beq` ab, aber nicht automatisch alle anderen Branch-Bedingungen."
+      ],
+      "related": [
+        "Program Counter (PC), PC+4 und PCNext",
+        "Immediate Generator (Extend)",
+        "Sprungsteuerung und PCSrc"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k30",
+      "term": "J-Type und `jal`",
+      "kind": "concept",
+      "short": "`jal` springt PC-relativ und schreibt gleichzeitig PC+4 als Rücksprungadresse in `rd`.",
+      "explanation": "Das J-Type-Immediate wird als `{Instr[31],Instr[19:12],Instr[20],Instr[30:21],0}` zusammengesetzt und sign-erweitert; das niedrigste Bit ist implizit 0. Die Instruktion berechnet $PCNext=PC+ImmExt$ und schreibt $PC+4$ über den Writeback-Pfad nach `rd`. Der PC-Zieladdierer und PC-MUX können mit Branches geteilt werden.",
+      "example": "Bei PC=`0x10` und einem Offset von $-16$ springt `jal ra,L1` zu 0 und schreibt `0x14` in `ra`.",
+      "pitfalls": [
+        "`jal` schreibt PC+4, nicht die Sprungzieladresse, in `rd`.",
+        "`j L1` ist ein Pseudomemonic für `jal x0,L1`; bei Ziel x0 wird die Rücksprungadresse verworfen.",
+        "`jal` kann aufgrund seines PC-relativen Immediate nicht jede beliebige Adresse direkt erreichen."
+      ],
+      "related": [
+        "Program Counter (PC), PC+4 und PCNext",
+        "Immediate Generator (Extend)",
+        "Sprungsteuerung und PCSrc"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k31",
+      "term": "U-Type: `lui` und `auipc`",
+      "kind": "concept",
+      "short": "U-Type bildet ein 32-Bit-Immediate aus den oberen 20 Instruktionsbits und zwölf unteren Nullen.",
+      "explanation": "Das U-Immediate ist $ImmU=\\{Instr[31:12],0^{12}\\}$; U-Type hat `rd`, aber keine Quellregisterfelder und kein `funct3`. `lui` schreibt dieses Immediate direkt nach `rd`, während `auipc` den aktuellen PC addiert und $PC+ImmU$ nach `rd` schreibt. So lassen sich große Konstanten beziehungsweise PC-relative Werte aufbauen.",
+      "example": "`lui x21,0x8CDEF` ergibt `x21=0x8CDEF000`.",
+      "pitfalls": [
+        "Die unteren zwölf Immediate-Bits sind bei U-Type null und werden nicht als signed 12-Bit-Zahl behandelt.",
+        "Bei `auipc` wird der aktuelle PC addiert, nicht PC+4.",
+        "Für beliebige 32-Bit-Konstanten muss beim Zusammenwirken mit `addi` die signed Interpretation des unteren Immediates berücksichtigt werden."
+      ],
+      "related": [
+        "Maschinenbefehlscodierung und RISC-V-Instruktionsformate",
+        "Immediate Generator (Extend)",
+        "Program Counter (PC), PC+4 und PCNext"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k32",
+      "term": "I-Type-Sprung (`jalr`)",
+      "kind": "concept",
+      "short": "`jalr` springt zu einer aus `rs1` und einem I-Type-Immediate berechneten Adresse und speichert PC+4 in `rd`.",
+      "explanation": "`jalr` verwendet das I-Type-Layout: $R[rd]\\leftarrow PC+4$ und $PCNext=(R[rs1]+ImmExt)\\land\\mathtt{0xFFFFFFFE}$. Die ALU berechnet die Zieladresse aus einem Registerwert und dem sign-erweiterten Immediate; anschließend wird Bit 0 der Adresse auf 0 gesetzt. Ein zusätzlicher Eingang des PC-MUX kann dieses Ziel auswählen.",
+      "example": "`jalr x0,0(ra)` springt zur Adresse in `ra` und verwirft die Rücksprungadresse, weil das Zielregister x0 ist.",
+      "pitfalls": [
+        "`jalr` ist I-Type und nicht J-Type.",
+        "Das Ziel entsteht aus `rs1+Immediate`, während `jal` sein Ziel aus `PC+Immediate` bildet.",
+        "Der beschriebene Datenpfad setzt den `jalr`-Zielpfad nicht um."
+      ],
+      "related": [
+        "I-Type-Codierung und Sign Extension",
+        "J-Type und `jal`",
+        "Program Counter (PC), PC+4 und PCNext"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k33",
+      "term": "Immediate Generator (Extend)",
+      "kind": "method",
+      "short": "Der Immediate Generator extrahiert und rekonstruiert abhängig vom Format das Immediate einer Instruktion und erweitert es auf 32 Bit.",
+      "explanation": "Der Generator verbindet Splitter und Merger mit Vorzeichen- oder Nullauffüllung und wählt das Ergebnis anhand von `ImmSrc`. Für RV32 gelten I: `Instr[31:20]`; S: `{Instr[31:25],Instr[11:7]}`; B: `{Instr[31],Instr[7],Instr[30:25],Instr[11:8],0}`; J: `{Instr[31],Instr[19:12],Instr[20],Instr[30:21],0}`; U: `{Instr[31:12],12'b0}`. I-, S-, B- und J-Immediates werden signed auf 32 Bit erweitert; U wird direkt als 32-Bit-Muster ausgegeben.",
+      "example": "Für ein S-Type-Immediate setzt der Block die sieben Bits aus `Instr[31:25]` links vor die fünf Bits aus `Instr[11:7]` und sign-erweitert die zwölf Bits.",
+      "pitfalls": [
+        "Geschweifte Klammern bedeuten Konkatenation, nicht Addition.",
+        "B- und J-Immediates enthalten die implizite Null bereits; sie dürfen nicht nochmals geschoben werden.",
+        "U-Type wird nicht wie ein signed 20-Bit-I-Immediate auf 32 Bit erweitert."
+      ],
+      "related": [
+        "MUX, Splitter, Merger und Decoder",
+        "Sign Extension",
+        "S-Type-Codierung und Store-Datenpfad (`sw`)",
+        "B-Type-Immediate und bedingter Sprung (`beq`)",
+        "J-Type und `jal`",
+        "U-Type: `lui` und `auipc`"
+      ],
+      "heading": "29. Immediate Generator / Extend – alles zusammen"
+    },
+    {
+      "id": "era-21-k34",
+      "term": "Control Unit und Steuersignale",
+      "kind": "concept",
+      "short": "Die Control Unit dekodiert Instruktionsfelder zu Steuersignalen, die MUXe, ALU, Register File, Speicher und PC-Auswahl konfigurieren.",
+      "explanation": "Der Main Decoder verwendet hauptsächlich den Opcode und erzeugt etwa `RegWrite`, `ImmSrc`, `ALUSrc`, `MemWrite`, `ResultSrc`, `Branch` und `Jump`. Ein ALU Decoder kombiniert die Operationsklasse mit `funct3` und relevanten `funct7`-Bits, um `ALUControl` zu erzeugen. Die Control Unit verarbeitet Steuerinformationen; die Operandenwerte bleiben im Datenpfad. Ein `X` in einer Steuertabelle bedeutet, dass der betreffende Wert für diesen Befehl keine Rolle spielt.",
+      "example": "Für `lw` setzt die Steuerung unter anderem `RegWrite=1`, `ALUSrc=1`, `MemWrite=0` und `ResultSrc=01`.",
+      "pitfalls": [
+        "`ALUControl` ist die interne ALU-Codierung und nicht identisch mit `funct3`.",
+        "Ein Don't-care `X` ist keine dritte physische Bit-Ausprägung.",
+        "Die Control Unit führt nicht selbst die Operandenrechnung aus."
+      ],
+      "related": [
+        "ALU (Arithmetic Logic Unit)",
+        "Steuerung der ALU-Operanden mit ALUSrc",
+        "Load-Datenpfad (`lw`)",
+        "Sprungsteuerung und PCSrc"
+      ],
+      "heading": "30. Control Unit – die eigentliche Steuerung"
+    },
+    {
+      "id": "era-21-k35",
+      "term": "Sprungsteuerung und PCSrc",
+      "kind": "concept",
+      "short": "`PCSrc` steuert den PC-MUX und wählt je nach Branch-Bedingung oder unbedingtem Sprung PC+4 oder das Sprungziel.",
+      "explanation": "Für den gezeigten Branch-/Jump-Teilpfad gilt $PCSrc=(Branch\\land Zero)\\lor Jump$. Bei `beq` signalisiert `Zero` die erfüllte Gleichheitsbedingung; bei `jal` erzwingt `Jump=1` die Zielauswahl unabhängig von `Zero`. Der MUX wählt zwischen PC+4 und PC+Immediate. Für `jalr` muss zusätzlich die aus `rs1+Immediate` berechnete Zieladresse auswählbar sein.",
+      "example": "Bei `Branch=1`, `Zero=1` und `Jump=0` wird das Branch-Ziel gewählt; bei `Jump=1` wird das Sprungziel auch bei `Zero=0` gewählt.",
+      "pitfalls": [
+        "`beq` vergleicht Registerwerte; der Branch-Zieladdierer addiert den Offset zum PC.",
+        "`jal` springt unbedingt, `beq` nur bei erfüllter Bedingung.",
+        "Die angegebene Gleichung deckt den gezeigten `beq`/`jal`-Pfad ab; `jalr` braucht einen zusätzlichen Zielpfad."
+      ],
+      "related": [
+        "Program Counter (PC), PC+4 und PCNext",
+        "B-Type-Immediate und bedingter Sprung (`beq`)",
+        "J-Type und `jal`",
+        "I-Type-Sprung (`jalr`)"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-21-k36",
+      "term": "Vollständiger vereinfachter Single-Cycle-Datenpfad",
+      "kind": "concept",
+      "short": "Ein gemeinsamer Datenpfad führt mehrere Instruktionsformate aus, indem er Rechen-, Speicher- und Registerbausteine mit MUXen und Steuersignalen verbindet.",
+      "explanation": "Der PC adressiert das Instruction Memory; Instruktionsfelder steuern Register File, Immediate Generator und Control Unit. Das Register File liefert Operanden, die ALU berechnet Ergebnisse oder effektive Adressen, und der Data Memory liest oder schreibt Daten. Zentrale MUXe wählen den zweiten ALU-Operanden (`ALUSrc`), den Register-Schreibwert (`ResultSrc`) und die nächste PC-Adresse (`PCSrc`). Die Steuersignale ändern die Auswahl, während der Datenpfad Werte transportiert und berechnet.",
+      "example": "R-Type nutzt RD2 und das ALU-Ergebnis; `addi` nutzt das Immediate; `lw` wählt ReadData im Writeback; `sw` schreibt RD2 in den Speicher; `jal` schreibt PC+4 und wählt das Sprungziel.",
+      "pitfalls": [
+        "Der vereinfachte Entwurf implementiert nicht alle RV32I-Befehle.",
+        "Mehrere aktive Quellen dürfen nicht ohne explizite Auswahl auf denselben Bus gelegt werden."
+      ],
+      "related": [
+        "Single-Cycle-Prozessor",
+        "Control Unit und Steuersignale",
+        "Multiplexer (MUX)",
+        "Program Counter (PC), PC+4 und PCNext"
+      ],
+      "heading": "31. Der vollständige vereinfachte Single-Cycle-Datenpfad (Folien 58–59)"
+    },
+    {
+      "id": "era-21-k37",
+      "term": "Datenpfad schrittweise erweitern",
+      "kind": "method",
+      "short": "Ein Prozessor lässt sich schrittweise aufbauen, indem jede neue Instruktionsanforderung passende Bausteine und Steuersignale ergänzt.",
+      "explanation": "Baue zunächst die Rechen- und Speichergrundlagen isoliert auf und erweitere danach den gemeinsamen Datenpfad. Eine sinnvolle Reihenfolge ist HA, FA, RCA und ALU; dann Clock, Register, PC, Instruction Memory und Register File; danach R-Type, `addi`, `lw`, `sw`, `beq` und `jal`. Prüfe nach jeder Erweiterung, dass frühere Instruktionen weiterhin funktionieren. Für einen Simulator muss geklärt sein, ob Speicheradressen Byte- oder Wortadressen sind.",
+      "example": "Ein erster funktionierender `add`-Pfad braucht PC, Instruction Memory, Register File, ALU, Writeback-Verbindung und passende `RegWrite`-Steuerung.",
+      "pitfalls": [
+        "Die Formate teilen viele Bausteine und benötigen nicht jeweils eine getrennte CPU.",
+        "Der PC braucht einen definierten Startwert."
+      ],
+      "related": [
+        "Vollständiger vereinfachter Single-Cycle-Datenpfad",
+        "Single-Cycle-Prozessor",
+        "Register File (Registerbank)"
+      ],
+      "heading": "32. Praktische Bau-Reihenfolge (z. B. in Digital / Logisim)"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-02T23:38:21.034Z"
+  }
+}
