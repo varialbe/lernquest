@@ -1,0 +1,1962 @@
+{
+  "schemaVersion": 1,
+  "id": "eip-14",
+  "module": "EIP",
+  "number": 14,
+  "slug": "enums-verschachtelte-klassen-und-wrapper",
+  "title": "Enums, verschachtelte Klassen und Wrapper",
+  "summary": "Enums stehen für eine feste Menge benannter Objekte, verschachtelte Klassen für eng zugehörige Hilfsimplementierungen. Wrapper machen primitive Werte als Referenzen nutzbar und bringen eigene Regeln für Boxing, Gleichheit und Utility-Methoden mit. Die Fragen üben auch typische Fallen wie das Unboxing von `null`, veränderlichen äußeren Zustand und `NaN`.",
+  "concepts": [
+    "Enums",
+    "Enum-Objekte und Konstanten",
+    "Enum-Zustand und Konstruktor",
+    "Enum-Name und Ordinalposition",
+    "Verschachteltes Enum",
+    "Member-Klassen",
+    "Statische verschachtelte Klassen",
+    "Innere Klassen und äußeres Objekt",
+    "Anonyme und lokale Klassen",
+    "Capturing und effectively final",
+    "Wrapper und generische Typen",
+    "Boxing und Unboxing",
+    "Wertgleichheit und Identität",
+    "Wrapper-Utilities und Parser",
+    "Infinity und NaN"
+  ],
+  "keyFacts": [
+    "Ein Enum deklariert eine feste Anzahl von Konstanten; bei der Initialisierung entstehen die zugehörigen Enum-Objekte.",
+    "Jede Enum-Konstante ist ein `public static final` Feld des Enum-Typs; der Enum-Konstruktor ist implizit privat.",
+    "Enum-Konstanten können eigene Felder tragen; ihr Konstruktor wird einmal pro Konstante ausgeführt.",
+    "`name()` liefert den deklarierten Namen; `ordinal()` liefert die Position ab 0 und hängt von der Deklarationsreihenfolge ab.",
+    "Ein verschachteltes Enum ist implizit `static` und benötigt kein Objekt der umschließenden Klasse.",
+    "Eine statische verschachtelte Klasse besitzt keinen impliziten Verweis auf ein äußeres Objekt.",
+    "Eine innere Member-Klasse ist an ein äußeres Objekt gebunden, kann auf dessen private Felder zugreifen und liest deren aktuellen Zustand.",
+    "Eine lokale oder anonyme Klasse darf lokale Variablen und Parameter nur erfassen, wenn diese `final` oder effectively final sind.",
+    "Generische Typargumente müssen Referenztypen sein; für `int` wird dafür `Integer` verwendet.",
+    "Boxing wandelt einen primitiven Wert in einen Wrapper um; Unboxing wandelt eine Wrapper-Referenz in einen primitiven Wert um. Unboxing von `null` löst eine `NullPointerException` aus.",
+    "`equals` vergleicht Wrapper-Werte; `==` vergleicht bei zwei Wrapper-Referenzen die Objektidentität.",
+    "`parseInt` liefert einen primitiven `int`, `valueOf` einen `Integer`; ungültiger oder außerhalb des Wertebereichs liegender Text führt zu `NumberFormatException`.",
+    "`Character.isDigit` prüft ein Zeichen, ohne es in einen Zahlenwert umzuwandeln; `Character` hat kein `parseChar(String)`.",
+    "Gleitkommadivision durch null kann Infinity oder `NaN` ergeben; `NaN == NaN` ist `false`, daher prüft man mit `isNaN`.",
+    "Wrapper sind unveränderlich; primitive Arrays enthalten primitive Werte, Wrapper-Arrays enthalten Referenzen und können `null`-Slots haben."
+  ],
+  "tags": [
+    "TUM",
+    "EIP",
+    "Java",
+    "enum",
+    "nested-classes",
+    "wrappers",
+    "autoboxing"
+  ],
+  "links": [],
+  "source": {
+    "file": "EIP/01_Vorlesungen/EIP VO14.md",
+    "sha256": "a7c665ff21c9e318db2213284fb1c2ab3a3b775035feb4012aa5e86c5af1cb4b",
+    "commit": "2b3df3208d6cc8e5b067ffa10b4bfd9f0d3b7a60"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-03T11:34:54.613Z",
+    "review": {
+      "checked": 44,
+      "fixed": 4,
+      "removed": 0,
+      "notes": "44 Fragen geprüft; keine fachlich falschen Antworten oder ungeeigneten Distraktoren gefunden. Ergänzte Prüfscripte für konkrete Instanzen. Die Diagramme sind in gültiger Mermaid-Syntax im context; Quellen zu früheren Units haben heading null."
+    }
+  },
+  "levels": [
+    {
+      "id": "eip-14-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "eip-14-l1-q01",
+          "type": "single",
+          "prompt": "Was beschreibt ein Enum wie `enum Direction { NORTH, EAST, SOUTH, WEST }`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine feste Menge benannter Konstanten"
+            },
+            {
+              "id": "b",
+              "text": "Eine Klasse, die nur statische Methoden enthalten darf"
+            },
+            {
+              "id": "c",
+              "text": "Eine Menge primitiver Ganzzahlwerte"
+            },
+            {
+              "id": "d",
+              "text": "Eine beliebig erweiterbare Liste von Strings"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Ein Enum legt eine feste Anzahl benannter Konstanten fest. Die Konstanten sind einzelne Objekte des Enum-Typs.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1. Enums: feste, benannte Auswahl"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Enums",
+            "Enum-Objekte und Konstanten"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q02",
+          "type": "truefalse",
+          "prompt": "Der Konstruktor eines Enum-Typs ist implizit privat; ein Enum-Objekt kann deshalb nicht mit `new Direction()` von außen erzeugt werden.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Die Enum-Konstanten sind die vorgesehenen Objekte des Typs. Der Konstruktor ist implizit privat und wird nicht von außen aufgerufen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.1 Konstanten sind einzelne Enum-Objekte"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Enum-Objekte und Konstanten"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q03",
+          "type": "cloze",
+          "prompt": "Bei `enum Size { SMALL, MEDIUM, LARGE }` hat `MEDIUM.ordinal()` den Wert ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "1"
+            },
+            {
+              "id": "b",
+              "text": "0"
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "3"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`ordinal()` liefert die Position in der Konstantendeklaration, beginnend bei 0. `MEDIUM` steht an Position 1.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.4 Konstantenname und Ordinalposition"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Enum-Name und Ordinalposition"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q04",
+          "type": "multi",
+          "prompt": "Welche Aussagen über eine `static` member class treffen zu? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sie benötigt kein Objekt der umschließenden Klasse, um erzeugt zu werden."
+            },
+            {
+              "id": "b",
+              "text": "Sie kann direkt auf Instanzfelder eines äußeren Objekts zugreifen, obwohl sie kein solches Objekt besitzt."
+            },
+            {
+              "id": "c",
+              "text": "Sie darf eigene Felder und Methoden besitzen."
+            },
+            {
+              "id": "d",
+              "text": "Sie besitzt keinen impliziten Verweis auf ein äußeres Objekt."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Eine statische verschachtelte Klasse ist nicht an ein äußeres Objekt gebunden, kann aber selbst Felder und Methoden haben. Auf äußere Instanzfelder kann sie nicht direkt zugreifen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.3          member class: kein Meeting erforderlich"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Statische verschachtelte Klassen",
+            "Member-Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q05",
+          "type": "diagram",
+          "prompt": "Die Variable `heading` zeigt auf welches Objekt?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  D[\"Direction-Typ\"] --> N[\"NORTH-Objekt\"]\n  D --> E[\"EAST-Objekt\"]\n  h[\"heading\"] --> N",
+            "caption": "Enum-Konstanten und Referenz"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Auf ein neu erzeugtes zweites `NORTH`-Objekt"
+            },
+            {
+              "id": "b",
+              "text": "Auf dasselbe Enum-Objekt wie `NORTH`"
+            },
+            {
+              "id": "c",
+              "text": "Auf das Klassenobjekt `Direction`"
+            },
+            {
+              "id": "d",
+              "text": "Auf ein Objekt vom Typ `String`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Enum-Konstanten sind einzelne Enum-Objekte. Eine Zuweisung wie `heading = Direction.NORTH` kopiert die Referenz auf dieses Objekt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.1 Konstanten sind einzelne Enum-Objekte"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Enum-Objekte und Konstanten"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q06",
+          "type": "single",
+          "prompt": "Die Klasse `SolarSystem` deklariert ein verschachteltes Enum `Planet`. Was gilt für `SolarSystem.Planet.EA`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Enum ist implizit `static`; ein `SolarSystem`-Objekt ist nicht nötig."
+            },
+            {
+              "id": "b",
+              "text": "`EA` ist ein Objekt vom Typ `SolarSystem`."
+            },
+            {
+              "id": "c",
+              "text": "Vor dem Zugriff muss ein `SolarSystem`-Objekt erzeugt werden."
+            },
+            {
+              "id": "d",
+              "text": "`EA` ist ein primitiver Wert."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Ein verschachteltes Enum ist implizit `static`. Seine Konstanten sind Objekte des Enum-Typs und benötigen kein umschließendes Objekt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.5 Verschachteltes Enum"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Verschachteltes Enum"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q07",
+          "type": "truefalse",
+          "prompt": "Außerhalb von `Meeting` kann der Typ einer darin deklarierten Member-Klasse als `Meeting.RoomReminder` bezeichnet werden.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Der qualifizierte Typname kombiniert den Namen der äußeren Klasse mit dem Namen der Member-Klasse. Innerhalb von `Meeting` genügt `RoomReminder`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.2 Member-Klasse und qualifizierter Name"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Member-Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q08",
+          "type": "multi",
+          "prompt": "Welche Aussagen zum Capturing lokaler Variablen durch lokale oder anonyme Klassen treffen zu? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein Parameter darf erfasst werden, wenn er nicht neu zugewiesen wird."
+            },
+            {
+              "id": "b",
+              "text": "Ein Feld des äußeren Objekts muss ebenfalls effectively final sein."
+            },
+            {
+              "id": "c",
+              "text": "Eine erfasste lokale Variable muss `final` oder effectively final sein."
+            },
+            {
+              "id": "d",
+              "text": "Eine erneute Zuweisung an eine erfasste lokale Variable ist erlaubt, wenn ihr neuer Wert gleich bleibt."
+            }
+          ],
+          "correct": [
+            "a",
+            "c"
+          ],
+          "explanation": "Lokale Variablen und Parameter müssen `final` oder effectively final sein, also nach ihrer Initialisierung nicht neu zugewiesen werden. Ein äußeres Instanzfeld ist keine erfasste lokale Variable.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.9 Capturing: lokale Variablen und Parameter"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Capturing und effectively final"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q09",
+          "type": "single",
+          "prompt": "Was wird mit `new Reminder() { public String text() { return \"Hi\"; } }` deklariert und erzeugt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein neues Interface namens `Reminder`"
+            },
+            {
+              "id": "b",
+              "text": "Eine lokale Klasse mit dem Namen `Reminder`"
+            },
+            {
+              "id": "c",
+              "text": "Eine statische Member-Klasse"
+            },
+            {
+              "id": "d",
+              "text": "Eine anonyme Klasse und ein Objekt, das `Reminder` implementiert"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Klassenrumpf direkt nach `new Reminder()` definiert eine anonyme Klasse, die das Interface implementiert, und erzeugt ein Objekt davon.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.7 Anonyme Klasse"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Anonyme und lokale Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q10",
+          "type": "cloze",
+          "prompt": "Generische Typargumente müssen Referenztypen sein. Für `int` verwendet man daher `List<___>`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Object.int`"
+            },
+            {
+              "id": "b",
+              "text": "`Number.int`"
+            },
+            {
+              "id": "c",
+              "text": "`int`"
+            },
+            {
+              "id": "d",
+              "text": "`Integer`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`int` ist ein primitiver Typ und daher kein gültiges generisches Typargument. `Integer` ist der passende Wrapper-Referenztyp.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.1 Wozu ein Wrapper?"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Wrapper und generische Typen"
+          ]
+        },
+        {
+          "id": "eip-14-l1-q11",
+          "type": "multi",
+          "prompt": "Welche Zuordnungen von primitiven Typen zu Wrappern sind richtig? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`boolean` → `Boolean`"
+            },
+            {
+              "id": "b",
+              "text": "`long` → `Double`"
+            },
+            {
+              "id": "c",
+              "text": "`char` → `Character`"
+            },
+            {
+              "id": "d",
+              "text": "`short` → `Short`"
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Die Wrapper heißen `Boolean`, `Character` und `Short` für die jeweiligen primitiven Typen. Der Wrapper von `long` ist `Long`, nicht `Double`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.6 Die acht Wrapper-Typen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wrapper-Utilities und Parser"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-14-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "eip-14-l2-q01-r1",
+          "type": "code_output",
+          "prompt": "Was gibt der Code aus? Bei Java-Enums gibt `ordinal()` die Position in der Deklaration an, beginnend bei 0.",
+          "context": {
+            "type": "code",
+            "content": "enum Priority { LOW, NORMAL, URGENT }\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println(Priority.NORMAL.ordinal());\n    }\n}",
+            "language": "java",
+            "caption": "Vollständiges Java-Beispiel"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "2"
+            },
+            {
+              "id": "b",
+              "text": "1"
+            },
+            {
+              "id": "c",
+              "text": "0"
+            },
+            {
+              "id": "d",
+              "text": "Ein Compilerfehler"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`NORMAL` steht an zweiter Stelle. Da die Positionen bei 0 beginnen, liefert `ordinal()` den Wert `1`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.4 Konstantenname und Ordinalposition"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Enum",
+            "ordinal",
+            "nullbasierter Index"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q02-r1",
+          "type": "code_output",
+          "prompt": "Was gibt das vollständige Java-Programm aus? Enum-Konstanten dürfen Konstruktorargumente übergeben, die der Enum-Konstruktor in Instanzfeldern speichert.",
+          "context": {
+            "type": "code",
+            "content": "enum Planet {\n    TERRA(6371), MARS(3390);\n\n    private final int radius;\n\n    Planet(int radius) {\n        this.radius = radius;\n    }\n\n    int getRadius() {\n        return radius;\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Planet home = Planet.TERRA;\n        System.out.println(home.getRadius());\n    }\n}",
+            "language": "java",
+            "caption": "Vollständiges Java-Beispiel"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "3390"
+            },
+            {
+              "id": "b",
+              "text": "Einen Compilerfehler, weil Enums keine Felder haben dürfen"
+            },
+            {
+              "id": "c",
+              "text": "0"
+            },
+            {
+              "id": "d",
+              "text": "6371"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Beim Erzeugen der Konstante `TERRA` wird `6371` an den Enum-Konstruktor übergeben und im Feld `radius` gespeichert. `getRadius()` liefert diesen Wert.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.2 Enum-Konstanten können Daten tragen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Enum",
+            "Instanzfelder",
+            "Enum-Konstruktor"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q03-r1",
+          "type": "code_output",
+          "prompt": "Welche Ausgabe erzeugen die beiden `print`-Aufrufe der Reihe nach? Die innere Klasse `RoomReminder` ist an das jeweilige `Meeting`-Objekt gebunden. Ihre Methode `text()` liest bei jedem Aufruf den aktuellen Wert von `room`.",
+          "context": {
+            "type": "code",
+            "content": "class Meeting {\n    private String room;\n\n    Meeting(String room) {\n        this.room = room;\n    }\n\n    void moveTo(String room) {\n        this.room = room;\n    }\n\n    class RoomReminder {\n        private final String message;\n\n        RoomReminder(String message) {\n            this.message = message;\n        }\n\n        String text() {\n            return message + \" in \" + room;\n        }\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Meeting project = new Meeting(\"Studio 3\");\n        Meeting.RoomReminder reminder = project.new RoomReminder(\"Team sync\");\n        System.out.print(reminder.text() + \" | \");\n        project.moveTo(\"Lab 8\");\n        System.out.print(reminder.text());\n    }\n}",
+            "language": "java",
+            "caption": "Vollständiges Java-Beispiel"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Team sync in Studio 3 | Team sync in Studio 3"
+            },
+            {
+              "id": "b",
+              "text": "Team sync in Studio 3 | Team sync in Lab 8"
+            },
+            {
+              "id": "c",
+              "text": "Eine NullPointerException"
+            },
+            {
+              "id": "d",
+              "text": "Team sync in Lab 8 | Team sync in Lab 8"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Der erste Aufruf erfolgt, solange `room` den Wert `Studio 3` hat. Danach wird der Raum geändert. Der zweite Aufruf liest den neuen Wert `Lab 8`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.4 Innere Member-Klasse: an ein äußeres Objekt gebunden"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Innere Member-Klasse",
+            "äußeres Objekt",
+            "aktueller Feldwert"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q04",
+          "type": "single",
+          "prompt": "Welche Zeile erzeugt außerhalb von `Meeting` ein `RoomReminder`, das an `project` gebunden ist?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Meeting.new RoomReminder(\"Check-in\")`"
+            },
+            {
+              "id": "b",
+              "text": "`new Meeting.RoomReminder(\"Check-in\")`"
+            },
+            {
+              "id": "c",
+              "text": "`project.new RoomReminder(\"Check-in\")`"
+            },
+            {
+              "id": "d",
+              "text": "`new RoomReminder(project, \"Check-in\")`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Ein Objekt einer inneren Member-Klasse wird über ein äußeres Objekt erzeugt. `project.new RoomReminder(...)` legt die Bindung an `project` fest.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.4 Innere Member-Klasse: an ein äußeres Objekt gebunden"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Innere Klassen und äußeres Objekt"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q05",
+          "type": "truefalse",
+          "prompt": "Außerhalb eines `Meeting`-Objekts kann `new Meeting.RoomReminder(\"Check-in\")` allein ein inneres Reminder-Objekt erzeugen.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Eine innere Member-Klasse benötigt ein äußeres Objekt. Die Erzeugung erfolgt zum Beispiel mit `project.new RoomReminder(...)`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.4 Innere Member-Klasse: an ein äußeres Objekt gebunden"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Innere Klassen und äußeres Objekt"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q06-r1",
+          "type": "code_output",
+          "prompt": "Was gibt das vollständige Java-Programm aus? `Integer.parseInt` wandelt den angegebenen Text in einen primitiven `int` um.",
+          "context": {
+            "type": "code",
+            "content": "class Main {\n    public static void main(String[] args) {\n        int n = Integer.parseInt(\"37\");\n        System.out.println(n + 5);\n    }\n}",
+            "language": "java",
+            "caption": "Vollständiges Java-Beispiel"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "37"
+            },
+            {
+              "id": "b",
+              "text": "42"
+            },
+            {
+              "id": "c",
+              "text": "Eine NumberFormatException"
+            },
+            {
+              "id": "d",
+              "text": "5"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`Integer.parseInt(\"37\")` liefert den primitiven Wert `37`. Die Addition ergibt `37 + 5 = 42`, und `println` gibt diesen Wert aus.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.7 Konstanten, Grenzen und Parser"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Wrapper-Klassen",
+            "Integer.parseInt",
+            "String-Parsing",
+            "int-Arithmetik"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q07",
+          "type": "diagram",
+          "prompt": "Warum kann die gezeigte Liste `Integer`-Referenzen aufnehmen, obwohl die Eingabe zunächst ein primitiver `int` ist?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  p[\"primitive int: 42\"] -->|\"boxing / valueOf\"| o[\"Integer-Objekt: 42\"]\n  o --> L[\"List<Integer> speichert Referenz\"]",
+            "caption": "Boxing für generische Listen"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Weil `List<int>` intern automatisch in `List<Integer>` umbenannt wird."
+            },
+            {
+              "id": "b",
+              "text": "Weil Boxing den primitiven Wert als `Integer`-Objekt verpackt."
+            },
+            {
+              "id": "c",
+              "text": "Weil jede primitive Variable zugleich eine Referenz ist."
+            },
+            {
+              "id": "d",
+              "text": "Weil `List` nur primitive Werte speichern kann."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Beim Boxing wird der primitive Wert in einen Wrapper verpackt. `List<Integer>` kann dann eine Referenz auf dieses Objekt speichern; `List<int>` ist ungültig.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.1 Wozu ein Wrapper?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Wrapper und generische Typen",
+            "Boxing und Unboxing"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q08",
+          "type": "multi",
+          "prompt": "Es gilt `Integer a = Integer.valueOf(42);` und `Integer b = Integer.valueOf(42);`. Welche Aussagen sind garantiert richtig? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`a.equals(b)` vergleicht die dargestellten Werte und liefert `true`."
+            },
+            {
+              "id": "b",
+              "text": "`a == b` prüft, ob beide Referenzen dasselbe Objekt bezeichnen."
+            },
+            {
+              "id": "c",
+              "text": "`a.equals(Long.valueOf(42))` liefert `true`, weil beide Zahlen 42 darstellen."
+            },
+            {
+              "id": "d",
+              "text": "`a == b` muss wegen der gleichen Zahlenwerte `true` liefern."
+            }
+          ],
+          "correct": [
+            "a",
+            "b"
+          ],
+          "explanation": "`equals` vergleicht den Wert innerhalb desselben Wrapper-Typs; `==` vergleicht Identität. `valueOf` darf Objekte wiederverwenden, daher ist das Ergebnis von `a == b` nicht aus den Werten ableitbar.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.5 Wertgleichheit und Identität"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Wertgleichheit und Identität"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q09",
+          "type": "single",
+          "prompt": "Was prüft `Character.isDigit('7')`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es wandelt das Zeichen in den primitiven Zahlenwert `7` um."
+            },
+            {
+              "id": "b",
+              "text": "Ob das Zeichen ein Großbuchstabe ist; es liefert `false`."
+            },
+            {
+              "id": "c",
+              "text": "Es liefert den UTF-16-Code des Zeichens."
+            },
+            {
+              "id": "d",
+              "text": "Ob das Zeichen eine Ziffer ist; es liefert `true`."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`isDigit` prüft, ob ein `char` als Ziffer gilt. Die Methode wandelt das Zeichen nicht in einen Zahlenwert um.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.8            -Utilities"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wrapper-Utilities und Parser"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q10",
+          "type": "truefalse",
+          "prompt": "`Boolean.parseBoolean(\"yes\")` liefert `true`.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`parseBoolean` liefert nur für eine Schreibweise von `\"true\"` den Wert `true`. Für `\"yes\"` liefert es `false`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.7 Konstanten, Grenzen und Parser"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wrapper-Utilities und Parser"
+          ]
+        },
+        {
+          "id": "eip-14-l2-q11",
+          "type": "single",
+          "prompt": "Welcher Array-Typ kann einen Slot enthalten, der den Wert `null` hat?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Integer[]`"
+            },
+            {
+              "id": "b",
+              "text": "Keiner der beiden Typen"
+            },
+            {
+              "id": "c",
+              "text": "Beide, denn alle Arrays enthalten Referenzen in jedem Slot."
+            },
+            {
+              "id": "d",
+              "text": "`int[]`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`Integer[]` enthält Referenzen auf Wrapper-Objekte, und ein Referenzslot kann `null` sein. `int[]` enthält primitive `int`-Werte direkt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.4 Wrapper-Referenz vs. primitiver Wert"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wrapper und generische Typen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-14-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "eip-14-l3-q01",
+          "type": "single",
+          "prompt": "Ein Enum-Wert soll in einer Datei gespeichert und auch nach einer Änderung der Konstantenreihenfolge stabil wiedererkannt werden. Welche Wahl passt laut den Regeln am besten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`ordinal()` ungeprüft speichern"
+            },
+            {
+              "id": "b",
+              "text": "Den Namen oder einen eigenen stabilen Code verwenden"
+            },
+            {
+              "id": "c",
+              "text": "Den Rückgabewert von `compareTo` speichern"
+            },
+            {
+              "id": "d",
+              "text": "Den Speicherplatz der Enum-Referenz speichern"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Ordinalzahl hängt von der Quellcode-Reihenfolge ab. Für stabile externe Daten sollte der Name oder ein eigener Code verwendet werden.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.4 Konstantenname und Ordinalposition"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Enum-Name und Ordinalposition"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q02",
+          "type": "truefalse",
+          "prompt": "Wenn `EA` vor `JU` im Enum deklariert ist, liefert `EA.compareTo(JU)` einen negativen Wert.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`Enum.compareTo` vergleicht die Deklarationsreihenfolge. Da `EA` zuerst steht, wird der Vergleich negativ.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.4 Konstantenname und Ordinalposition"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Enum-Name und Ordinalposition"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q03",
+          "type": "multi",
+          "prompt": "Ein `RoomReminder` ist eine innere Member-Klasse eines `Meeting`. Welche Aussagen treffen zu? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die innere Klasse kann auf das private Feld `room` dieses äußeren Objekts zugreifen."
+            },
+            {
+              "id": "b",
+              "text": "Jedes `RoomReminder` ist an ein bestimmtes äußeres `Meeting`-Objekt gebunden."
+            },
+            {
+              "id": "c",
+              "text": "Liest `text()` das Feld `room`, kann es eine spätere Änderung des Raums beobachten."
+            },
+            {
+              "id": "d",
+              "text": "Der Konstruktor der inneren Klasse wird automatisch bei jeder Änderung von `room` erneut aufgerufen."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Das äußere Objekt wird bei der Erzeugung festgelegt. Der Reminder kann dessen privates Feld lesen und sieht bei späteren Aufrufen den aktuellen Feldwert; eine Raumänderung erzeugt ihn nicht neu.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.4 Innere Member-Klasse: an ein äußeres Objekt gebunden"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Innere Klassen und äußeres Objekt"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q04",
+          "type": "single",
+          "prompt": "In der inneren Klasse `RoomReminder` bezeichnet `Meeting.this.room` welches Feld?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Feld `room` des zugehörigen äußeren `Meeting`-Objekts"
+            },
+            {
+              "id": "b",
+              "text": "Das lokale Feld `room` eines beliebigen `Meeting`-Objekts"
+            },
+            {
+              "id": "c",
+              "text": "Ein statisches Feld der Klasse `Meeting`"
+            },
+            {
+              "id": "d",
+              "text": "Das Feld `room` des aktuellen `RoomReminder`-Objekts"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`this` allein bezeichnet das innere `RoomReminder`-Objekt. `Meeting.this` bezeichnet ausdrücklich das zugehörige äußere `Meeting`-Objekt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.5        und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Innere Klassen und äußeres Objekt"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q05",
+          "type": "code_output",
+          "prompt": "Was gibt der Code aus?",
+          "context": {
+            "type": "code",
+            "content": "class Meeting {\n    private String room = \"Room 104\";\n    void moveTo(String r) { room = r; }\n    Reminder make(String message) {\n        class LocalReminder implements Reminder {\n            public String text() { return message + \" in \" + room; }\n        }\n        return new LocalReminder();\n    }\n}\nMeeting m = new Meeting();\nReminder r = m.make(\"Budget review\");\nm.moveTo(\"Room 205\");\nwrite(r.text());",
+            "language": "java",
+            "caption": "Lokale Klasse mit erfasstem Parameter"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`Budget review in Room 104`"
+            },
+            {
+              "id": "b",
+              "text": "Der Code kompiliert nicht, weil lokale Klassen keine äußeren Felder lesen dürfen."
+            },
+            {
+              "id": "c",
+              "text": "`Budget review in Room 205`"
+            },
+            {
+              "id": "d",
+              "text": "`null in Room 205`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`message` wird nicht neu zugewiesen und ist effectively final, daher darf die lokale Klasse es erfassen. `room` ist ein äußeres Instanzfeld und hat vor dem Aufruf den Wert `Room 205`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.9 Capturing: lokale Variablen und Parameter"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Capturing und effectively final",
+            "Anonyme und lokale Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q06",
+          "type": "truefalse",
+          "prompt": "Eine lokale Klasse darf mit `private class Helper { ... }` innerhalb einer Methode deklariert werden.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Bei lokalen Klassendeklarationen innerhalb eines Blocks sind `public`, `private` und `protected` nicht erlaubt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.8 Lokale Klasse"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Anonyme und lokale Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q07",
+          "type": "single",
+          "prompt": "Welche Aussage beschreibt anonyme Klassen korrekt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine anonyme Klasse hat einen Klassennamen, der außerhalb der Methode verwendet werden kann."
+            },
+            {
+              "id": "b",
+              "text": "Eine anonyme Klasse kann nicht über ein Interface verwendet werden."
+            },
+            {
+              "id": "c",
+              "text": "Eine anonyme Klasse kann nur ein Interface implementieren, nie eine Klasse erweitern."
+            },
+            {
+              "id": "d",
+              "text": "Jedes Ausführen des `new`-Ausdrucks erzeugt ein neues Objekt derselben anonymen Klasse."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der anonyme Klassentyp hat keinen Namen, auf den man direkt verweisen könnte. Jedes Ausführen des `new`-Ausdrucks erzeugt ein neues Objekt dieses Typs.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.7 Anonyme Klasse"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Anonyme und lokale Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q08",
+          "type": "multi",
+          "prompt": "Welche Aussagen zu Wrapper-Parsern und ihren Rückgabewerten treffen zu? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Für `Character` gibt es eine Methode `parseChar(String)`."
+            },
+            {
+              "id": "b",
+              "text": "`Integer.valueOf(\"42\")` liefert ein `Integer`."
+            },
+            {
+              "id": "c",
+              "text": "`Boolean.parseBoolean(\"yes\")` liefert `true`."
+            },
+            {
+              "id": "d",
+              "text": "`Integer.parseInt(\"42\")` liefert einen primitiven `int`."
+            }
+          ],
+          "correct": [
+            "b",
+            "d"
+          ],
+          "explanation": "`parseInt` liefert den primitiven Wert, `valueOf` den Wrapper. `Character` hat kein `parseChar(String)`, und `parseBoolean` liefert für `\"yes\"` den Wert `false`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.7 Konstanten, Grenzen und Parser"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Wrapper-Utilities und Parser"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q09",
+          "type": "code_output",
+          "prompt": "Was geben die beiden `write`-Aufrufe der Reihe nach aus?",
+          "context": {
+            "type": "code",
+            "content": "double nan = 0.0 / 0.0;\nwrite(Double.isNaN(nan));\nwrite(nan == nan);",
+            "language": "java",
+            "caption": "NaN-Prüfung und Gleichheit"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`NaN`, dann `true`"
+            },
+            {
+              "id": "b",
+              "text": "`true`, dann `false`"
+            },
+            {
+              "id": "c",
+              "text": "`true`, dann `true`"
+            },
+            {
+              "id": "d",
+              "text": "`false`, dann `false`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`Double.isNaN(nan)` erkennt den Sonderwert und liefert `true`. Ein Vergleich von `NaN` mit sich selbst ist `false`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.9         /         : Infinity und NaN"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Infinity und NaN"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q10",
+          "type": "truefalse",
+          "prompt": "`Float.MIN_VALUE` bezeichnet den negativsten endlichen `float`-Wert.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Bei `Float` und `Double` bezeichnet `MIN_VALUE` den kleinsten positiven Wert ungleich null. Der negativste endliche `double`-Wert ist `-Double.MAX_VALUE`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.7 Konstanten, Grenzen und Parser"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Wrapper-Utilities und Parser"
+          ]
+        },
+        {
+          "id": "eip-14-l3-q11",
+          "type": "single",
+          "prompt": "Welche Aussage über Wrapper-Objekte trifft zu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Wrapper sind veränderlich, damit Boxing den primitiven Wert später aktualisieren kann."
+            },
+            {
+              "id": "b",
+              "text": "Wrapper sind unveränderlich; deshalb können `valueOf`-Aufrufe ein Objekt sicher wiederverwenden."
+            },
+            {
+              "id": "c",
+              "text": "Wrapper dürfen nur in Arrays, nicht in generischen Typen verwendet werden."
+            },
+            {
+              "id": "d",
+              "text": "Wrapper sind primitive Typen und können nicht `null` sein."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Wrapper sind unveränderlich. Dadurch ist das Teilen geeigneter Wrapper-Objekte durch eine Factory-Methode sicher.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.2 Factory-Methode"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Wrapper und generische Typen",
+            "Wertgleichheit und Identität"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-14-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "eip-14-l4-q01",
+          "type": "code_output",
+          "prompt": "Java führt Integer-Division vor dem Boxing aus. Was gibt der Code aus?",
+          "context": {
+            "type": "code",
+            "content": "Integer boxed = 7 / 2;\nwrite(boxed);",
+            "language": "java",
+            "caption": "Integer-Division mit Boxing"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`4`"
+            },
+            {
+              "id": "b",
+              "text": "`3.5`"
+            },
+            {
+              "id": "c",
+              "text": "Einen Compilerfehler, weil `Integer` kein `int` aufnehmen kann"
+            },
+            {
+              "id": "d",
+              "text": "`3`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Division zweier `int`-Werte ergibt durch Abschneiden `3`. Danach wird der primitive Wert beim Zuweisen an `Integer` automatisch geboxt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO5.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Boxing und Unboxing",
+            "Wrapper und generische Typen"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q02",
+          "type": "truefalse",
+          "prompt": "Eine anonyme Klasse kann einen Parameter erfassen, der nach seiner Initialisierung erneut zugewiesen wird, sofern das anonyme Objekt vor der erneuten Zuweisung erzeugt wurde.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Erfasste lokale Variablen und Parameter müssen `final` oder effectively final sein. Eine erneute Zuweisung ist daher unzulässig, auch wenn sie erst nach der Objekterzeugung erfolgt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO12.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Capturing und effectively final",
+            "Anonyme und lokale Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q03",
+          "type": "single",
+          "prompt": "Was liefert `Integer.valueOf(42).equals(Long.valueOf(42))`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine `NullPointerException`"
+            },
+            {
+              "id": "b",
+              "text": "`true`, wenn `Integer.valueOf` ein gecachtes Objekt zurückgibt"
+            },
+            {
+              "id": "c",
+              "text": "`false`, weil die Wrapper-Typen verschieden sind"
+            },
+            {
+              "id": "d",
+              "text": "`true`, weil beide Wrapper den Zahlenwert 42 darstellen"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`equals` liefert bei diesen Wrappern `false`, weil `Integer` und `Long` verschiedene Typen sind. Der dargestellte Zahlenwert allein macht sie nicht gleich.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.5 Wertgleichheit und Identität"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Wertgleichheit und Identität"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q04",
+          "type": "multi",
+          "prompt": "Welche Aussagen über Gleitkomma-Sonderwerte treffen zu? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`1.0 / 0.0` ergibt positive Infinity."
+            },
+            {
+              "id": "b",
+              "text": "`0.0 / 0.0` ergibt `NaN`."
+            },
+            {
+              "id": "c",
+              "text": "Ganzzahlige Division durch `0` ergibt ebenfalls Infinity."
+            },
+            {
+              "id": "d",
+              "text": "`NaN == NaN` liefert `false`."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "Gleitkommadivision durch null kann Infinity oder `NaN` ergeben. Ganzzahlige Division durch null löst eine Exception aus.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.9         /         : Infinity und NaN"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Infinity und NaN"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q05",
+          "type": "single",
+          "prompt": "`Integer.parseInt(\"2147483648\")` versucht, einen Wert außerhalb des `int`-Bereichs zu parsen. Was geschieht?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es liefert den `long`-Wert `2147483648`."
+            },
+            {
+              "id": "b",
+              "text": "Es liefert `Integer.MAX_VALUE`."
+            },
+            {
+              "id": "c",
+              "text": "Es löst eine `NumberFormatException` aus."
+            },
+            {
+              "id": "d",
+              "text": "Es läuft über und liefert `Integer.MIN_VALUE`."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Text stellt zwar eine Ganzzahl dar, aber der Wert liegt außerhalb des `int`-Bereichs. `parseInt` löst dann eine `NumberFormatException` aus.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.7 Konstanten, Grenzen und Parser"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Wrapper-Utilities und Parser"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q06",
+          "type": "multi",
+          "prompt": "Welche Aussagen zu `int[]` und `Integer[]` treffen zu? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein Slot in `Integer[]` kann `null` sein."
+            },
+            {
+              "id": "b",
+              "text": "Bei `Integer[]` kann ein Slot nie `null` sein, weil Wrapper unveränderlich sind."
+            },
+            {
+              "id": "c",
+              "text": "`Integer[]` enthält Referenzen auf Wrapper-Objekte."
+            },
+            {
+              "id": "d",
+              "text": "`int[]` enthält primitive `int`-Werte direkt in den Array-Slots."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Primitive Arrays enthalten Werte; Wrapper-Arrays enthalten Referenzen, die auch `null` sein können. Unveränderlichkeit betrifft den Zustand eines vorhandenen Wrapper-Objekts, nicht den Array-Slot.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.4 Wrapper-Referenz vs. primitiver Wert"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Wrapper und generische Typen"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q07",
+          "type": "single",
+          "prompt": "`Planet` ist ein Enum, das in `SolarSystem` deklariert wurde. Welche Aussage zu `SolarSystem.Planet.EA.compareTo(SolarSystem.Planet.JU)` ist richtig, wenn `EA` vor `JU` deklariert ist?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Ausdruck ist positiv; Enums vergleichen alphabetisch."
+            },
+            {
+              "id": "b",
+              "text": "Der Ausdruck ist 0; Konstanten desselben Enum-Typs sind gleich geordnet."
+            },
+            {
+              "id": "c",
+              "text": "Der Ausdruck ist negativ; kein `SolarSystem`-Objekt ist für den Zugriff nötig."
+            },
+            {
+              "id": "d",
+              "text": "Der Ausdruck löst eine Exception aus, weil das Enum verschachtelt ist."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Ein verschachteltes Enum ist implizit `static`, und `compareTo` vergleicht die Deklarationsreihenfolge. `EA` steht vor `JU`, daher ist das Ergebnis negativ.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.4 Konstantenname und Ordinalposition"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Verschachteltes Enum",
+            "Enum-Name und Ordinalposition"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q08",
+          "type": "single",
+          "prompt": "`Meeting.createReminder` gibt ein Objekt vom Typ `RoomReminder` als `Reminder` zurück. Die Variable hat den deklarierten Typ `Reminder`. Welche Aussage trifft zu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Aufruf `text()` ist nicht erlaubt, weil die Variable nicht als `RoomReminder` deklariert ist."
+            },
+            {
+              "id": "b",
+              "text": "Der Aufruf `text()` ist erlaubt; ausgeführt wird die Implementierung des tatsächlichen `RoomReminder`-Objekts."
+            },
+            {
+              "id": "c",
+              "text": "Der Compiler wandelt das Objekt in ein neues `Reminder`-Objekt um."
+            },
+            {
+              "id": "d",
+              "text": "Ausgeführt wird immer eine Methode der Klasse `Object`, unabhängig vom Objekt."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Der deklarierte Referenztyp bestimmt, welche Methoden zugänglich sind. Bei einer überschriebenen Instanzmethode bestimmt die tatsächliche Objektklasse die ausgeführte Implementierung.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO10.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Innere Klassen und äußeres Objekt",
+            "Anonyme und lokale Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q09",
+          "type": "single",
+          "prompt": "Ein Enum wird für stabile externe Daten verwendet. Welche Speicherung ist am wenigsten von einer späteren Umordnung der Konstanten abhängig?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Position in der Quelltextdatei ohne Namen"
+            },
+            {
+              "id": "b",
+              "text": "Der mit `name()` gelieferte Name oder ein eigens festgelegter Code"
+            },
+            {
+              "id": "c",
+              "text": "Die `ordinal()`-Zahl"
+            },
+            {
+              "id": "d",
+              "text": "Das Ergebnis von `compareTo` gegenüber der ersten Konstante"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Ordinalzahl und Vergleiche nach Deklarationsreihenfolge ändern ihre Bedeutung, wenn Konstanten umgeordnet werden. Der Name oder ein eigener stabiler Code eignet sich besser für externe Daten.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.4 Konstantenname und Ordinalposition"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Enum-Name und Ordinalposition"
+          ]
+        },
+        {
+          "id": "eip-14-l4-q10",
+          "type": "multi",
+          "prompt": "Eine Methode nimmt `List<Integer>` entgegen. Welche Aussagen zu diesem Typ treffen zu? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine `List<String>` kann ohne weiteres als `List<Object>` übergeben werden, weil Listen generisch sind."
+            },
+            {
+              "id": "b",
+              "text": "`Integer` ermöglicht es, `int`-Werte als Referenzen in der Liste zu verwenden."
+            },
+            {
+              "id": "c",
+              "text": "Generische Typen sind invariant: `List<Integer>` ist kein Subtyp von `List<Object>`."
+            },
+            {
+              "id": "d",
+              "text": "Beim Boxing kann eine primitive `int`-Zahl in einen `Integer`-Wert umgewandelt werden."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Wrapper machen primitive Werte als generische Referenztypen nutzbar, und Boxing kann die Umwandlung automatisch übernehmen. Generische Typen sind invariant, daher ist auch `List<String>` kein `List<Object>`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO13.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Wrapper und generische Typen",
+            "Boxing und Unboxing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-14-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Typen im Alltag",
+      "questions": [
+        {
+          "id": "eip-14-l5-q01",
+          "type": "single",
+          "prompt": "Du baust ein Navi, dessen Route genau einen Zustand hat: `GEPLANT`, `BEREIT`, `UNTERWEGS` oder `ABGEBROCHEN`. Welche Darstellung passt am besten zu dieser festen Auswahl?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Freie `String`-Texte, die Nutzerinnen und Nutzer selbst eingeben."
+            },
+            {
+              "id": "b",
+              "text": "Ein `enum RouteStatus` mit genau diesen vier Konstanten."
+            },
+            {
+              "id": "c",
+              "text": "Für jeden Status eine neue Route-Klasse erzeugen."
+            },
+            {
+              "id": "d",
+              "text": "Vier unabhängige `boolean`-Flags für die Zustände."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Ein Enum bildet eine feste Menge benannter Möglichkeiten ab. So kann der Routenstatus nur einen der vorgesehenen Werte annehmen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.1 Konstanten sind einzelne Enum-Objekte"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Enums",
+            "Enum-Objekte und Konstanten"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q02",
+          "type": "single",
+          "prompt": "In einem Fahrradspiel hat jeder feste Radtyp einen eigenen Bonus: City `2`, Trail `4`, Road `5`. Du möchtest den Bonus direkt über `BikeType.ROAD` abfragen. Welche Umsetzung passt dazu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein `enum BikeType` mit Konstantenargumenten, einem `final int bonus` und einem Konstruktor, der den Bonus setzt."
+            },
+            {
+              "id": "b",
+              "text": "Ein neuer `BikeType`-Gegenstand bei jeder Auswahl, damit alle Typen beliebig oft entstehen können."
+            },
+            {
+              "id": "c",
+              "text": "Eine Liste von Typnamen und eine zweite Liste von Boni, deren Reihenfolge stets synchron bleiben muss."
+            },
+            {
+              "id": "d",
+              "text": "Ein Enum mit einem einzigen veränderlichen Bonusfeld, das beim Auswählen des Radtyps überschrieben wird."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Enum-Konstanten können eigene Daten tragen, die ihr Konstruktor jeweils einmal setzt. Ein `final`-Feld hält den Bonus pro Radtyp fest.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.2 Enum-Konstanten können Daten tragen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Enum-Zustand und Konstruktor",
+            "Enum-Objekte und Konstanten"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q03",
+          "type": "estimate",
+          "prompt": "Für ein Java-System ist vorgegeben: `int` ist ein vorzeichenbehafteter Typ mit 32 Bits. Wie viele verschiedene Werte kann der Wrapper `Integer` darstellen?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 4194304000,
+            "max": 4508774400,
+            "step": 1048576,
+            "answer": 4294967296,
+            "tolerance": 524288,
+            "unit": "Werte",
+            "scale": "linear"
+          },
+          "explanation": "Mit 32 Bits gibt es $2^{32}$ verschiedene Bitmuster. Der Vorzeichenbereich verschiebt die Werte von negativ bis positiv, ändert aber nicht ihre Anzahl.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.7 Konstanten, Grenzen und Parser"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Wrapper und generische Typen",
+            "Wrapper-Utilities und Parser"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q04",
+          "type": "truefalse",
+          "prompt": "Ein Ticketsystem deklariert `Status` innerhalb von `Ticket`: `class Ticket { enum Status { OFFEN, ERLEDIGT } }`. Stimmt es, dass du `Ticket.Status` verwenden kannst, ohne vorher ein `Ticket`-Objekt anzulegen?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Ein verschachteltes Enum ist implizit `static`. Sein Typ hängt daher nicht an einem einzelnen äußeren `Ticket`-Objekt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.5 Verschachteltes Enum"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Verschachteltes Enum",
+            "Statische verschachtelte Klassen"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q05",
+          "type": "single",
+          "prompt": "Ein Meeting-Objekt hat ein Raumfeld, dessen Wert sich ändern kann. Ein zugehöriger Reminder soll bei jedem Aufruf den aktuellen Raum dieses Meetings anzeigen, auch wenn das Meeting inzwischen umgezogen ist. Welche Lösung passt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine innere `RoomReminder`-Klasse, die an ein anderes Meeting-Objekt gebunden ist."
+            },
+            {
+              "id": "b",
+              "text": "Eine innere `RoomReminder`-Member-Klasse, erzeugt mit `meeting.new RoomReminder(...)`, die das Raumfeld des Meetings liest."
+            },
+            {
+              "id": "c",
+              "text": "Eine `RoomReminder`-Instanz ohne äußeres Meeting-Objekt erzeugen."
+            },
+            {
+              "id": "d",
+              "text": "Eine statische `RoomReminder`-Klasse, die beim Erzeugen eine Kopie des Raumnamens speichert."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Eine innere Member-Klasse ist an ein bestimmtes äußeres Objekt gebunden und kann dessen Felder lesen. Sie sieht dadurch bei späteren Aufrufen auch den aktualisierten Raum.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "2.4 Innere Member-Klasse: an ein äußeres Objekt gebunden"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Member-Klassen",
+            "Innere Klassen und äußeres Objekt"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q06",
+          "type": "estimate",
+          "prompt": "Du entwirfst ein dicht gepacktes Netzwerkformat für genau 8 Zug-Modi. Jedes Bit hat zwei mögliche Werte und alle Bitkombinationen dürfen verwendet werden. Wie viele Bits brauchst du mindestens, um einen Modus zu kodieren?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 12,
+            "step": 1,
+            "answer": 3,
+            "tolerance": 0,
+            "unit": "Bit",
+            "scale": "linear"
+          },
+          "explanation": "Mit 2 Bits gibt es $2^2=4$ Codes, das reicht nicht für 8 Modi. Mit 3 Bits gibt es $2^3=8$ Codes; das ist die Mindestzahl für diese feste Auswahl.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "1.1 Konstanten sind einzelne Enum-Objekte"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Enums",
+            "Enum-Objekte und Konstanten"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q07",
+          "type": "single",
+          "prompt": "Du speicherst Testergebnisse in einer Java-Liste und möchtest, dass die Liste ausschließlich `Integer`-Referenzen als Elemente hat. Welche Deklaration passt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`List<int> scores = new ArrayList<>(); scores.add(17);`"
+            },
+            {
+              "id": "b",
+              "text": "`List<Integer> scores = new ArrayList<>(); scores.add(null.intValue());`"
+            },
+            {
+              "id": "c",
+              "text": "`List<Integer> scores = new ArrayList<>(); scores.add(17);`"
+            },
+            {
+              "id": "d",
+              "text": "`List<String> scores = new ArrayList<>(); scores.add(17);`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Generische Typargumente müssen Referenztypen sein, daher ist `Integer` passend und `List<int>` ungültig. Beim Hinzufügen von `17` wird der primitive Wert automatisch geboxt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.1 Wozu ein Wrapper?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wrapper und generische Typen",
+            "Boxing und Unboxing"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q08",
+          "type": "estimate",
+          "prompt": "Ein Java-`char` ist eine 16-Bit-UTF-16-Code-Unit. Wie viele verschiedene Code-Unit-Werte gibt es?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 51200,
+            "max": 102400,
+            "step": 256,
+            "answer": 65536,
+            "tolerance": 128,
+            "unit": "Werte",
+            "scale": "linear"
+          },
+          "explanation": "16 Bits erlauben $2^{16}=65\\,536$ Werte. Das zählt UTF-16-Code-Units, nicht alle Unicode-Codepoints oder Emojis.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.6 Die acht Wrapper-Typen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wrapper und generische Typen",
+            "Die acht Wrapper-Typen"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q09",
+          "type": "single",
+          "prompt": "Zwei Datenimporte liefern dieselbe Menge als `Integer`-Werte:\n\n```java\nInteger a = Integer.valueOf(1000);\nInteger b = Integer.valueOf(1000);\n```\n\nWelche Wrapper-Methode prüft, ob die dargestellten Werte übereinstimmen, unabhängig davon, ob beide Referenzen dasselbe Objekt bezeichnen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`a.equals(b)`"
+            },
+            {
+              "id": "b",
+              "text": "`a.compareTo(b) == 1`"
+            },
+            {
+              "id": "c",
+              "text": "`a == b`"
+            },
+            {
+              "id": "d",
+              "text": "`a.toString() == b.toString()`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`equals` vergleicht den dargestellten Wrapper-Wert. Bei zwei Wrapper-Referenzen prüft `==` dagegen die Objektidentität.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.5 Wertgleichheit und Identität"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wertgleichheit und Identität",
+            "Wrapper und generische Typen"
+          ]
+        },
+        {
+          "id": "eip-14-l5-q10",
+          "type": "single",
+          "prompt": "Eine Fitness-App berechnet aus Messwerten gelegentlich `double reading = 0.0 / 0.0;`. Welcher Check erkennt zuverlässig, ob `reading` den Sonderwert `NaN` enthält?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Double.isInfinite(reading)`"
+            },
+            {
+              "id": "b",
+              "text": "`Double.isNaN(reading)`"
+            },
+            {
+              "id": "c",
+              "text": "`reading == 0.0`"
+            },
+            {
+              "id": "d",
+              "text": "`reading == Double.NaN`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`NaN` ist selbst mit sich nicht gleich, deshalb ist `reading == Double.NaN` kein verlässlicher Test. `Double.isNaN` prüft den Sonderwert gezielt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO14.md",
+            "heading": "3.9         /         : Infinity und NaN"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Infinity und NaN",
+            "Wrapper-Utilities und Parser"
+          ]
+        }
+      ]
+    }
+  ]
+}
