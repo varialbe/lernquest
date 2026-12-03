@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "unitId": "eip-14",
+  "module": "EIP",
+  "unitNumber": 14,
+  "unitTitle": "Enums, verschachtelte Klassen und Wrapper",
+  "sourceSha": "a7c665ff21c9e318db2213284fb1c2ab3a3b775035feb4012aa5e86c5af1cb4b",
+  "overview": "Die Unit behandelt Enums als feste Menge benannter Objekte, verschachtelte Klassen als eng zugehörige Hilfstypen und Wrapper als Referenzdarstellung primitiver Werte. Enum-Konstanten können Zustand und Methoden besitzen; verschachtelte Klassen unterscheiden sich darin, ob sie an ein äußeres Objekt gebunden sind. Wrapper unterstützen Generics, Boxing und Unboxing sowie Parser und weitere Utilities. Die Regeln zu Gleichheit, null, veränderlichem äußeren Zustand und NaN helfen, typische Fehler zu vermeiden.",
+  "entries": [
+    {
+      "id": "eip-14-k01",
+      "term": "Enum",
+      "kind": "definition",
+      "short": "Ein Enum deklariert eine feste Menge benannter Konstanten eines eigenen Typs.",
+      "explanation": "Ein Enum ist ein besonderer Java-Typ, dessen mögliche Werte durch eine endliche Liste von Konstanten festgelegt sind. Es eignet sich für eine Auswahl zulässiger Werte, etwa Himmelsrichtungen. Ein Enum kann Interfaces implementieren, seine Oberklasse ist jedoch fest.",
+      "example": "`enum Direction { NORTH, EAST, SOUTH, WEST }`",
+      "pitfalls": [
+        "Ein Enum ist keine Sammlung, die zur Laufzeit beliebig um Konstanten erweitert werden kann."
+      ],
+      "related": [
+        "Enum-Konstanten und Enum-Objekte",
+        "Verschachteltes Enum"
+      ],
+      "heading": "1. Enums: feste, benannte Auswahl"
+    },
+    {
+      "id": "eip-14-k02",
+      "term": "Enum-Konstanten und Enum-Objekte",
+      "kind": "concept",
+      "short": "Jede deklarierte Enum-Konstante ist ein einzelnes, festes Objekt des Enum-Typs.",
+      "explanation": "Bei der Initialisierung des Enum-Typs entstehen die zugehörigen Enum-Objekte. Jede Konstante ist ein `public static final` Feld dieses Typs. Der Enum-Konstruktor ist implizit privat, daher lassen sich keine zusätzlichen Enum-Objekte mit `new` erzeugen. Eine Zuweisung kopiert die Referenz auf dasselbe Objekt.",
+      "example": "`Direction heading = Direction.NORTH;`",
+      "pitfalls": [
+        "`heading` erzeugt keine Kopie von `Direction.NORTH`."
+      ],
+      "related": [
+        "Enum",
+        "Enum-Zustand und Konstruktor",
+        "Enum-Name und Ordinalposition"
+      ],
+      "heading": "1.1 Konstanten sind einzelne Enum-Objekte"
+    },
+    {
+      "id": "eip-14-k03",
+      "term": "Enum-Zustand und Konstruktor",
+      "kind": "concept",
+      "short": "Ein Enum-Konstruktor kann jede Konstante einmalig mit eigenen Instanzdaten initialisieren.",
+      "explanation": "Argumente hinter einer Enum-Konstante werden an den Enum-Konstruktor übergeben und initialisieren deren Instanzfelder. Der Konstruktor wird einmal pro Konstante ausgeführt und kann nicht von außen aufgerufen werden. Nach der Konstantenliste steht ein Semikolon, bevor Felder und Methoden folgen. Ein `final`-Feld muss spätestens am Ende des Konstruktors initialisiert sein; andere Felder können veränderlich sein.",
+      "example": "`enum Planet { EA(6378, 15); private final int radius; private int temperature; Planet(int r, int t) { radius = r; temperature = t; } }`",
+      "pitfalls": [
+        "Ein veränderliches Feld bleibt trotz der festen Menge von Enum-Objekten veränderlich."
+      ],
+      "related": [
+        "Enum-Konstanten und Enum-Objekte",
+        "Konstantenspezifische Methoden und switch"
+      ],
+      "heading": "1.2 Enum-Konstanten können Daten tragen"
+    },
+    {
+      "id": "eip-14-k04",
+      "term": "Konstantenspezifische Methoden und switch",
+      "kind": "concept",
+      "short": "Enum-Objekte können Instanzmethoden anbieten und mit einem `switch` über ihre Konstanten ausgewertet werden.",
+      "explanation": "Eine Enum-Konstante ist ein Objekt und kann Methoden des Enum-Typs aufrufen, zum Beispiel `Planet.JU.isGiantPlanet()`. In einem `switch` über einen Enum-Wert werden Konstanten als Labels ohne den Enum-Typ geschrieben. Bei der Folienklassifikation ist `Planet.JU.isGiantPlanet()` wahr und `Planet.EA.isGiantPlanet()` falsch.",
+      "example": "`switch (planet) { case JU, SA, UR, NE -> write(\"giant\"); default -> write(\"not giant\"); }`",
+      "pitfalls": [
+        "Die Labels innerhalb des `switch` lauten hier `JU` und nicht `Planet.JU`."
+      ],
+      "related": [
+        "Enum",
+        "Enum-Zustand und Konstruktor"
+      ],
+      "heading": "1.3 Konstantenspezifische Methoden und"
+    },
+    {
+      "id": "eip-14-k05",
+      "term": "Enum-Name und Ordinalposition",
+      "kind": "definition",
+      "short": "`name()` liefert den deklarierten Namen und `ordinal()` die ab null gezählte Deklarationsposition einer Enum-Konstante.",
+      "explanation": "`name()` gibt den Bezeichner genau wie in der Enum-Deklaration zurück; `toString()` tut dies standardmäßig ebenfalls, kann aber überschrieben werden. `ordinal()` beginnt bei `0` und ändert sich, wenn die Reihenfolge der Konstanten geändert wird. `compareTo` vergleicht Enum-Werte nach ihrer Deklarationsreihenfolge. Für dauerhafte externe Daten solltest du einen Namen oder eigenen Code statt einer ungeprüften Ordinalzahl verwenden.",
+      "example": "Bei `enum Direction { NORTH, EAST }` gilt `Direction.NORTH.ordinal() == 0`.",
+      "pitfalls": [
+        "Eine Ordinalzahl ist kein stabiler externer Bezeichner, wenn sich die Konstantenreihenfolge ändern kann."
+      ],
+      "related": [
+        "Enum-Konstanten und Enum-Objekte"
+      ],
+      "heading": "1.4 Konstantenname und Ordinalposition"
+    },
+    {
+      "id": "eip-14-k06",
+      "term": "Verschachteltes Enum",
+      "kind": "concept",
+      "short": "Ein in einer anderen Klasse deklariertes Enum ist implizit `static` und braucht kein Objekt der umschließenden Klasse.",
+      "explanation": "Der Typ eines verschachtelten Enums wird über den Namen der umschließenden Klasse qualifiziert. Seine Konstanten sind Objekte des Enum-Typs und benötigen kein äußeres Objekt, um erzeugt oder verwendet zu werden. Die Konstanten können eigene Felder und Methoden besitzen.",
+      "example": "`SolarSystem.Planet earth = SolarSystem.Planet.EA;`",
+      "pitfalls": [
+        "Ein verschachteltes Enum ist nicht an eine Instanz von `SolarSystem` gebunden."
+      ],
+      "related": [
+        "Enum",
+        "Statische verschachtelte Klasse"
+      ],
+      "heading": "1.5 Verschachteltes Enum"
+    },
+    {
+      "id": "eip-14-k07",
+      "term": "Member-Klasse",
+      "kind": "definition",
+      "short": "Eine Member-Klasse ist eine Klasse, die direkt im Rumpf einer Klasse oder eines Interfaces deklariert ist.",
+      "explanation": "Eine Member-Klasse ist ein benannter Typ, der zur umschließenden Klasse oder zum Interface gehört. Von außerhalb wird ihr Typname qualifiziert geschrieben, etwa `Meeting.RoomReminder`; innerhalb von `Meeting` genügt `RoomReminder`. Eine Member-Klasse kann Felder, Konstruktoren und Methoden besitzen.",
+      "example": "`class Meeting { class RoomReminder { } }`",
+      "pitfalls": [
+        "Der qualifizierte Typname bezeichnet den verschachtelten Typ und nicht ein Objekt dieser Klasse."
+      ],
+      "related": [
+        "Statische verschachtelte Klasse",
+        "Innere Member-Klasse und äußeres Objekt",
+        "Sichtbarkeit und Implementierung verbergen"
+      ],
+      "heading": "2.2 Member-Klasse und qualifizierter Name"
+    },
+    {
+      "id": "eip-14-k08",
+      "term": "Statische verschachtelte Klasse",
+      "kind": "definition",
+      "short": "Eine statische verschachtelte Klasse ist eine Member-Klasse ohne implizite Bindung an ein Objekt der umschließenden Klasse.",
+      "explanation": "Sie kann unabhängig von einer Instanz der äußeren Klasse erzeugt werden, zum Beispiel mit `new Meeting.PlainReminder(...)`. Sie besitzt keinen impliziten Verweis auf ein äußeres Objekt und kann deshalb nicht direkt auf dessen Instanzfelder zugreifen. Sie kann zugängliche statische Mitglieder der umschließenden Klasse verwenden.",
+      "example": "`Reminder r = new Meeting.PlainReminder(\"Bring notes\");`",
+      "pitfalls": [
+        "`static` bedeutet hier, dass kein äußeres Objekt nötig ist; es macht die Instanzen der verschachtelten Klasse nicht automatisch unveränderlich."
+      ],
+      "related": [
+        "Member-Klasse",
+        "Innere Member-Klasse und äußeres Objekt",
+        "Verschachteltes Enum"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-14-k09",
+      "term": "Innere Member-Klasse und äußeres Objekt",
+      "kind": "concept",
+      "short": "Eine innere Member-Klasse ist nicht statisch und jedes ihrer Objekte gehört zu einem bestimmten Objekt der umschließenden Klasse.",
+      "explanation": "Beim Erzeugen einer inneren Instanz gibst du das zugehörige äußere Objekt an, etwa mit `meeting.new RoomReminder(...)`. Die innere Klasse kann auf private Felder dieses Objekts zugreifen und liest deren aktuellen Zustand bei einem Methodenaufruf. Innerhalb einer Instanzmethode der äußeren Klasse wählt `new RoomReminder(...)` automatisch `this` als äußeres Objekt.",
+      "example": "Nach `project.moveTo(\"Room 205\")` liefert `checkIn.text()` den neuen Raum `Room 205`.",
+      "pitfalls": [
+        "Ein inneres Objekt ist an eine konkrete äußere Instanz gebunden, nicht an die äußere Klasse allgemein."
+      ],
+      "related": [
+        "Member-Klasse",
+        "Statische verschachtelte Klasse",
+        "this und Meeting.this"
+      ],
+      "heading": "2.4 Innere Member-Klasse: an ein äußeres Objekt gebunden"
+    },
+    {
+      "id": "eip-14-k10",
+      "term": "this und Meeting.this",
+      "kind": "notation",
+      "short": "In einer inneren Klasse bezeichnet `this` die innere Instanz und `Meeting.this` die zugehörige äußere Instanz.",
+      "explanation": "Der qualifizierte Ausdruck `Meeting.this` macht eindeutig, dass ein Mitglied des äußeren `Meeting`-Objekts gemeint ist. Das ist besonders nützlich, wenn innere und äußere Objekte gleichnamige Felder haben.",
+      "example": "`return this.message + \" in \" + Meeting.this.room;`",
+      "pitfalls": [
+        "`this.room` bezieht sich auf ein Feld des inneren Objekts, falls es dort ein solches Feld gibt."
+      ],
+      "related": [
+        "Innere Member-Klasse und äußeres Objekt"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-14-k11",
+      "term": "Sichtbarkeit und Implementierung verbergen",
+      "kind": "concept",
+      "short": "Eine private verschachtelte Hilfsklasse kann hinter einer öffentlichen Fabrikmethode und einem Interface verborgen werden.",
+      "explanation": "Clients können mit dem öffentlichen Interface arbeiten, ohne den konkreten Hilfstyp zu kennen. Eine öffentliche Methode kann intern ein Objekt der privaten Member-Klasse erzeugen und als Interface zurückgeben. So kann die konkrete Implementierung ausgetauscht werden, während die von Clients verwendete Schnittstelle gleich bleibt.",
+      "example": "`public Reminder createReminder(String message) { return new RoomReminder(message); }`",
+      "pitfalls": [
+        "Eine private Implementierungsklasse kann außerhalb ihrer umschließenden Klasse nicht direkt als Typ verwendet werden."
+      ],
+      "related": [
+        "Member-Klasse",
+        "Innere Member-Klasse und äußeres Objekt"
+      ],
+      "heading": "2.6 Sichtbarkeit und Implementierung verbergen"
+    },
+    {
+      "id": "eip-14-k12",
+      "term": "Anonyme Klasse",
+      "kind": "definition",
+      "short": "Eine anonyme Klasse ist eine unbenannte Klassenimplementierung, die direkt in einem `new`-Ausdruck deklariert und instanziiert wird.",
+      "explanation": "`new Reminder() { ... }` erzeugt eine anonyme Klasse, die das Interface implementiert oder eine Klasse erweitert. Da der konkrete Typ keinen Namen hat, verwendest du das Objekt anschließend üblicherweise über den Interface- oder Oberklassentyp. Jeder ausgeführte `new`-Ausdruck erzeugt ein neues Objekt.",
+      "example": "`Reminder r = new Reminder() { public String text() { return \"Check-in\"; } };`",
+      "pitfalls": [
+        "Ein anonymes Klassenobjekt kann später nicht über einen selbst gewählten konkreten Klassennamen angesprochen werden."
+      ],
+      "related": [
+        "Lokale Klasse",
+        "Capturing und effectively final",
+        "Sichtbarkeit und Implementierung verbergen"
+      ],
+      "heading": "2.7 Anonyme Klasse"
+    },
+    {
+      "id": "eip-14-k13",
+      "term": "Lokale Klasse",
+      "kind": "definition",
+      "short": "Eine lokale Klasse ist eine benannte Klasse, die innerhalb eines Blocks, etwa in einer Methode, deklariert wird.",
+      "explanation": "Ihr Name ist ab der Deklaration bis zum Ende dieses Blocks sichtbar. Lokale Klassen dürfen nicht mit `public`, `private` oder `protected` deklariert werden. Sie eignen sich, wenn du innerhalb eines begrenzten Gültigkeitsbereichs mehrere Objekte desselben Hilfstyps erstellen willst.",
+      "example": "`void build() { class LocalReminder implements Reminder { public String text() { return \"Update\"; } } }`",
+      "pitfalls": [
+        "Der Name einer lokalen Klasse ist außerhalb des deklarierenden Blocks nicht verfügbar."
+      ],
+      "related": [
+        "Anonyme Klasse",
+        "Capturing und effectively final"
+      ],
+      "heading": "2.8 Lokale Klasse"
+    },
+    {
+      "id": "eip-14-k14",
+      "term": "Capturing und effectively final",
+      "kind": "concept",
+      "short": "Eine lokale oder anonyme Klasse darf lokale Variablen und Parameter nur erfassen, wenn diese `final` oder effectively final sind.",
+      "explanation": "Eine Variable ist effectively final, wenn sie nach ihrer Initialisierung nicht erneut zugewiesen wird, auch wenn das Schlüsselwort `final` fehlt. Die Klasse darf den Wert einer solchen lokalen Variablen oder eines Parameters verwenden. Ein Feld des äußeren Objekts ist keine erfasste lokale Variable und kann sich weiterhin ändern.",
+      "example": "In `createReminder(String message)` darf eine lokale Klasse `message` verwenden, solange `message` nicht erneut zugewiesen wird.",
+      "pitfalls": [
+        "Eine Änderung eines äußeren Objektfelds verletzt die effectively-final-Regel für lokale Variablen nicht."
+      ],
+      "related": [
+        "Lokale Klasse",
+        "Anonyme Klasse",
+        "Innere Member-Klasse und äußeres Objekt"
+      ],
+      "heading": "2.9 Capturing: lokale Variablen und Parameter"
+    },
+    {
+      "id": "eip-14-k15",
+      "term": "Wrapper und generische Typen",
+      "kind": "concept",
+      "short": "Wrapper stellen primitive Werte als Referenztypen dar, die als generische Typargumente verwendet werden können.",
+      "explanation": "Java-Generics erlauben Referenztypen als Typargumente, aber keine primitiven Typen. Für eine Liste von `int`-Werten verwendest du deshalb `Integer`, den Wrapper für `int`. Wrapper sind unveränderliche Objekte, die primitive Werte repräsentieren.",
+      "example": "`List<Integer> numbers;` ist gültig, `List<int> numbers;` dagegen nicht.",
+      "pitfalls": [
+        "`Integer` ist ein Referenztyp und nicht mit dem primitiven Typ `int` gleichzusetzen."
+      ],
+      "related": [
+        "Boxing und Unboxing",
+        "Wrapper-Referenz und primitiver Wert",
+        "Generics und Invarianz"
+      ],
+      "heading": "3.1 Wozu ein Wrapper?"
+    },
+    {
+      "id": "eip-14-k16",
+      "term": "Factory-Methode valueOf",
+      "kind": "definition",
+      "short": "`valueOf` liefert eine Wrapper-Referenz für einen Wert und kann dafür ein geeignetes vorhandenes Objekt wiederverwenden.",
+      "explanation": "Zum Erzeugen eines Wrappers aus einem primitiven Wert oder aus Text verwendest du üblicherweise die passende `valueOf`-Methode. Eine Factory-Methode entscheidet selbst, ob sie ein Objekt neu erzeugt oder ein geeignetes vorhandenes Objekt zurückgibt. `new Integer(...)` ist deprecated; Wrapper sind unveränderlich, sodass die Wiederverwendung ihres Werts keine Zustandsänderung teilt.",
+      "example": "`Integer x = Integer.valueOf(42);`",
+      "pitfalls": [
+        "Aus zwei Aufrufen von `valueOf` folgt nicht allgemein, dass die zurückgegebenen Referenzen verschieden oder identisch sind."
+      ],
+      "related": [
+        "Boxing und Unboxing",
+        "Wertgleichheit und Identität",
+        "Wrapper und generische Typen"
+      ],
+      "heading": "3.2 Factory-Methode"
+    },
+    {
+      "id": "eip-14-k17",
+      "term": "Boxing und Unboxing",
+      "kind": "definition",
+      "short": "Boxing wandelt einen primitiven Wert in einen Wrapper um; Unboxing entnimmt einer Wrapper-Referenz den primitiven Wert.",
+      "explanation": "Java kann diese Umwandlungen in passenden Zuweisungen und Methodenaufrufen automatisch einfügen. `Integer boxed = 42` entspricht sinngemäß einem Aufruf von `Integer.valueOf(42)`, während `int primitive = boxed` sinngemäß `boxed.intValue()` aufruft. Beim Unboxing einer `null`-Referenz entsteht eine `NullPointerException`.",
+      "example": "`Integer maybeNull = null; int value = maybeNull; // NullPointerException`",
+      "pitfalls": [
+        "Eine Wrapper-Referenz kann `null` sein; ein primitiver Wert kann es nicht."
+      ],
+      "related": [
+        "Wrapper und generische Typen",
+        "Wrapper-Referenz und primitiver Wert",
+        "Factory-Methode valueOf"
+      ],
+      "heading": "3.3 Boxing und Unboxing"
+    },
+    {
+      "id": "eip-14-k18",
+      "term": "Wrapper-Referenz und primitiver Wert",
+      "kind": "concept",
+      "short": "Primitive Variablen speichern primitive Werte, während Wrapper-Variablen Referenzen auf Objekte speichern.",
+      "explanation": "Ein `int[]` enthält primitive `int`-Werte direkt in seinen Slots. Ein `Integer[]` enthält Referenzen auf Wrapper-Objekte; ein Slot darf deshalb `null` sein. Wrapper können zusätzlichen Speicher und einen zusätzlichen Referenzzugriff benötigen, wobei tatsächliche Speicherkosten von der JVM und möglicher Wiederverwendung abhängen.",
+      "example": "`int[] a = {1, 2}; Integer[] b = {1, null};`",
+      "pitfalls": [
+        "Ein Wrapper-Array ist kein Array primitiver Werte und kann Slots mit `null` enthalten."
+      ],
+      "related": [
+        "Boxing und Unboxing",
+        "Wrapper und generische Typen"
+      ],
+      "heading": "3.4 Wrapper-Referenz vs. primitiver Wert"
+    },
+    {
+      "id": "eip-14-k19",
+      "term": "Wertgleichheit und Identität",
+      "kind": "concept",
+      "short": "`equals` vergleicht den dargestellten Wrapper-Wert, während `==` bei zwei Wrapper-Referenzen die Objektidentität vergleicht.",
+      "explanation": "Zwei Wrapper-Objekte können denselben Wert darstellen, ohne dieselbe Referenz zu sein. Für den Wertvergleich verwendest du `equals`; `==` ist nur dann wahr, wenn beide Referenzen dasselbe Objekt bezeichnen. Wrapper verschiedener Typen sind mit `equals` nicht gleich, auch wenn ihre Zahlenwerte gleich aussehen.",
+      "example": "`Integer.valueOf(42).equals(Long.valueOf(42))` ist `false`.",
+      "pitfalls": [
+        "Verwende `==` nicht als allgemeinen Vergleich von Wrapper-Werten; eine Factory-Methode kann Objekte wiederverwenden."
+      ],
+      "related": [
+        "Factory-Methode valueOf",
+        "Wrapper-Referenz und primitiver Wert",
+        "Objektidentität und Wertgleichheit"
+      ],
+      "heading": "3.5 Wertgleichheit und Identität"
+    },
+    {
+      "id": "eip-14-k20",
+      "term": "Acht Wrapper-Typen",
+      "kind": "definition",
+      "short": "Zu jedem primitiven Java-Typ gibt es einen Wrapper-Typ in `java.lang`.",
+      "explanation": "Die Paare sind `boolean`–`Boolean`, `byte`–`Byte`, `short`–`Short`, `int`–`Integer`, `long`–`Long`, `float`–`Float`, `double`–`Double` und `char`–`Character`. Die Wrapper für die sechs numerischen Typen sind Unterklassen von `Number`; `Boolean` und `Character` erben direkt von `Object`. `Number` ist abstrakt und kann nicht direkt instanziiert werden.",
+      "example": "Für einen primitiven `char` ist `Character` der passende Wrapper.",
+      "pitfalls": [
+        "`Character` ist kein Untertyp von `Number`, und `Number` selbst kann nicht mit `new` erzeugt werden."
+      ],
+      "related": [
+        "Wrapper und generische Typen",
+        "Wrapper-Konstanten, Grenzen und Parser",
+        "Character-Utilities"
+      ],
+      "heading": "3.6 Die acht Wrapper-Typen"
+    },
+    {
+      "id": "eip-14-k21",
+      "term": "Wrapper-Konstanten, Grenzen und Parser",
+      "kind": "method",
+      "short": "Wrapper stellen Konstanten und Parser bereit, die Texte in primitive Werte oder Wrapper-Objekte umwandeln.",
+      "explanation": "`MIN_VALUE` und `MAX_VALUE` sind öffentliche statische finale Konstanten. Bei Ganzzahl-Wrappern bezeichnen sie den kleinsten und größten darstellbaren Wert; bei `Character` bezeichnen sie die Grenzen eines UTF-16-Code-Units. Bei `Float` und `Double` bezeichnet `MIN_VALUE` den kleinsten positiven Wert ungleich null, nicht den negativsten Wert; dieser ist `-MAX_VALUE`. `parseInt` liefert ein primitives `int`, `valueOf` ein `Integer`, und ungültiger oder außerhalb des Zielbereichs liegender Zahlentext löst `NumberFormatException` aus. `Boolean.parseBoolean` liefert für jede Schreibweise von `\"true\"` `true` und für alle anderen Texte `false`.",
+      "example": "`int n = Integer.parseInt(\"42\"); Integer boxed = Integer.valueOf(\"42\");`",
+      "pitfalls": [
+        "`parseInt` liefert keinen `Integer`-Wrapper.",
+        "`Boolean.parseBoolean(\"yes\")` wirft keine Format-Ausnahme, sondern liefert `false`."
+      ],
+      "related": [
+        "Acht Wrapper-Typen",
+        "Factory-Methode valueOf",
+        "Character-Utilities",
+        "Infinity und NaN"
+      ],
+      "heading": "3.7 Konstanten, Grenzen und Parser"
+    },
+    {
+      "id": "eip-14-k22",
+      "term": "Character-Utilities",
+      "kind": "method",
+      "short": "`Character`-Utilities prüfen oder verändern einzelne `char`-Werte, ohne sie in Zahlenwerte umzuwandeln.",
+      "explanation": "Methoden wie `Character.isDigit(char)`, `Character.toLowerCase(char)` und `Character.toUpperCase(char)` nehmen jeweils ein Zeichen entgegen. `isDigit` prüft, ob das Zeichen eine Ziffer ist; es parst nicht den numerischen Wert des Zeichens. Für `Character` gibt es keine Methode `parseChar(String)`.",
+      "example": "`Character.isDigit('7')` ist `true`, aber der Aufruf gibt nicht den Zahlenwert `7` zurück.",
+      "pitfalls": [
+        "Eine Ziffer als Zeichen ist nicht dasselbe wie der entsprechende primitive Zahlenwert."
+      ],
+      "related": [
+        "Acht Wrapper-Typen",
+        "Wrapper-Konstanten, Grenzen und Parser"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-14-k23",
+      "term": "Infinity und NaN",
+      "kind": "concept",
+      "short": "Gleitkommarechnungen können `Infinity` oder `NaN` ergeben, und `NaN` ist auch im Vergleich mit sich selbst ungleich.",
+      "explanation": "Bei Gleitkommadivision durch null kann ein positives oder negatives Unendlichkeitsresultat entstehen; `0.0 / 0.0` ergibt `NaN`. `Double.isInfinite` prüft auf Unendlichkeit und `Double.isNaN` auf `NaN`. Weil `NaN == NaN` `false` ist, verwendest du zum Prüfen `isNaN`; ganzzahlige Division durch null löst dagegen eine Exception aus.",
+      "example": "`double n = 0.0 / 0.0; boolean check = Double.isNaN(n);`",
+      "pitfalls": [
+        "Prüfe `NaN` nicht mit `==`.",
+        "Gleitkomma- und Ganzzahldivision durch null haben unterschiedliche Ergebnisse."
+      ],
+      "related": [
+        "Wrapper-Konstanten, Grenzen und Parser",
+        "Acht Wrapper-Typen"
+      ],
+      "heading": null
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-03T11:47:23.556Z"
+  }
+}
