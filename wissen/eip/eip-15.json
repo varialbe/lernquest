@@ -1,0 +1,549 @@
+{
+  "schemaVersion": 1,
+  "unitId": "eip-15",
+  "module": "EIP",
+  "unitNumber": 15,
+  "unitTitle": "Strings und Hashing",
+  "sourceSha": "b64c5d8854c6e92d676bcd2af5d1909012b0735931c0dc319c4300958686e2ef",
+  "overview": "Die Unit erklärt unveränderliche Java-Strings, ihre Operationen und Unicode-Darstellung sowie den Aufbau eines eigenen String-Pools. Sie führt von linearer Suche über Hash-Tabellen mit Kollisionsbehandlung zu Hashfunktionen, universellem Hashing und Resize. Generics, Type Erasure, Erreichbarkeit und der Vertrag zwischen equals und hashCode ergänzen die Implementierungsdetails.",
+  "entries": [
+    {
+      "id": "eip-15-k01",
+      "term": "String-Unveränderlichkeit",
+      "kind": "concept",
+      "short": "Ein `String`-Objekt kann nach seiner Erzeugung nicht inhaltlich verändert werden.",
+      "explanation": "Methoden wie `replace` und `concat` bearbeiten den Empfänger nicht, sondern liefern einen Ergebnis-String. Eine Variable kann anschließend auf diesen neuen String zeigen, während andere Referenzen weiterhin auf den ursprünglichen String zeigen.",
+      "example": "Nach `String s = \"abc\"; s = s + \"d\";` bleibt der zuvor erzeugte String `\"abc\"` unverändert.",
+      "pitfalls": [
+        "Unveränderlichkeit des Objekts bedeutet nicht, dass eine Variable nicht neu zugewiesen werden kann."
+      ],
+      "related": [
+        "String-Operationen",
+        "Geteilte String-Referenzen",
+        "StringBuilder"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-15-k02",
+      "term": "Geteilte String-Referenzen",
+      "kind": "concept",
+      "short": "Beim Zuweisen einer String-Variablen wird die Referenz kopiert, nicht der String-Inhalt.",
+      "explanation": "Zwei Variablen können auf dasselbe String-Objekt zeigen. Da dieses Objekt unveränderlich ist, verändert eine spätere Neuzuweisung einer Variable den Text, den die andere Referenz bezeichnet, nicht.",
+      "example": "`String saved = current; current = current + \"d\";` lässt `saved` weiterhin auf den ursprünglichen Text zeigen.",
+      "pitfalls": [
+        "Die Zuweisung `saved = current` erstellt keine unabhängige Kopie des String-Objekts."
+      ],
+      "related": [
+        "String-Unveränderlichkeit",
+        "Referenz und Aliasing"
+      ],
+      "heading": "1.1 Referenzen können geteilt werden"
+    },
+    {
+      "id": "eip-15-k03",
+      "term": "StringBuilder",
+      "kind": "definition",
+      "short": "`StringBuilder` ist ein veränderliches Objekt zum schrittweisen Zusammensetzen von Text.",
+      "explanation": "Methoden wie `append`, `insert`, `delete` und `replace` ändern den Builder. `toString()` liefert einen unveränderlichen String mit dem aktuellen Inhalt, also einen Snapshot des Textes zu diesem Zeitpunkt.",
+      "example": "`StringBuilder b = new StringBuilder(\"abc\"); String snapshot = b.toString(); b.append(\"d\");` ergibt `\"abcd\"` im Builder und `\"abc\"` in `snapshot`.",
+      "pitfalls": [
+        "Ein String, der zuvor mit `toString()` erzeugt wurde, ändert sich nicht, wenn du den Builder weiterbearbeitest."
+      ],
+      "related": [
+        "String-Unveränderlichkeit",
+        "String-Operationen"
+      ],
+      "heading": "1.2 Text in mehreren Schritten bauen"
+    },
+    {
+      "id": "eip-15-k04",
+      "term": "Kopieren zwischen String und char-Array",
+      "kind": "concept",
+      "short": "Der Konstruktor aus `char[]` und `toCharArray()` erzeugen voneinander unabhängige Inhalte.",
+      "explanation": "`new String(char[])` übernimmt die Zeichen des Arrays, sodass spätere Arrayänderungen den String nicht verändern. `toCharArray()` liefert ebenfalls ein separates, veränderliches Array und gibt keinen Zugriff auf den internen String-Inhalt frei.",
+      "example": "Nach `char[] a = {'a', 'b'}; String s = new String(a); a[0] = 'x';` bleibt `s` gleich `\"ab\"`.",
+      "pitfalls": [
+        "Das Ergebnis von `toCharArray()` ist keine veränderliche Ansicht des Strings."
+      ],
+      "related": [
+        "String-Unveränderlichkeit",
+        "Arrays und Indizes"
+      ],
+      "heading": "1.3 Arrays und Strings teilen ihren Inhalt nicht veränderlich"
+    },
+    {
+      "id": "eip-15-k05",
+      "term": "String-Operationen",
+      "kind": "concept",
+      "short": "String-Operationen lesen Text oder liefern Ergebnisse, ohne den vorhandenen String zu verändern.",
+      "explanation": "Zu den grundlegenden Operationen gehören Länge und Zugriff auf Positionen, Suchen, Ausschneiden, Aufteilen, Ersetzen und Vergleichen. Die Methoden haben jeweils eigene Regeln für Indizes und Ergebnisse.",
+      "example": "`\"banana\".length()` ergibt `6`, und `\"banana\".charAt(1)` ergibt `'a'`.",
+      "pitfalls": [
+        "Ein Methodenaufruf wie `replace` ändert die Variable nicht automatisch; du musst ein Ergebnis bei Bedarf speichern."
+      ],
+      "related": [
+        "String-Unveränderlichkeit",
+        "String-Suche",
+        "Teilstrings und Aufteilen",
+        "String-Operationen mit neuem Ergebnis"
+      ],
+      "heading": "2. String-Operationen"
+    },
+    {
+      "id": "eip-15-k06",
+      "term": "Länge, Positionen und Unicode in UTF-16",
+      "kind": "definition",
+      "short": "`String.length()` zählt UTF-16-Code-Units, und Indizes beginnen bei `0`.",
+      "explanation": "Ein Java-`char` entspricht einer 16-Bit-UTF-16-Code-Unit und nicht immer einem vollständigen Unicode-Zeichen. Gültige Indizes für `charAt` reichen von `0` bis `length() - 1`. Ein Supplementary Code Point belegt zwei Code-Units; `charAt(i)` liefert nur eine einzelne Code-Unit.",
+      "example": "Für `String face = \"\\uD83D\\uDE00\";` gilt `face.length() == 2` und `face.codePointCount(0, face.length()) == 1`.",
+      "pitfalls": [
+        "`length()` zählt bei Supplementary Code Points nicht die Code Points."
+      ],
+      "related": [
+        "char",
+        "Code Point",
+        "Arrays und Indizes"
+      ],
+      "heading": "2.1 Länge, Positionen und Unicode"
+    },
+    {
+      "id": "eip-15-k07",
+      "term": "Code Point",
+      "kind": "definition",
+      "short": "Ein Unicode-Code-Point bezeichnet einen Wert im Unicode-Zeichenraum, der in UTF-16 eine oder zwei Code-Units belegen kann.",
+      "explanation": "Code Points stellen Unicode-Zeichenwerte unabhängig davon dar, wie sie in einer konkreten Codierung gespeichert sind. In Java belegt ein Code Point aus dem Supplementary-Bereich zwei UTF-16-Code-Units und damit zwei `char`-Positionen. `codePointCount` zählt Code Points in einem angegebenen Bereich.",
+      "example": "Das Zeichen `😀` ist ein Code Point und wird in einem Java-String durch zwei UTF-16-Code-Units dargestellt.",
+      "pitfalls": [
+        "Ein sichtbares Zeichen kann aus mehreren Code Points bestehen; Code-Point-Zählung ist daher nicht immer gleich der Zahl sichtbarer Zeichen."
+      ],
+      "related": [
+        "Länge, Positionen und Unicode in UTF-16",
+        "char"
+      ],
+      "heading": "2.1 Länge, Positionen und Unicode"
+    },
+    {
+      "id": "eip-15-k08",
+      "term": "String-Suche",
+      "kind": "method",
+      "short": "`indexOf` und `lastIndexOf` suchen vorwärts beziehungsweise rückwärts und liefern bei einem Fehlschlag `-1`.",
+      "explanation": "`indexOf` sucht ab einem Startindex vorwärts; der angegebene Startindex ist eingeschlossen. `lastIndexOf` sucht rückwärts, gegebenenfalls beginnend beim angegebenen Index. Beide liefern den Index des gefundenen Zeichens oder Teilstrings.",
+      "example": "In `\"banana\"` liefert `indexOf('a', 2)` den Wert `3`, während `lastIndexOf('x')` den Wert `-1` liefert.",
+      "pitfalls": [
+        "Ein Suchergebnis von `-1` ist kein gültiger String-Index."
+      ],
+      "related": [
+        "String-Operationen",
+        "Arrays und Indizes"
+      ],
+      "heading": "2.2 Suchen"
+    },
+    {
+      "id": "eip-15-k09",
+      "term": "Teilstrings und Aufteilen",
+      "kind": "method",
+      "short": "`substring(begin, end)` nimmt den Bereich von `begin` einschließlich bis `end` ausschließlich, und `split` teilt einen String in ein Array.",
+      "explanation": "Bei `substring(begin, end)` ist die untere Grenze enthalten und die obere Grenze ausgeschlossen. `substring(begin)` reicht bis zum String-Ende. `split` liefert die aufgeteilten Teile als `String[]` in ihrer ursprünglichen Reihenfolge.",
+      "example": "`\"abc\".substring(1, 3)` ergibt `\"bc\"`, und `\"red,green\".split(\",\")` ergibt ein Array mit `\"red\"` und `\"green\"`.",
+      "pitfalls": [
+        "Der Endindex von `substring(begin, end)` gehört nicht zum Ergebnis."
+      ],
+      "related": [
+        "String-Operationen",
+        "Arrays und Indizes"
+      ],
+      "heading": "2.3 Teilstrings und Aufteilen"
+    },
+    {
+      "id": "eip-15-k10",
+      "term": "String-Operationen mit neuem Ergebnis",
+      "kind": "concept",
+      "short": "Operationen wie `replace`, `trim` und Case-Konvertierung liefern einen String zurück, ohne den Empfänger zu bearbeiten.",
+      "explanation": "`replace` ersetzt passende Zeichen oder Teilstrings im Ergebnis. `trim()` entfernt Leerraum an den Enden, nicht in der Mitte. `toLowerCase()` und `toUpperCase()` ändern die Groß- und Kleinschreibung entsprechend den Default-Locale-Einstellungen.",
+      "example": "`String word = \"banana\"; String changed = word.replace('a', 'o');` ergibt `changed == \"bonono\"`, während `word` weiterhin `\"banana\"` ist.",
+      "pitfalls": [
+        "Das Ergebnis muss gespeichert werden, wenn du es später verwenden willst.",
+        "Case-Konvertierung kann von den Default-Locale-Einstellungen abhängen."
+      ],
+      "related": [
+        "String-Unveränderlichkeit",
+        "String-Operationen",
+        "StringBuilder"
+      ],
+      "heading": "2.4 Operationen liefern neue Strings"
+    },
+    {
+      "id": "eip-15-k11",
+      "term": "Inhaltsgleichheit und Objektidentität bei Strings",
+      "kind": "concept",
+      "short": "`equals` vergleicht String-Inhalte, während `==` bei Referenzen prüft, ob sie auf dasselbe Objekt zeigen.",
+      "explanation": "Zwei verschiedene String-Objekte können denselben Text enthalten und deshalb durch `equals` als gleich gelten. Der Operator `==` prüft dagegen Objektidentität, also ob beide Referenzen dasselbe Objekt bezeichnen.",
+      "example": "`new String(\"abc\").equals(\"abc\")` ist `true`, aber `new String(\"abc\") == \"abc\"` ist `false`.",
+      "pitfalls": [
+        "Für gewöhnliche Inhaltsvergleiche von Strings verwendest du `equals`, nicht `==`."
+      ],
+      "related": [
+        "Objektidentität und Wertgleichheit",
+        "equals und hashCode"
+      ],
+      "heading": "2.5 Gleichheit vs. Reihenfolge"
+    },
+    {
+      "id": "eip-15-k12",
+      "term": "Lexikographischer Stringvergleich mit compareTo",
+      "kind": "definition",
+      "short": "`compareTo` ordnet Strings lexikographisch nach ihren UTF-16-Code-Units.",
+      "explanation": "Der Vergleich entscheidet an der ersten unterschiedlichen Code-Unit: Der kleinere Wert steht zuerst. Ist ein String Präfix des anderen, steht der kürzere zuerst. Gleicher Inhalt ergibt `0`; für die Ordnung ist das Vorzeichen des Ergebnisses maßgeblich.",
+      "example": "`\"abc\".compareTo(\"abd\")` ist negativ, und `\"ab\".compareTo(\"abc\")` ist ebenfalls negativ.",
+      "pitfalls": [
+        "Die Ordnung nach Code-Units ist nicht dasselbe wie eine sprachabhängige alphabetische Sortierung."
+      ],
+      "related": [
+        "compareTo",
+        "Inhaltsgleichheit und Objektidentität bei Strings"
+      ],
+      "heading": "2.5 Gleichheit vs. Reihenfolge"
+    },
+    {
+      "id": "eip-15-k13",
+      "term": "String-Pool und String-Literale",
+      "kind": "concept",
+      "short": "Der String-Pool stellt für gleiche String-Konstanten einen gemeinsam genutzten kanonischen Repräsentanten bereit.",
+      "explanation": "String-Literale und String-Konstantenausdrücke werden automatisch interniert. Deshalb können identische Literale und zur Compile-Zeit zusammengesetzte String-Konstanten dieselbe Referenz haben. `new String(...)` erzeugt dagegen ein neues String-Objekt.",
+      "example": "`String a = \"abc\"; String b = \"a\" + \"bc\";` führt dazu, dass `a == b` wahr ist.",
+      "pitfalls": [
+        "Dass zwei Literale dieselbe Referenz haben, ist kein Grund, Strings im Allgemeinen mit `==` zu vergleichen.",
+        "`final` allein macht einen zur Laufzeit erzeugten String nicht zu einem String-Pool-Eintrag."
+      ],
+      "related": [
+        "intern()",
+        "Inhaltsgleichheit und Objektidentität bei Strings",
+        "final"
+      ],
+      "heading": "3.1 Literale werden geteilt"
+    },
+    {
+      "id": "eip-15-k14",
+      "term": "intern()",
+      "kind": "method",
+      "short": "`intern()` liefert die kanonische Referenz eines Strings aus dem String-Pool.",
+      "explanation": "Wenn der Pool bereits einen String mit gleichem Inhalt enthält, liefert `intern()` dessen Referenz. Andernfalls wird ein Repräsentant aufgenommen und zurückgegeben. Der Aufruf ändert weder den String-Inhalt noch automatisch die Variable, auf der er ausgeführt wurde.",
+      "example": "`String canonical = copy.intern();` speichert die zurückgegebene kanonische Referenz in `canonical`.",
+      "pitfalls": [
+        "Wenn du das Ergebnis nicht speicherst, wird die Variable `copy` nicht automatisch auf die kanonische Referenz umgestellt.",
+        "Für gewöhnliche Inhaltsvergleiche ist `equals` die passende Methode."
+      ],
+      "related": [
+        "String-Pool und String-Literale",
+        "Inhaltsgleichheit und Objektidentität bei Strings"
+      ],
+      "heading": "3. String-Pool und kanonische Referenzen"
+    },
+    {
+      "id": "eip-15-k15",
+      "term": "String-Pool mit verketteter Liste",
+      "kind": "method",
+      "short": "Ein Pool auf einer verketteten Liste prüft Einträge der Reihe nach, bis ein gleicher String gefunden wird.",
+      "explanation": "Bei einer erfolglosen Suche mit $n$ gespeicherten Wörtern kann die Liste im schlimmsten Fall alle $n$ Einträge vergleichen und benötigt dann $O(n)$ Arbeit. Bei einem Treffer wird die gespeicherte Referenz zurückgegeben; ohne Treffer wird das Wort hinzugefügt.",
+      "example": "Bei einer Liste mit `\"rot\"` und `\"blau\"` muss eine Suche nach `\"grün\"` beide Einträge prüfen, bevor sie den neuen String einfügt.",
+      "pitfalls": [
+        "Ohne Inhaltsvergleich über `equals` kann die Liste verschiedene Referenzen mit gleichem Text als verschieden behandeln."
+      ],
+      "related": [
+        "Verkettete Liste",
+        "String-Pool und String-Literale",
+        "Bucket-Suche im Hash-Pool"
+      ],
+      "heading": "4.1 Eine Liste"
+    },
+    {
+      "id": "eip-15-k16",
+      "term": "Binäre Suche im sortierten Array",
+      "kind": "method",
+      "short": "Ein sortiertes Array erlaubt eine Suche in $O(\\log n)$, aber Einfügen kann bis zu $n$ Referenzen verschieben.",
+      "explanation": "Die binäre Suche vergleicht den Suchwert wiederholt mit einem Element in der Mitte und verwirft jeweils eine Hälfte des noch möglichen Bereichs. Das Array muss dafür sortiert bleiben. Ein Einfügen kann Verschiebungen erfordern, insbesondere am Anfang.",
+      "example": "Bei einem sortierten Array mit 16 Werten reichen höchstens wenige Halbierungen, um den Suchbereich auf einen Kandidaten zu verkleinern.",
+      "pitfalls": [
+        "Die schnelle Suche macht das Einfügen nicht automatisch schnell."
+      ],
+      "related": [
+        "Binäre Suche",
+        "String-Pool mit verketteter Liste"
+      ],
+      "heading": "4.2 Sortiertes Array"
+    },
+    {
+      "id": "eip-15-k17",
+      "term": "Hash-Tabelle",
+      "kind": "definition",
+      "short": "Eine Hash-Tabelle wählt anhand eines Hashcodes einen Bucket aus und sucht den Schlüssel dort weiter.",
+      "explanation": "Für $m$ Buckets wird ein Hashcode auf einen gültigen Tabellenindex abgebildet, zum Beispiel mit `Math.floorMod(hash, m)`. Der Hashcode schränkt den Suchbereich auf einen Bucket ein. Innerhalb dieses Buckets muss der Inhalt weiterhin geprüft werden.",
+      "example": "Bei `m = 1024` und einem Hashcode von `2112` ergibt `Math.floorMod(2112, 1024)` den Bucket-Index `64`.",
+      "pitfalls": [
+        "Ein Hashcode oder Bucket-Index identifiziert nicht eindeutig den gespeicherten String."
+      ],
+      "related": [
+        "Kollision in einer Hash-Tabelle",
+        "Load Factor",
+        "Bucket-Suche im Hash-Pool",
+        "Hashfunktion und Verteilung"
+      ],
+      "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+    },
+    {
+      "id": "eip-15-k18",
+      "term": "Bucket-Suche im Hash-Pool",
+      "kind": "method",
+      "short": "Die Bucket-Suche berechnet zuerst den Bucket, prüft dort mit `equals` und fügt nur bei einem Fehlschlag ein.",
+      "explanation": "Das Verfahren hält pro Bucket eine Liste möglicher Einträge. Zuerst wird mit `Math.floorMod(word.hashCode(), buckets.length)` der Bucket berechnet. Dann werden dessen Einträge mit `word.equals(...)` geprüft; beim ersten Treffer wird der gespeicherte Repräsentant zurückgegeben, andernfalls wird `word` eingefügt.",
+      "example": "Ist `\"BB\"` bereits im Bucket, liefert ein weiterer Aufruf mit gleichem Text dessen gespeicherte Referenz, statt einen zweiten Eintrag anzulegen.",
+      "pitfalls": [
+        "Wird vor der Suche eingefügt, können gleiche Inhalte mehrfach im Pool landen.",
+        "Der Hashcode bestimmt den Such-Bucket, aber `equals` entscheidet über Inhaltsgleichheit."
+      ],
+      "related": [
+        "Hash-Tabelle",
+        "Kollision in einer Hash-Tabelle",
+        "intern()",
+        "Inhaltsgleichheit und Objektidentität bei Strings"
+      ],
+      "heading": "5.5 Vollständige Pool-Suche"
+    },
+    {
+      "id": "eip-15-k19",
+      "term": "Kollision in einer Hash-Tabelle",
+      "kind": "concept",
+      "short": "Eine Kollision liegt vor, wenn verschiedene Schlüssel denselben Hashcode oder denselben Bucket haben.",
+      "explanation": "Gleiche Hashcodes beweisen keine gleichen Inhalte; verschiedene Strings können denselben Hashcode liefern. Auch verschiedene Hashcodes können auf denselben Bucket abgebildet werden. Eine Hash-Tabelle hält mehrere Kandidaten im Bucket und unterscheidet sie mit `equals`.",
+      "example": "`\"Aa\"` und `\"BB\"` haben beide den Java-String-Hashcode `2112` und landen bei 1024 Buckets im Bucket `64`, obwohl `equals` für sie `false` ergibt.",
+      "pitfalls": [
+        "Ungleiche Schlüssel dürfen denselben Hashcode haben.",
+        "Ein gleicher Bucket-Index bedeutet nicht zwingend einen gleichen Hashcode."
+      ],
+      "related": [
+        "Hash-Tabelle",
+        "equals-/hashCode-Vertrag",
+        "Bucket-Suche im Hash-Pool"
+      ],
+      "heading": "4.4 Kollisionen"
+    },
+    {
+      "id": "eip-15-k20",
+      "term": "Hashfunktion und Verteilung",
+      "kind": "definition",
+      "short": "Eine Hashfunktion bildet einen Schlüssel auf einen Hashwert ab, der die Suche auf einen Bucket eingrenzt.",
+      "explanation": "Eine brauchbare Hashfunktion berücksichtigt relevante Teile des Schlüssels und verteilt erwartete Eingaben möglichst gleichmäßig. Die Funktion $h_0(s)=s_0+s_{k-1}$ reagiert nicht auf Änderungen in der Mitte. Die Summe aller Zeichenpositionen, $h_1(s)=\\sum_{i=0}^{k-1}s_i$, erkennt mehr Änderungen, ignoriert aber deren Reihenfolge.",
+      "example": "Die Summenfunktion ergibt für `\"add\"` und `\"dad\"` denselben Wert, weil beide dieselben Zeichen enthalten.",
+      "pitfalls": [
+        "Ein Hashwert ist kein eindeutiger Fingerabdruck eines Schlüssels.",
+        "Gute Verteilung bei zufälligen Daten garantiert keine gute Verteilung für gezielt gewählte Eingaben."
+      ],
+      "related": [
+        "Polynomial-Hashing",
+        "Kollision in einer Hash-Tabelle",
+        "Universelles Hashing"
+      ],
+      "heading": "4.5 Hashfunktion: alle Positionen berücksichtigen"
+    },
+    {
+      "id": "eip-15-k21",
+      "term": "Polynomial-Hashing",
+      "kind": "method",
+      "short": "Polynomial-Hashing gewichtet Code-Units positionsabhängig und berücksichtigt dadurch ihre Reihenfolge.",
+      "explanation": "Für Code-Units $s_0,\\ldots,s_{k-1}$ und eine Basis $p$ lautet der mathematische Wert $h(s)=s_0p^{k-1}+s_1p^{k-2}+\\cdots+s_{k-1}$. Er lässt sich iterativ berechnen, indem man mit `h = 0` beginnt und für jede Code-Unit `h = h * p + codeUnit` ausführt. `String.hashCode()` verwendet dieselbe Polynomial-Idee mit $p=31$ und Java-`int`-Überlauf.",
+      "example": "Für `\"add\"` mit $p=7$ ergibt die Folge `0 → 97 → 779 → 5553` den Hashwert `5553`.",
+      "pitfalls": [
+        "Auch ein Polynomial-Hash kann kollidieren.",
+        "Java-`int`-Überlauf ist Teil des resultierenden Hashwerts und macht den Hashcode nicht eindeutig."
+      ],
+      "related": [
+        "Hashfunktion und Verteilung",
+        "Kollision in einer Hash-Tabelle",
+        "Länge, Positionen und Unicode in UTF-16"
+      ],
+      "heading": "4.6 Polynomial-Hash"
+    },
+    {
+      "id": "eip-15-k22",
+      "term": "Load Factor",
+      "kind": "notation",
+      "short": "Der Load Factor $\\alpha=n/m$ ist das Verhältnis der gespeicherten Einträge $n$ zur Anzahl der Buckets $m$.",
+      "explanation": "Bei gleichmäßiger Verteilung beschreibt $\\alpha$ die durchschnittliche Bucket-Länge. Ein kleiner oder begrenzter Load Factor hält die erwartete Zahl der Kandidaten pro Bucket klein. Schlechte Verteilung kann trotzdem einzelne lange Buckets erzeugen.",
+      "example": "Bei $n=1000$ Einträgen und $m=250$ Buckets ist $\\alpha=4$.",
+      "pitfalls": [
+        "$\\alpha$ ist ein Durchschnitt und sagt nicht, dass jeder Bucket genau $\\alpha$ Einträge enthält."
+      ],
+      "related": [
+        "Hash-Tabelle",
+        "Resize einer Hash-Tabelle",
+        "Universelles Hashing"
+      ],
+      "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+    },
+    {
+      "id": "eip-15-k23",
+      "term": "Universelles Hashing",
+      "kind": "concept",
+      "short": "Universelles Hashing begrenzt für jedes feste Paar verschiedener Schlüssel die Kollisionswahrscheinlichkeit einer zufällig gewählten Hashfunktion.",
+      "explanation": "Eine Familie von Hashfunktionen heißt universell, wenn für verschiedene Schlüssel $x$ und $y$ bei zufälliger Wahl aus der Familie gilt: $\\Pr[h(x)=h(y)]\\leq 1/m$, bei $m$ Buckets. Für ein festes, nicht gespeichertes Suchwort und $n$ gespeicherte Wörter folgt daraus ein Erwartungswert von höchstens $n/m$ Vergleichen im Bucket. Diese Schranke gilt im Erwartungswert über die zufällige Wahl der Funktion, nicht für jeden einzelnen Lauf.",
+      "example": "Für $n=1000$ und $m=250$ beträgt die erwartete Zahl der gespeicherten Wörter im Such-Bucket höchstens $4$.",
+      "pitfalls": [
+        "Eine einzelne Hashfunktion ist nicht automatisch universell.",
+        "Gezielt gewählte Eingaben können bei einer festen Hashfunktion ungünstig zusammenfallen."
+      ],
+      "related": [
+        "Hashfunktion und Verteilung",
+        "Kollision in einer Hash-Tabelle",
+        "Load Factor"
+      ],
+      "heading": "4.7 Gute Verteilung und universelles Hashing"
+    },
+    {
+      "id": "eip-15-k24",
+      "term": "Generics und Type Erasure",
+      "kind": "definition",
+      "short": "Java prüft generische Typargumente überwiegend zur Compile-Zeit und entfernt sie bei der Type Erasure weitgehend aus dem Laufzeittyp.",
+      "explanation": "`List<String>` und `List<Integer>` werden zur Laufzeit grundsätzlich zu `List`; ein unbeschränktes `T` wird typischerweise durch `Object` ersetzt. Deshalb kann `instanceof List<?>` den Listentyp prüfen, `instanceof List<String>` aber nicht. Überladungen, deren Signaturen nach dem Löschen gleich sind, sind ebenfalls nicht erlaubt.",
+      "example": "`show(List<String>)` und `show(List<Integer>)` können nicht gleichzeitig überladen werden, weil beide nach Erasure `show(List)` ergeben.",
+      "pitfalls": [
+        "Generische Typargumente stehen zur Laufzeit nicht allgemein für eine genaue Typprüfung zur Verfügung."
+      ],
+      "related": [
+        "Generics und Invarianz",
+        "Bounds und Wildcards",
+        "Arrays aus generischen Typen"
+      ],
+      "heading": "5.1 Generics und Type Erasure"
+    },
+    {
+      "id": "eip-15-k25",
+      "term": "Wildcard ?",
+      "kind": "definition",
+      "short": "`List<?>` bezeichnet eine Liste mit einem unbekannten Elementtyp.",
+      "explanation": "Ein Element daraus lässt sich sicher als `Object` lesen, weil jeder Referenztyp ein Untertyp von `Object` ist. Ein konkreter Nicht-`null`-Wert lässt sich nicht sicher hinzufügen, weil der tatsächliche Elementtyp unbekannt ist. `null` ist zulässig.",
+      "example": "`Object value = list.get(0);` ist möglich, während `list.add(42);` bei `List<?> list` nicht kompiliert.",
+      "pitfalls": [
+        "`List<?>` ist nicht gleichbedeutend mit `List<Object>`.",
+        "Ein Cast zu `List<Object>` ist unchecked und hebt die Typgarantie nicht sicher auf."
+      ],
+      "related": [
+        "Generics und Type Erasure",
+        "Generics und Invarianz",
+        "Bounds und Wildcards"
+      ],
+      "heading": "5.2 Wildcard"
+    },
+    {
+      "id": "eip-15-k26",
+      "term": "Arrays aus generischen Typen",
+      "kind": "concept",
+      "short": "Ein Array aus einem reifizierbaren Wildcard-Typ ist möglich, ein Array aus einem konkreten generischen Typ wie `List<String>` nicht.",
+      "explanation": "Arrays prüfen beim Speichern den Laufzeittyp, während Typargumente wie `String` nach Type Erasure nicht für eine entsprechende Laufzeitprüfung vorliegen. Deshalb ist `new List<?>[n]` erlaubt, `new List<String>[n]` aber nicht. Ein Cast des Wildcard-Arrays zu `List<String>[]` bleibt unchecked und ist nur sicher, wenn der Code den Arrayinhalt kontrolliert.",
+      "example": "`List<String>[] buckets = (List<String>[]) new List<?>[1024];` ist nur mit einer unchecked-Warnung möglich.",
+      "pitfalls": [
+        "Die Unterdrückung einer Compilerwarnung beweist nicht selbst, dass der Cast sicher ist.",
+        "Das Array sollte privat bleiben und nur mit passenden `List<String>`-Werten befüllt werden."
+      ],
+      "related": [
+        "Generics und Type Erasure",
+        "Wildcard ?",
+        "Kovarianz von Arrays"
+      ],
+      "heading": "5.3 Arrays aus generischen Typen"
+    },
+    {
+      "id": "eip-15-k27",
+      "term": "Math.floorMod für Hashcode-Indizes",
+      "kind": "method",
+      "short": "`Math.floorMod(hash, m)` bildet einen Hashcode bei positivem $m$ auf einen Index zwischen `0` und `m-1` ab.",
+      "explanation": "Hashcodes dürfen negativ sein, Array-Indizes jedoch nicht. Für positives $m$ gilt $0\\leq\\operatorname{floorMod}(hash,m)<m$, sodass das Ergebnis als Bucket-Index verwendet werden kann.",
+      "example": "`Math.floorMod(-3, 4)` ergibt `1`.",
+      "pitfalls": [
+        "`hash % m` kann in Java negativ sein.",
+        "`Math.abs(hash) % m` ist wegen des Sonderfalls `Integer.MIN_VALUE` keine allgemein sichere Alternative."
+      ],
+      "related": [
+        "Hash-Tabelle",
+        "Kollision in einer Hash-Tabelle"
+      ],
+      "heading": "5.4 Negative Hashcodes in Array-Indizes"
+    },
+    {
+      "id": "eip-15-k28",
+      "term": "Resize einer Hash-Tabelle",
+      "kind": "method",
+      "short": "Beim Resize wird die Bucket-Anzahl erhöht und jeder Eintrag für die neue Tabelle neu platziert.",
+      "explanation": "Wird die Bucket-Anzahl von $m$ auf $2m$ verdoppelt, halbiert sich bei gleichbleibendem Eintragsbestand der Load Factor: $\\alpha'=n/(2m)=\\alpha/2$. Für jeden Eintrag muss der Index mit der neuen Bucket-Anzahl berechnet werden; der Hashcode selbst kann wiederverwendet werden. Die einzelne Vergrößerung ist teuer, aber bei Verdopplung verteilt sich ihre Arbeit über viele Einfügungen, was durch amortisierte Analyse beschrieben wird.",
+      "example": "Bei 1000 Einträgen sinkt $\\alpha$ von $4$ bei 250 Buckets auf $2$ bei 500 Buckets. Für den Hashcode `96354` ändern sich die Indizes von `104` bei 250 Buckets auf `354` bei 500 Buckets.",
+      "pitfalls": [
+        "Beim Resize genügt es nicht, nur die Bucket-Arraygröße zu ändern; die Einträge müssen neu verteilt werden.",
+        "Amortisierte konstante Arbeit bedeutet nicht, dass jedes einzelne Resize billig ist."
+      ],
+      "related": [
+        "Load Factor",
+        "Hash-Tabelle",
+        "Amortisierte Analyse"
+      ],
+      "heading": "5.6 Resize und amortisierte Arbeit"
+    },
+    {
+      "id": "eip-15-k29",
+      "term": "equals-/hashCode-Vertrag",
+      "kind": "theorem",
+      "short": "Wenn `a.equals(b)` wahr ist, müssen `a.hashCode()` und `b.hashCode()` gleich sein.",
+      "explanation": "Der Vertrag verlangt gleiche Hashcodes für Objekte, die gemäß `equals` gleich sind. Für ungleiche Objekte dürfen Hashcodes gleich sein; eine Hash-Tabelle unterscheidet solche Kollisionen anschließend mit `equals`. Eine passende `hashCode`-Implementierung ist deshalb nötig, wenn `equals` überschrieben wird.",
+      "example": "Zwei verschiedene Strings dürfen denselben Hashcode haben, ohne dass `equals` wahr ist.",
+      "pitfalls": [
+        "Gleiche Hashcodes beweisen keine Gleichheit gemäß `equals`.",
+        "Eine `equals`-Implementierung ohne passenden `hashCode` kann die Suche in Hash-Tabellen fehlerhaft machen."
+      ],
+      "related": [
+        "Inhaltsgleichheit und Objektidentität bei Strings",
+        "Kollision in einer Hash-Tabelle",
+        "equals und hashCode"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-15-k30",
+      "term": "Stabilität von Hash-Schlüsseln",
+      "kind": "concept",
+      "short": "Ein als Hash-Schlüssel gespeichertes Objekt darf sich nicht in Zuständen ändern, die `equals` oder `hashCode` beeinflussen.",
+      "explanation": "Eine Hash-Tabelle sucht einen Schlüssel anhand seines Hashcodes im zugehörigen Bucket. Ändert sich der Hashcode nach dem Einfügen, kann die Tabelle das Objekt weiter im alten Bucket halten und bei einer Suche im neuen Bucket nicht finden. Dasselbe Problem entsteht, wenn sich ein für `equals` relevantes Feld ändert.",
+      "example": "Ein Schlüssel wird unter Hashcode `5` in Bucket `5` gespeichert und später so verändert, dass sein Hashcode `9` ist; eine Suche kann ihn nun in Bucket `9` vermuten.",
+      "pitfalls": [
+        "Ein unveränderlicher `String` eignet sich als stabiler Schlüssel; ein veränderliches Objekt muss nicht automatisch stabil sein."
+      ],
+      "related": [
+        "equals-/hashCode-Vertrag",
+        "Hash-Tabelle",
+        "String-Unveränderlichkeit"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-15-k31",
+      "term": "Erreichbarkeit und Garbage Collection",
+      "kind": "concept",
+      "short": "Ein Objekt ist erreichbar, solange eine Kette von Programmreferenzen von einer aktiven Wurzel zu ihm führt.",
+      "explanation": "Ein eigener Pool, auf den das Programm noch zugreifen kann, hält seine Bucket-Arrays, Listenknoten und die darin gespeicherten Strings über Referenzen erreichbar. Die Garbage Collection kann Objekte ohne erreichbare starke Referenzen zurückgewinnen. Bei HotSpot kann ein internierter String gesammelt werden, wenn außerhalb des String-Pools keine starke Referenz auf ihn verbleibt.",
+      "example": "`eigener Pool → Bucket-Array → List-Knoten → String` ist eine Referenzkette, die den String erreichbar hält.",
+      "pitfalls": [
+        "Eine Referenz in einem unerreichbaren Pool hält dessen Inhalte nicht für das Programm erreichbar."
+      ],
+      "related": [
+        "String-Pool und String-Literale",
+        "intern()",
+        "Referenz und Aliasing"
+      ],
+      "heading": "Erreichbarkeit und Garbage Collection"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-03T12:34:40.087Z"
+  }
+}
