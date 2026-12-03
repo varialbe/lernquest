@@ -1,0 +1,2042 @@
+{
+  "schemaVersion": 1,
+  "id": "eip-15",
+  "module": "EIP",
+  "number": 15,
+  "slug": "strings-und-hashing",
+  "title": "Strings und Hashing",
+  "summary": "Strings sind unveränderliche Textwerte; ihre Inhalte vergleicht man mit `equals`, während `==` Referenzen vergleicht. Die Unit behandelt String-Operationen, Unicode, den String-Pool und Hash-Tabellen mit Kollisionen. Außerdem geht es um Hashfunktionen, Resize, Generics und den Vertrag zwischen `equals` und `hashCode`.",
+  "concepts": [
+    "String-Unveränderlichkeit",
+    "StringBuilder",
+    "String-Operationen",
+    "UTF-16-Code-Units und Code Points",
+    "Inhaltsgleichheit und Objektidentität",
+    "String-Pool und intern()",
+    "Hash-Tabelle und Kollisionen",
+    "Hashfunktionen und universelles Hashing",
+    "Load Factor und Resize",
+    "Generics und Type Erasure",
+    "equals-/hashCode-Vertrag",
+    "Erreichbarkeit und Garbage Collection"
+  ],
+  "keyFacts": [
+    "Strings sind unveränderlich; Operationen wie Konkatenation und replace liefern neue Strings.",
+    "StringBuilder ist veränderlich und eignet sich zum schrittweisen Zusammensetzen von Text.",
+    "substring(begin, end) enthält begin, aber nicht end.",
+    "String.length() zählt UTF-16-Code-Units; ein Supplementary Code Point belegt zwei Code-Units.",
+    "equals vergleicht String-Inhalte; == vergleicht Referenzen.",
+    "String-Literale und String-Konstantenausdrücke werden geteilt; new String(...) erzeugt ein neues Objekt.",
+    "intern() liefert die kanonische Referenz, verändert aber nicht automatisch die Variable, auf der es aufgerufen wird.",
+    "Hashcodes können gleich sein, obwohl die Strings verschieden sind; Kollisionen löst man im Bucket mit equals auf.",
+    "Der Load Factor ist α = n/m, wobei n die Einträge und m die Buckets bezeichnet.",
+    "Math.floorMod(hash, m) bildet auch negative Hashcodes auf einen gültigen Bucket-Index ab.",
+    "Polynomial-Hashing berücksichtigt die Reihenfolge der Zeichen durch positionsabhängige Gewichte.",
+    "Bei Type Erasure sind generische Typargumente zur Laufzeit weitgehend entfernt.",
+    "new List<?>[n] ist möglich, new List<String>[n] dagegen nicht.",
+    "Laut equals gleiche Objekte müssen denselben hashCode besitzen; ungleiche Objekte dürfen kollidieren.",
+    "Ein Hash-Schlüssel sollte während seiner Speicherung nicht in Zuständen verändert werden, die equals oder hashCode beeinflussen."
+  ],
+  "tags": [
+    "TUM",
+    "EIP",
+    "Java",
+    "String",
+    "hashing",
+    "hash-table",
+    "generics"
+  ],
+  "links": [],
+  "source": {
+    "file": "EIP/01_Vorlesungen/EIP VO15.md",
+    "sha256": "b64c5d8854c6e92d676bcd2af5d1909012b0735931c0dc319c4300958686e2ef",
+    "commit": "2b3df3208d6cc8e5b067ffa10b4bfd9f0d3b7a60"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-03T12:19:37.911Z",
+    "review": {
+      "checked": 44,
+      "fixed": 7,
+      "removed": 0,
+      "notes": "44 Fragen geprüft. Eine Erklärung war abgeschnitten; das Verify-Skript der Multi-Frage zu universellem Hashing gab nur eine Option aus statt a,b,d. Mermaid-Knotentexte mit Sonderzeichen wurden zur gültigen Syntax in Anführungszeichen gesetzt."
+    }
+  },
+  "levels": [
+    {
+      "id": "eip-15-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "eip-15-l1-q01",
+          "type": "single",
+          "prompt": "Was bedeutet es, dass ein `String` unveränderlich ist?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Strings dürfen nur aus Literalen erzeugt werden."
+            },
+            {
+              "id": "b",
+              "text": "Eine Variable vom Typ `String` kann niemals neu zugewiesen werden."
+            },
+            {
+              "id": "c",
+              "text": "Sein Inhalt kann nach der Erzeugung nicht verändert werden; Operationen liefern bei Änderungen einen neuen String."
+            },
+            {
+              "id": "d",
+              "text": "Ein String kann keine anderen Referenzen teilen."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Unveränderlichkeit betrifft den String-Inhalt. Eine Variable kann auf einen anderen String umgebogen werden, doch der bisherige String bleibt unverändert.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": null
+          },
+          "difficulty": 1,
+          "concepts": [
+            "String-Unveränderlichkeit"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q02",
+          "type": "cloze",
+          "prompt": "Bei `substring(begin, end)` ist der Index `begin` ___ und der Index `end` ausgeschlossen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "nur bei leeren Strings gültig"
+            },
+            {
+              "id": "b",
+              "text": "exklusiv"
+            },
+            {
+              "id": "c",
+              "text": "inklusiv"
+            },
+            {
+              "id": "d",
+              "text": "der erste Index hinter dem String-Ende"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`substring(begin, end)` nimmt das Zeichen an `begin` mit und endet vor `end`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.3 Teilstrings und Aufteilen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "String-Operationen"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q03",
+          "type": "truefalse",
+          "prompt": "Bei zwei String-Referenzen prüft `==`, ob die Texte denselben Inhalt haben.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`==` vergleicht bei Referenzen die Objektidentität. Für gleichen Text verwendet man `equals`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.5 Gleichheit vs. Reihenfolge"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Inhaltsgleichheit und Objektidentität"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q04",
+          "type": "multi",
+          "prompt": "Ein Java-String enthält `\"😀\"`. Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`length()` liefert 2."
+            },
+            {
+              "id": "b",
+              "text": "`codePointCount(0, length())` liefert 1."
+            },
+            {
+              "id": "c",
+              "text": "`length()` zählt immer Unicode-Code-Points."
+            },
+            {
+              "id": "d",
+              "text": "Jedes einzelne `char` ist zwingend ein vollständiges Unicode-Zeichen."
+            }
+          ],
+          "correct": [
+            "a",
+            "b"
+          ],
+          "explanation": "Das Supplementary Code Point `😀` benötigt zwei UTF-16-Code-Units, bildet aber einen Code Point. `length()` zählt Code-Units.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.1 Länge, Positionen und Unicode"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "UTF-16-Code-Units und Code Points"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q05",
+          "type": "single",
+          "prompt": "Was liefert `\"banana\".indexOf('x')`, wenn das Zeichen nicht vorkommt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0`"
+            },
+            {
+              "id": "b",
+              "text": "`6`"
+            },
+            {
+              "id": "c",
+              "text": "`-1`"
+            },
+            {
+              "id": "d",
+              "text": "Eine Exception wegen des fehlenden Zeichens"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Vorwärts- und Rückwärtssuche liefern `-1`, wenn es keinen Treffer gibt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.2 Suchen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "String-Operationen"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q06",
+          "type": "single",
+          "prompt": "Welche Aussage über `StringBuilder` ist richtig?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`append` erzeugt immer einen neuen `StringBuilder` und lässt den bisherigen unverändert."
+            },
+            {
+              "id": "b",
+              "text": "`StringBuilder` kann nur einen einzelnen Textschritt speichern."
+            },
+            {
+              "id": "c",
+              "text": "`toString()` macht den Builder dauerhaft unveränderlich."
+            },
+            {
+              "id": "d",
+              "text": "`append` kann den Builder verändern; `toString()` liefert einen unveränderlichen String."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Builder ist veränderlich. `toString()` liefert einen unveränderlichen Snapshot seines aktuellen Inhalts.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "1.2 Text in mehreren Schritten bauen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "StringBuilder",
+            "String-Unveränderlichkeit"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q07",
+          "type": "multi",
+          "prompt": "Welche Aussagen über String-Literale und `new String(...)` sind richtig? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`final` macht gleiche Strings automatisch zu derselben Referenz."
+            },
+            {
+              "id": "b",
+              "text": "Zwei gleiche String-Literale können dieselbe Referenz haben."
+            },
+            {
+              "id": "c",
+              "text": "Ein Compile-Zeit-Konstantenausdruck wie `\"a\" + \"bc\"` kann dieselbe Pool-Referenz wie `\"abc\"` verwenden."
+            },
+            {
+              "id": "d",
+              "text": "`new String(\"abc\")` muss dieselbe Referenz wie das Literal zurückgeben."
+            }
+          ],
+          "correct": [
+            "b",
+            "c"
+          ],
+          "explanation": "Literale und String-Konstantenausdrücke werden interniert. `new String(...)` erzeugt ein neues Objekt; `final` verhindert nur eine spätere Neuzuweisung.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "3.1 Literale werden geteilt"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String-Pool und intern()",
+            "Inhaltsgleichheit und Objektidentität"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q08",
+          "type": "cloze",
+          "prompt": "Zwei verschiedene Wörter können denselben Bucket auswählen. Die Kollision löst man dort durch einen Vergleich mit ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`intern` ohne Textvergleich"
+            },
+            {
+              "id": "b",
+              "text": "`compareTo` auf den Hashcodes"
+            },
+            {
+              "id": "c",
+              "text": "`equals`"
+            },
+            {
+              "id": "d",
+              "text": "`==`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Gleiche Bucket-Indizes beweisen keine gleichen Inhalte. Der Pool unterscheidet Einträge im Bucket mit `equals`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.4 Kollisionen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Hash-Tabelle und Kollisionen",
+            "Inhaltsgleichheit und Objektidentität"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q09",
+          "type": "single",
+          "prompt": "Eine Tabelle enthält $n$ Einträge und $m$ Buckets. Wie lautet ihr Load Factor?",
+          "options": [
+            {
+              "id": "a",
+              "text": "$\\alpha = m/n$"
+            },
+            {
+              "id": "b",
+              "text": "$\\alpha = n/m$"
+            },
+            {
+              "id": "c",
+              "text": "$\\alpha = n-m$"
+            },
+            {
+              "id": "d",
+              "text": "$\\alpha = n+m$"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Der Load Factor ist die Zahl der Einträge geteilt durch die Zahl der Buckets: $\\alpha=n/m$.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Load Factor und Resize",
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q10",
+          "type": "truefalse",
+          "prompt": "Ein Array vom Typ `List<String>[]` kann in Java direkt mit `new List<String>[1024]` erzeugt werden.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Das generische Typargument ist zur Laufzeit wegen Type Erasure nicht prüfbar. Erlaubt ist etwa `new List<?>[1024]`, gefolgt von einem unchecked Cast.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.3 Arrays aus generischen Typen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Generics und Type Erasure"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q11",
+          "type": "single",
+          "prompt": "Zwei Objekte gelten laut `equals` als gleich. Welche Bedingung muss für ihre Hashcodes gelten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Beide Hashcodes müssen nichtnegativ sein."
+            },
+            {
+              "id": "b",
+              "text": "Sie müssen verschiedene `hashCode`-Werte haben."
+            },
+            {
+              "id": "c",
+              "text": "Ihre Hashcodes müssen mit ihren Objektidentitäten übereinstimmen."
+            },
+            {
+              "id": "d",
+              "text": "Sie müssen denselben `hashCode` haben."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Vertrag verlangt gleiche Hashcodes für laut `equals` gleiche Objekte. Für ungleiche Objekte sind gleiche Hashcodes erlaubt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": null
+          },
+          "difficulty": 2,
+          "concepts": [
+            "equals-/hashCode-Vertrag"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-15-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "eip-15-l2-q01-r1",
+          "type": "code_output",
+          "prompt": "Welche zwei Zeilen gibt der Java-Code aus? In Java sind `String`-Werte unveränderlich: `+` erzeugt einen neuen String, und die Zuweisung ändert nur die Referenz der linken Variable.",
+          "context": {
+            "type": "code",
+            "content": "String current = \"cat\";\nString saved = current;\ncurrent = current + \"s\";\nwrite(saved);\nwrite(current);",
+            "language": "java",
+            "caption": "Die beiden Aufrufe von write geben je eine Zeile aus."
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Zuerst `cats`, dann `cat`"
+            },
+            {
+              "id": "b",
+              "text": "Zuerst `cat`, dann `cats`"
+            },
+            {
+              "id": "c",
+              "text": "Zuerst `cat`, dann `cat`"
+            },
+            {
+              "id": "d",
+              "text": "Zuerst `cats`, dann `cats`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`saved` erhält zunächst dieselbe Referenz wie `current`. Die Konkatenation erzeugt den neuen String `cats` und weist dessen Referenz nur `current` zu. Daher bleiben die Ausgaben `cat` und `cats`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "1.1 Referenzen können geteilt werden"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "String-Unveränderlichkeit",
+            "Referenzen",
+            "Konkatenation"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q02",
+          "type": "code_output",
+          "prompt": "Was gibt dieser Code aus?",
+          "context": {
+            "type": "code",
+            "content": "write(\"cde\".substring(1, 2));",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine Exception, weil `end` ausgeschlossen ist."
+            },
+            {
+              "id": "b",
+              "text": "`d`"
+            },
+            {
+              "id": "c",
+              "text": "`cde`"
+            },
+            {
+              "id": "d",
+              "text": "`e`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Der Startindex 1 ist enthalten und der Endindex 2 ausgeschlossen; ausgewählt wird daher nur das Zeichen an Position 1.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.3 Teilstrings und Aufteilen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String-Operationen"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q03",
+          "type": "calc",
+          "prompt": "Berechne den Polynomial-Hash für `\"add\"` mit $p=7$. Verwende $h_0=0$ und verarbeite die Zeichen von links nach rechts mit $h \\leftarrow h\\cdot p + \\operatorname{charAt}(i)$; dabei gilt `a` = 97 und `d` = 100.",
+          "options": [
+            {
+              "id": "a",
+              "text": "5679"
+            },
+            {
+              "id": "b",
+              "text": "5553"
+            },
+            {
+              "id": "c",
+              "text": "779"
+            },
+            {
+              "id": "d",
+              "text": "297"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Folge ist $0\\to97\\to779\\to5553$: erst `a`, dann das erste `d`, dann das zweite `d` verarbeiten.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.6 Polynomial-Hash"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hashfunktionen und universelles Hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q04",
+          "type": "code_output",
+          "prompt": "Was geben die beiden Ausdrücke für `face` aus?",
+          "context": {
+            "type": "code",
+            "content": "String face = \"\\uD83D\\uDE00\";\nwrite(face.length());\nwrite(face.codePointCount(0, face.length()));",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Zuerst `1`, dann `1`"
+            },
+            {
+              "id": "b",
+              "text": "Zuerst `2`, dann `2`"
+            },
+            {
+              "id": "c",
+              "text": "Zuerst `1`, dann `2`"
+            },
+            {
+              "id": "d",
+              "text": "Zuerst `2`, dann `1`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Text besteht aus zwei UTF-16-Code-Units, die zusammen einen Code Point bilden.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.1 Länge, Positionen und Unicode"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "UTF-16-Code-Units und Code Points"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q05",
+          "type": "calc",
+          "prompt": "Ein Hashcode ist `-3`, die Tabelle hat `4` Buckets. Welcher Index entsteht mit `Math.floorMod(hash, 4)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "-3"
+            },
+            {
+              "id": "b",
+              "text": "4"
+            },
+            {
+              "id": "c",
+              "text": "3"
+            },
+            {
+              "id": "d",
+              "text": "1"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`floorMod(-3, 4)` liegt im gültigen Bereich 0 bis 3 und ergibt 1.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.4 Negative Hashcodes in Array-Indizes"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q06",
+          "type": "code_output",
+          "prompt": "Was geben die beiden Ausdrücke aus?",
+          "context": {
+            "type": "code",
+            "content": "String literal = \"abc\";\nString fromArray = new String(new char[] {'a', 'b', 'c'});\nwrite(literal.equals(fromArray));\nwrite(literal == fromArray);",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Zweimal `true`"
+            },
+            {
+              "id": "b",
+              "text": "Zuerst `false`, dann `true`"
+            },
+            {
+              "id": "c",
+              "text": "Zuerst `true`, dann `false`"
+            },
+            {
+              "id": "d",
+              "text": "Zweimal `false`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Beide Strings haben denselben Inhalt, aber `new String(...)` erzeugt ein anderes Objekt. Daher ist `equals` wahr und `==` falsch.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.5 Gleichheit vs. Reihenfolge"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Inhaltsgleichheit und Objektidentität"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q07",
+          "type": "diagram",
+          "prompt": "Der Pool enthält bereits einen String mit demselben Inhalt wie der neue String. Was liefert `intern()` in diesem Fall?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    X[\"neuer String\"] --> Q{\"gleicher Inhalt im Pool?\"}\n    Q -->|ja| R[\"Pool-Referenz zurückgeben\"]\n    Q -->|nein| A[\"String als Repräsentant aufnehmen\"]\n    A --> R",
+            "caption": "Entscheidung beim Kanonisieren eines Strings"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Immer `null`"
+            },
+            {
+              "id": "b",
+              "text": "Den Hashcode als `String`"
+            },
+            {
+              "id": "c",
+              "text": "Eine neue Kopie des Strings"
+            },
+            {
+              "id": "d",
+              "text": "Die im Pool gespeicherte kanonische Referenz"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Beim gleichen Inhalt im Pool gibt `intern()` die kanonische Pool-Referenz zurück.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "3.2"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String-Pool und intern()"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q08",
+          "type": "multi",
+          "prompt": "Vergleiche $h_0(s)=s_0+s_{k-1}$ mit $h_1(s)=\\sum_i s_i$. Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`add` und `dad` haben denselben Wert unter $h_1$."
+            },
+            {
+              "id": "b",
+              "text": "Beide Funktionen verwenden Positionsgewichte für alle Zeichen."
+            },
+            {
+              "id": "c",
+              "text": "Eine Änderung nur in der Mitte eines Wortes beeinflusst $h_0$ nicht."
+            },
+            {
+              "id": "d",
+              "text": "$h_1$ unterscheidet immer zwei Wörter mit denselben Zeichen in anderer Reihenfolge."
+            }
+          ],
+          "correct": [
+            "a",
+            "c"
+          ],
+          "explanation": "$h_0$ berücksichtigt nur erstes und letztes Zeichen. $h_1$ summiert alle Zeichenwerte, ignoriert dabei aber ihre Reihenfolge.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.5 Hashfunktion: alle Positionen berücksichtigen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hashfunktionen und universelles Hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q09-r1",
+          "type": "code_output",
+          "prompt": "Welche zwei Zeilen gibt der Java-Code aus? String-Indizes beginnen bei 0. `indexOf(ch, start)` sucht vorwärts ab `start` einschließlich; `lastIndexOf(ch, start)` sucht rückwärts ab `start` einschließlich. Beide Methoden geben bei einem Treffer dessen Index zurück.",
+          "context": {
+            "type": "code",
+            "content": "String word = \"cabaca\";\nwrite(word.indexOf('a', 2));\nwrite(word.lastIndexOf('a', 4));",
+            "language": "java",
+            "caption": "Die beiden Aufrufe von write geben je eine Zeile aus."
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Zuerst `1`, dann `5`"
+            },
+            {
+              "id": "b",
+              "text": "Zuerst `3`, dann `5`"
+            },
+            {
+              "id": "c",
+              "text": "Zuerst `1`, dann `3`"
+            },
+            {
+              "id": "d",
+              "text": "Zuerst `3`, dann `3`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "In `cabaca` steht `a` an den Indizes 1, 3 und 5. Die Vorwärtssuche ab Index 2 findet Index 3. Die Rückwärtssuche ab Index 4 findet ebenfalls Index 3.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.2 Suchen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String-Suche",
+            "indexOf",
+            "lastIndexOf",
+            "String-Indizes"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q10",
+          "type": "calc",
+          "prompt": "Eine Tabelle hat anfangs $n=1000$ Einträge und $m=250$ Buckets. Nach einer Verdopplung der Bucket-Anzahl, ohne neue Einträge, wie groß ist der Load Factor?",
+          "options": [
+            {
+              "id": "a",
+              "text": "4"
+            },
+            {
+              "id": "b",
+              "text": "500"
+            },
+            {
+              "id": "c",
+              "text": "250"
+            },
+            {
+              "id": "d",
+              "text": "2"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Nach dem Resize gilt $m=500$, also $\\alpha=n/m=1000/500=2$. Die Bucket-Anzahl verdoppelt sich, der Load Factor halbiert sich.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.6 Resize und amortisierte Arbeit"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Load Factor und Resize"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q11",
+          "type": "diagram",
+          "prompt": "Ein Suchwort landet im ausgewählten Bucket. Die Liste ist vollständig durchlaufen und es gab keinen `equals`-Treffer. Welcher nächste Schritt folgt?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    X[\"Suchwort\"] --> H[\"hashCode\"]\n    H --> M[\"floorMod mit Bucket-Anzahl\"]\n    M --> B[\"Bucket-Liste\"]\n    B --> E{\"equals-Treffer?\"}\n    E -->|ja| R[\"gespeicherten Repräsentanten zurück\"]\n    E -->|nein, Ende der Liste| I[\"neuen Eintrag einfügen\"]",
+            "caption": "Suche in einem ausgewählten Bucket"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Wort wird als neuer Eintrag eingefügt."
+            },
+            {
+              "id": "b",
+              "text": "Die Suche springt in den nächsten Bucket."
+            },
+            {
+              "id": "c",
+              "text": "Der erste Eintrag im Bucket wird ohne Vergleich zurückgegeben."
+            },
+            {
+              "id": "d",
+              "text": "Die Tabelle wird zwingend gelöscht und neu erzeugt."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der Pool fügt erst ein, nachdem die Suche im ausgewählten Bucket keinen gleichen String gefunden hat.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash-Tabelle und Kollisionen",
+            "String-Pool und intern()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-15-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "eip-15-l3-q01",
+          "type": "multi",
+          "prompt": "Welche Aussagen über Hashkollisionen und `equals` sind richtig? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Gleiche Hashcodes beweisen, dass zwei Strings laut `equals` gleich sind."
+            },
+            {
+              "id": "b",
+              "text": "Gleiche Objekte gemäß `equals` müssen denselben Hashcode besitzen."
+            },
+            {
+              "id": "c",
+              "text": "Zwei ungleiche Strings dürfen denselben Hashcode besitzen."
+            },
+            {
+              "id": "d",
+              "text": "Ein Bucket muss Kollisionen durch `equals` unterscheiden."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Der Hashcode ist kein eindeutiger Fingerabdruck. Gleichheit verlangt gleiche Hashcodes, aber ungleiche Objekte dürfen kollidieren und werden im Bucket mit `equals` unterschieden.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": null
+          },
+          "difficulty": 3,
+          "concepts": [
+            "equals-/hashCode-Vertrag",
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q02",
+          "type": "code_output",
+          "prompt": "Was geben die beiden Ausgaben aus?",
+          "context": {
+            "type": "code",
+            "content": "StringBuilder builder = new StringBuilder(\"abc\");\nString snapshot = builder.toString();\nbuilder.append(\"d\");\nwrite(builder.toString());\nwrite(snapshot);",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Zuerst `abc`, dann `abcd`"
+            },
+            {
+              "id": "b",
+              "text": "Der Builder wird nach `toString()` unveränderlich."
+            },
+            {
+              "id": "c",
+              "text": "Zweimal `abcd`"
+            },
+            {
+              "id": "d",
+              "text": "Zuerst `abcd`, dann `abc`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`snapshot` enthält den unveränderlichen Stand zum Zeitpunkt von `toString()`. Das spätere `append` verändert nur den Builder.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "1.2 Text in mehreren Schritten bauen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "StringBuilder",
+            "String-Unveränderlichkeit"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q03",
+          "type": "calc",
+          "prompt": "In `\"banana\"` wird `indexOf('a', 2)` aufgerufen. Der Startindex ist inklusive. Welchen Index liefert die Suche?",
+          "options": [
+            {
+              "id": "a",
+              "text": "-1"
+            },
+            {
+              "id": "b",
+              "text": "1"
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "3"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Suche startet bei Index 2. Dort steht `n`; das nächste `a` steht an Index 3.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.2 Suchen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "String-Operationen"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q04",
+          "type": "truefalse",
+          "prompt": "`\"abc\".substring(1, 3)` enthält die Zeichen an den Indizes 1 und 2, aber nicht das Zeichen an Index 3.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Der Anfang ist inklusiv und das Ende exklusiv. Bei `\"abc\"` enthält das Ergebnis `b` und `c`, aber nicht das Zeichen an Index 3.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.3 Teilstrings und Aufteilen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "String-Operationen"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q05",
+          "type": "cloze",
+          "prompt": "Die Funktion $h_0(s)=s_0+s_{k-1}$ verändert ihren Wert nicht, wenn sich ausschließlich ein Zeichen ___ verändert.",
+          "options": [
+            {
+              "id": "a",
+              "text": "in der Mitte"
+            },
+            {
+              "id": "b",
+              "text": "am Anfang"
+            },
+            {
+              "id": "c",
+              "text": "am Ende"
+            },
+            {
+              "id": "d",
+              "text": "an beiden Enden"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "$h_0$ addiert nur das erste und das letzte Zeichen. Zeichenpositionen dazwischen gehen nicht in die Funktion ein.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.5 Hashfunktion: alle Positionen berücksichtigen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hashfunktionen und universelles Hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q06",
+          "type": "diagram",
+          "prompt": "Zwei Objekte erfüllen `a.equals(b)`. Welche Bedingung muss im gezeigten Vertrag gelten?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n    E{\"a.equals(b)?\"} -->|true| H[\"Gleicher hashCode erforderlich\"]\n    E -->|false| C[\"Gleicher hashCode möglich: Kollision\"]\n    C --> B[\"Im Bucket mit equals unterscheiden\"]",
+            "caption": "Folgen des equals-/hashCode-Vertrags"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Beide Objekte müssen dieselbe Referenz sein."
+            },
+            {
+              "id": "b",
+              "text": "Der Vertrag verlangt, dass jedes ungleiche Objekt einen anderen Hashcode hat."
+            },
+            {
+              "id": "c",
+              "text": "`a.hashCode()` und `b.hashCode()` müssen gleich sein."
+            },
+            {
+              "id": "d",
+              "text": "Ihre Hashcodes müssen verschieden sein."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Vertrag fordert gleiche Hashcodes für laut `equals` gleiche Objekte. Er fordert keine eindeutigen Hashcodes für ungleiche Objekte.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": null
+          },
+          "difficulty": 3,
+          "concepts": [
+            "equals-/hashCode-Vertrag"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q07",
+          "type": "single",
+          "prompt": "Ein Hashcode kann negativ sein, die Bucket-Anzahl ist positiv. Warum eignet sich `Math.floorMod(hash, m)` für den Index?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es macht den Hashcode eindeutig für jeden String."
+            },
+            {
+              "id": "b",
+              "text": "Es verhindert alle Kollisionen."
+            },
+            {
+              "id": "c",
+              "text": "Es liefert einen Index im Bereich von 0 bis $m-1$."
+            },
+            {
+              "id": "d",
+              "text": "Es erzwingt, dass der Hashcode positiv wird, bevor er gespeichert wird."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Für positives $m$ liegt `floorMod(hash, m)` immer zwischen 0 und $m-1$, also im gültigen Indexbereich.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.4 Negative Hashcodes in Array-Indizes"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q08",
+          "type": "multi",
+          "prompt": "Welche Folgen hat Type Erasure für generische Typen? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`show(List<String>)` und `show(List<Integer>)` können wegen unterschiedlicher Erasure-Signaturen überladen werden."
+            },
+            {
+              "id": "b",
+              "text": "`x instanceof List<String>` ist möglich, weil der Elementtyp zur Laufzeit erhalten bleibt."
+            },
+            {
+              "id": "c",
+              "text": "`List<String>` und `List<Integer>` werden zur Laufzeit weitgehend zu `List`."
+            },
+            {
+              "id": "d",
+              "text": "`x instanceof List<?>` kann prüfen, ob `x` eine Liste ist."
+            }
+          ],
+          "correct": [
+            "c",
+            "d"
+          ],
+          "explanation": "Die Elementtypen sind nach Erasure nicht zur Laufzeit prüfbar. Deshalb ist `List<?>` prüfbar, `List<String>` nicht; beide gezeigten Methodensignaturen erlöschen zu `show(List)`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.1 Generics und Type Erasure"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Generics und Type Erasure"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q09",
+          "type": "truefalse",
+          "prompt": "Java erlaubt `new List<?>[1024]`, verbietet aber `new List<String>[1024]`.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Der rohe Laufzeittyp `List` ist prüfbar. Das generische Argument `String` ist nach Type Erasure nicht verfügbar, daher kann das Array seinen Elementtyp nicht zur Laufzeit prüfen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.3 Arrays aus generischen Typen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Generics und Type Erasure"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q10",
+          "type": "multi",
+          "prompt": "Eine Hash-Tabelle wird verdoppelt und alle Einträge werden neu platziert. Welche Aussagen treffen zu? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Hashcode kann wiederverwendet werden, aber der Index wird mit der neuen Bucket-Anzahl neu berechnet."
+            },
+            {
+              "id": "b",
+              "text": "Die Buckets bleiben unverändert, weil jeder Hashcode gleich bleibt."
+            },
+            {
+              "id": "c",
+              "text": "Bei unveränderter Eintragszahl halbiert sich der Load Factor."
+            },
+            {
+              "id": "d",
+              "text": "Eine einzelne Vergrößerung ist kostenlos, weil die Arbeit amortisiert betrachtet wird."
+            }
+          ],
+          "correct": [
+            "a",
+            "c"
+          ],
+          "explanation": "Verdoppelt man $m$ bei gleichem $n$, wird $n/m$ halb so groß. Derselbe Hashcode kann mit dem neuen Modulus einen anderen Bucket ergeben; die einzelne Vergrößerung bleibt arbeitsintensiv.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.6 Resize und amortisierte Arbeit"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Load Factor und Resize",
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q11",
+          "type": "code_output",
+          "prompt": "Was geben die Hashberechnungen aus? Für beide Strings wird `h = 31*h + char` mit Java-`int`-Rechnung verwendet.",
+          "context": {
+            "type": "code",
+            "content": "String first = \"Aa\";\nString second = \"BB\";\nwrite(first.hashCode());\nwrite(second.hashCode());",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`Aa` hat `2112`, `BB` hat `2048`."
+            },
+            {
+              "id": "b",
+              "text": "`Aa` hat `2048`, `BB` hat `2112`."
+            },
+            {
+              "id": "c",
+              "text": "Beide Hashcodes sind verschieden, weil die Strings verschieden sind."
+            },
+            {
+              "id": "d",
+              "text": "Beide Hashcodes sind `2112`."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Für `Aa` ergibt sich $65\\cdot31+97=2112$; für `BB` ergibt sich $66\\cdot31+66=2112$. Gleiche Hashcodes beweisen keine Textgleichheit.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.4 Kollisionen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Hashfunktionen und universelles Hashing",
+            "Hash-Tabelle und Kollisionen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-15-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "eip-15-l4-q01",
+          "type": "code_output",
+          "prompt": "Was gibt der Code aus?",
+          "context": {
+            "type": "code",
+            "content": "String original = \"red\";\nString shared = original;\nString changed = original.replace('r', 'b');\nwrite(shared);\nwrite(changed);\nwrite(shared.equals(changed));",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Zuerst `bed`, dann `red`, dann `false`"
+            },
+            {
+              "id": "b",
+              "text": "Zuerst `bed`, dann `bed`, dann `true`"
+            },
+            {
+              "id": "c",
+              "text": "Zuerst `red`, dann `bed`, dann `false`"
+            },
+            {
+              "id": "d",
+              "text": "Zuerst `red`, dann `red`, dann `true`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`shared` zeigt weiter auf `red`. `replace` liefert den neuen String `bed`; die beiden Inhalte sind verschieden, daher ist `equals` falsch.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.4 Operationen liefern neue Strings"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "String-Unveränderlichkeit",
+            "Inhaltsgleichheit und Objektidentität"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q02",
+          "type": "calc",
+          "prompt": "Für `add` und `dad` gilt `a` = 97, `d` = 100. Berechne jeweils die Summe aller Zeichenwerte und den Polynomial-Hash mit $p=7$. Welche Aussage stimmt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Zeichensummen unterscheiden sich, aber die Polynomial-Hashes sind gleich."
+            },
+            {
+              "id": "b",
+              "text": "Die Zeichensummen und Polynomial-Hashes sind beide gleich."
+            },
+            {
+              "id": "c",
+              "text": "Beide Zeichensummen und beide Polynomial-Hashes unterscheiden sich."
+            },
+            {
+              "id": "d",
+              "text": "Die Zeichensummen sind gleich, aber die Polynomial-Hashes unterscheiden sich."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Beide Summen betragen $97+100+100=297$. Die gewichteten Hashes unterscheiden sich: `add` ergibt 5553, `dad` ergibt 5679.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.5 Hashfunktion: alle Positionen berücksichtigen"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Hashfunktionen und universelles Hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q03",
+          "type": "multi",
+          "prompt": "Eine Tabelle hat $n=1000$ Einträge und $m=250$ Buckets. Welche Aussagen über universelles Hashing treffen zu? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Für jedes feste Paar verschiedener Wörter ist die Kollisionswahrscheinlichkeit höchstens $1/250$."
+            },
+            {
+              "id": "b",
+              "text": "Ein gleicher Hashcode beweist, dass zwei Wörter gleich sind."
+            },
+            {
+              "id": "c",
+              "text": "Für ein festes nicht vorhandenes Suchwort sind höchstens 4 Bucket-Vergleiche zu erwarten."
+            },
+            {
+              "id": "d",
+              "text": "Der Load Factor ist 4."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Die Kollisionsschranke ist $1/m=1/250$, und die erwartete Zahl der Vergleiche ist höchstens $n/m=4$. Gleiche Hashcodes beweisen keine Gleichheit.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.7 Gute Verteilung und universelles Hashing"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Hashfunktionen und universelles Hashing",
+            "Load Factor und Resize",
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q04",
+          "type": "diagram",
+          "prompt": "Das Suchwort und ein gespeicherter String haben denselben Bucket-Index, aber `equals` liefert `false`. Welche Folge passt zum Ablauf?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    X[\"Suchwort\"] --> H[\"hashCode\"]\n    H --> M[\"floorMod mit Bucket-Anzahl\"]\n    M --> B[\"Bucket-Liste\"]\n    B --> E{\"equals-Treffer?\"}\n    E -->|ja| R[\"gespeicherten Repräsentanten zurück\"]\n    E -->|nein, Ende der Liste| I[\"neuen Eintrag einfügen\"]",
+            "caption": "Hashcode wählt den Bucket; equals entscheidet über den Treffer"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Eintrag wird mit den weiteren Listenelementen verglichen; nach erfolgloser Suche wird er neu eingefügt."
+            },
+            {
+              "id": "b",
+              "text": "Der gespeicherte String wird sofort zurückgegeben, weil der Bucket übereinstimmt."
+            },
+            {
+              "id": "c",
+              "text": "Die Hash-Tabelle kann keine Kollisionen verarbeiten und bricht ab."
+            },
+            {
+              "id": "d",
+              "text": "Der Suchvorgang springt direkt zum String-Pool der JVM."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der Bucket schränkt die Suche ein, entscheidet aber keine Gleichheit. Die Liste wird mit `equals` geprüft; nur bei keinem Treffer wird ein neuer Repräsentant eingefügt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Hash-Tabelle und Kollisionen",
+            "String-Pool und intern()"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q05",
+          "type": "truefalse",
+          "prompt": "Nach `String canonical = copy.intern();` bleibt die Variable `copy` automatisch auf die kanonische Referenz umgebogen.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`intern()` liefert eine Referenz zurück, ändert aber nicht automatisch die Variable `copy`. Die Zuweisung an `canonical` speichert das Ergebnis.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "3.2"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "String-Pool und intern()"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q06",
+          "type": "code_output",
+          "prompt": "Eine Implementierung vergleicht Strings mit `equals` auf Inhalte und mit `==` auf Referenzidentität. Was geben die Ausdrücke aus?",
+          "context": {
+            "type": "code",
+            "content": "String first = \"cat\";\nString second = new String(\"cat\");\nwrite(first.equals(second));\nwrite(first == second);",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Zweimal `true`"
+            },
+            {
+              "id": "b",
+              "text": "Zuerst `false`, dann `true`"
+            },
+            {
+              "id": "c",
+              "text": "Zweimal `false`"
+            },
+            {
+              "id": "d",
+              "text": "Zuerst `true`, dann `false`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Strings haben denselben Inhalt, aber `new String(...)` erzeugt ein anderes Objekt. `equals` ist wahr, `==` ist falsch.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO4.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Inhaltsgleichheit und Objektidentität",
+            "String-Unveränderlichkeit"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q07",
+          "type": "multi",
+          "prompt": "Ein Pool verwendet `List<String>` und Type Erasure. Welche Aussagen treffen zu? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`instanceof List<String>` ist möglich, weil die JVM den Elementtyp sicher kennt."
+            },
+            {
+              "id": "b",
+              "text": "`instanceof List<?>` kann prüfen, ob ein Objekt eine Liste ist."
+            },
+            {
+              "id": "c",
+              "text": "Ein Typparameter `String` in einem List-Array kann zur Laufzeit die Array-Schreibzugriffe prüfen."
+            },
+            {
+              "id": "d",
+              "text": "`List<String>` ist kein Subtyp von `List<Object>`."
+            }
+          ],
+          "correct": [
+            "b",
+            "d"
+          ],
+          "explanation": "Generische Typen sind invariant, und nach Type Erasure ist der Elementtyp zur Laufzeit nicht prüfbar. Der Wildcard-Test prüft den rohen Listentyp.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO13.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Generics und Type Erasure"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q08",
+          "type": "single",
+          "prompt": "Ein Hash-Pool verdoppelt bei Bedarf seine Bucket-Anzahl und platziert alle Einträge neu. Welche Aussage beschreibt die Arbeit passend?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Jede einzelne Einfügung kostet garantiert nur konstante Zeit, auch bei schlechter Verteilung."
+            },
+            {
+              "id": "b",
+              "text": "Das Resize kopiert nur die Bucket-Köpfe; Einträge werden nicht neu platziert."
+            },
+            {
+              "id": "c",
+              "text": "Amortisierte Analyse bedeutet, dass die Vergrößerung keine Arbeit verursacht."
+            },
+            {
+              "id": "d",
+              "text": "Ein einzelnes Resize kann teuer sein; bei Verdopplung verteilt sich diese Arbeit amortisiert über viele Einfügungen."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Das Neuplatzieren aller Einträge macht eine einzelne Vergrößerung teuer. Bei Verdopplung wird diese Arbeit über viele Einfügungen amortisiert; schlechte Verteilung kann trotzdem lange Suchen verursachen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO9.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Load Factor und Resize"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q09",
+          "type": "code_output",
+          "prompt": "Was geben die drei Prüfungen aus? Für `compareTo` ist nur das Vorzeichen relevant.",
+          "context": {
+            "type": "code",
+            "content": "write(\"abc\".compareTo(\"abd\") < 0);\nwrite(\"ab\".compareTo(\"abc\") < 0);\nwrite(\"abc\".compareTo(\"abc\"));",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Zuerst `true`, dann `false`, dann `1`"
+            },
+            {
+              "id": "b",
+              "text": "Zuerst `false`, dann `true`, dann `0`"
+            },
+            {
+              "id": "c",
+              "text": "Zuerst `true`, dann `true`, dann `0`"
+            },
+            {
+              "id": "d",
+              "text": "Zuerst `false`, dann `false`, dann `-1`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`abc` steht lexikographisch vor `abd`; der kürzere String `ab` steht vor seinem längeren Präfix `abc`; gleiche Strings vergleichen sich zu 0.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.5 Gleichheit vs. Reihenfolge"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "String-Operationen"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q10",
+          "type": "multi",
+          "prompt": "Ein Objekt wird als Schlüssel in einer Hash-Tabelle gespeichert. Welche Aussagen sind richtig? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein gespeicherter Hash-Schlüssel wird automatisch entfernt, sobald die Variable, mit der er eingefügt wurde, neu zugewiesen wird."
+            },
+            {
+              "id": "b",
+              "text": "Ändert sich der Hash-relevante Zustand, kann die Tabelle das Objekt weiter im bisherigen Bucket erwarten."
+            },
+            {
+              "id": "c",
+              "text": "Ein Objekt bleibt erreichbar, solange Programmausführung über Referenzen zu ihm gelangen kann."
+            },
+            {
+              "id": "d",
+              "text": "Zustände, die `equals` oder `hashCode` beeinflussen, sollten während der Speicherung nicht geändert werden."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Eine Änderung am Hash-relevanten Zustand kann die erwartete Bucket-Position ändern. Ein Pool hält seine Strings über das Bucket-Array und die Listenknoten erreichbar; die lokale Einfügevariable ist dafür nicht nötig.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO10.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "equals-/hashCode-Vertrag",
+            "Erreichbarkeit und Garbage Collection",
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q11",
+          "type": "diagram",
+          "prompt": "Welche Aussage fasst den dargestellten Weg zu einer Hash-Tabelle korrekt zusammen?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n    S[\"String\"] --> I[\"Unveränderlichkeit\"]\n    S --> O[\"Lesen / Erzeugen / Vergleichen\"]\n    S --> P[\"Pool: kanonische Referenz\"]\n    P --> L[\"Liste: Suche O(n)\"]\n    P --> A[\"Sortiertes Array: Suche O(log n), Einfügen teuer\"]\n    P --> H[\"Hash-Tabelle: Bucket auswählen\"]\n    H --> C[\"Kollision mit equals auflösen\"]\n    H --> R[\"Resize / amortisierte Kosten\"]\n    H --> G[\"Generics und Type Erasure\"]",
+            "caption": "Konzepte und Suchstrukturen der Unit"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Tabelle sortiert alle Einträge und vergleicht sie immer vollständig der Reihe nach."
+            },
+            {
+              "id": "b",
+              "text": "Generics entfernen Kollisionen, bevor Buckets ausgewählt werden."
+            },
+            {
+              "id": "c",
+              "text": "Der Hashcode beweist die Gleichheit, daher ist `equals` überflüssig."
+            },
+            {
+              "id": "d",
+              "text": "Die Tabelle wählt zuerst einen Bucket aus und prüft dort mit `equals`; Resize hält die mittlere Bucket-Länge im Rahmen."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Hash-Tabelle wählt zunächst einen Bucket aus, löst Kollisionen darin mit `equals` auf und kann durch Resize die Bucket-Anzahl erhöhen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "0. Überblick"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Hash-Tabelle und Kollisionen",
+            "Load Factor und Resize",
+            "Generics und Type Erasure"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-15-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Strings im Alltag",
+      "questions": [
+        {
+          "id": "eip-15-l5-q01",
+          "type": "single",
+          "prompt": "Du baust in einem Java-Messenger eine lange Nachricht Stück für Stück aus Textbausteinen zusammen. Welches Werkzeug passt dafür am besten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`hashCode()`"
+            },
+            {
+              "id": "b",
+              "text": "`intern()`"
+            },
+            {
+              "id": "c",
+              "text": "`equals()`"
+            },
+            {
+              "id": "d",
+              "text": "`StringBuilder`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein `String` bleibt unveränderlich. `StringBuilder` ist veränderlich und eignet sich, um Text schrittweise mit `append` zusammenzusetzen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "1.2 Text in mehreren Schritten bauen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "StringBuilder",
+            "String-Unveränderlichkeit"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q02",
+          "type": "single",
+          "prompt": "Ein Java-Anmeldeformular vergleicht den eingegebenen Kurscode mit `\"EIP\"`. Beide Texte sollen als gleich gelten, wenn ihre Zeichen gleich sind – auch wenn sie aus unterschiedlichen Objekten stammen. Was verwendest du?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`intern()` ohne den Rückgabewert zu speichern"
+            },
+            {
+              "id": "b",
+              "text": "`hashCode()`"
+            },
+            {
+              "id": "c",
+              "text": "`==`"
+            },
+            {
+              "id": "d",
+              "text": "`equals()`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`equals()` vergleicht den Textinhalt. `==` prüft, ob beide Variablen auf dasselbe Objekt verweisen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.5 Gleichheit vs. Reihenfolge"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Inhaltsgleichheit und Objektidentität"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q03",
+          "type": "estimate",
+          "prompt": "Du zählst in einer Java-App mit `String.length()` die UTF-16-Code-Units des Texts `\"Hi😀🚀!\"`. Die drei normalen Zeichen belegen je eine Code-Unit; jedes der beiden Emoji belegt zwei. Wie viele Code-Units liefert `length()`?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 20,
+            "step": 1,
+            "answer": 7,
+            "tolerance": 0,
+            "unit": "UTF-16-Code-Units",
+            "scale": "linear"
+          },
+          "explanation": "`H`, `i` und `!` belegen je eine Code-Unit, die beiden Emoji je zwei: $1+1+2+2+1=7$. `length()` zählt UTF-16-Code-Units, nicht die angezeigten Zeichen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.1 Länge, Positionen und Unicode"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "UTF-16-Code-Units und Code Points",
+            "String-Operationen"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q04",
+          "type": "single",
+          "prompt": "Dein Java-Server speichert Antworten in einem Cache unter exakten URL-Texten. Er braucht schnellen Zugriff nach einem Schlüssel, aber weder sortierte Ausgabe noch Präfixsuche. Welche Struktur ist dafür typischerweise passend?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine Hash-Tabelle"
+            },
+            {
+              "id": "b",
+              "text": "Ein sortiertes Array"
+            },
+            {
+              "id": "c",
+              "text": "Ein `StringBuilder`"
+            },
+            {
+              "id": "d",
+              "text": "Ein String-Pool"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Eine Hash-Tabelle wählt mit dem Hashcode zuerst einen Bucket aus und prüft dort den Schlüssel mit `equals()`. Bei guter Verteilung und passender Größe sind die Buckets kurz.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Hash-Tabelle und Kollisionen",
+            "Hashfunktionen und universelles Hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q05",
+          "type": "single",
+          "prompt": "Ein Spieleinventar nutzt Hashcodes, um den Bucket für einen Schlüssel auszuwählen. Die unterschiedlichen Java-Strings `\"Aa\"` und `\"BB\"` haben denselben Hashcode und landen in diesem Szenario im selben Bucket. Was muss die Suche tun?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sie als denselben Schlüssel behandeln, weil ihre Hashcodes gleich sind"
+            },
+            {
+              "id": "b",
+              "text": "Mit `==` entscheiden, ob die Texte gleich sind"
+            },
+            {
+              "id": "c",
+              "text": "Die Tabelle so lange vergrößern, bis jeder Bucket genau einen Schlüssel enthält"
+            },
+            {
+              "id": "d",
+              "text": "Im Bucket `equals()` verwenden und beide Schlüssel behalten, falls sie ungleich sind"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Verschiedene Schlüssel können denselben Bucket auswählen. `equals()` unterscheidet sie dort; ein gleicher Hashcode beweist keine Inhaltsgleichheit.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.4 Kollisionen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash-Tabelle und Kollisionen",
+            "Inhaltsgleichheit und Objektidentität"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q06",
+          "type": "estimate",
+          "prompt": "Eine Hash-Tabelle enthält 900 Einträge und hat 300 Buckets. Der Load Factor ist $\\alpha=n/m$, mit $n$ Einträgen und $m$ Buckets. Wie groß ist die durchschnittliche Bucket-Länge?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 10,
+            "step": 0.5,
+            "answer": 3,
+            "tolerance": 0,
+            "unit": "Einträge je Bucket",
+            "scale": "linear"
+          },
+          "explanation": "Der Load Factor ist $900/300=3$ Einträge je Bucket im Durchschnitt. Einzelne Buckets können kürzer oder länger sein.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Load Factor und Resize",
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q07",
+          "type": "truefalse",
+          "prompt": "Eine Java-HashMap speichert eine Spielerkarte als Schlüssel. Das Feld `nickname` beeinflusst `equals()` und `hashCode()`; nach dem Einfügen änderst du den Spitznamen. Stimmt: Die Karte bleibt garantiert mit `get()` auffindbar?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Die Tabelle sucht anhand des Hashcodes nach dem passenden Bucket. Ändert sich ein für `equals()` oder `hashCode()` wichtiges Feld, kann die Suche den gespeicherten Schlüssel verfehlen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "6. Vertrag von          und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "equals-/hashCode-Vertrag",
+            "Hash-Tabelle und Kollisionen"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q08",
+          "type": "estimate",
+          "prompt": "Ein Compiler-Experiment hasht den ASCII-Text `\"cat\"` mit der Regel: Starte bei $h=0$ und berechne für jedes Zeichen `h = 5h + CodeUnit`. Die Code-Units sind `c=99`, `a=97`, `t=116`. Welchen Hashwert erhältst du?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 2500,
+            "max": 4000,
+            "step": 4,
+            "answer": 3076,
+            "tolerance": 0,
+            "unit": "Hashwert",
+            "scale": "linear"
+          },
+          "explanation": "Die Rekursion ergibt $((0\\cdot5+99)\\cdot5+97)\\cdot5+116=3076$. Die Zeichenpositionen erhalten unterschiedliche Gewichte, dadurch beeinflusst ihre Reihenfolge den Hashwert.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.6 Polynomial-Hash"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hashfunktionen und universelles Hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q09",
+          "type": "single",
+          "prompt": "Ein Ticket-Shop nutzt eine eigene Klasse `EmailKey` als HashMap-Schlüssel. `equals()` betrachtet zwei Adressen nach Kleinschreibung als gleich. Welche Regel muss die Implementierung beachten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Jede ungleiche Adresse muss einen eigenen Hashcode haben"
+            },
+            {
+              "id": "b",
+              "text": "HashMaps dürfen `equals()` bei Schlüsseln nicht aufrufen"
+            },
+            {
+              "id": "c",
+              "text": "Gleiche `EmailKey` müssen denselben Hashcode haben; dafür müssen `equals()` und `hashCode()` dieselbe normalisierte Adresse berücksichtigen"
+            },
+            {
+              "id": "d",
+              "text": "`hashCode()` muss die Groß-/Kleinschreibung berücksichtigen, auch wenn `equals()` sie ignoriert"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Wenn `equals()` zwei Schlüssel als gleich einstuft, müssen ihre Hashcodes übereinstimmen. Sonst kann die HashMap sie in unterschiedlichen Buckets suchen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "6. Vertrag von          und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "equals-/hashCode-Vertrag",
+            "Hashfunktionen und universelles Hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q10",
+          "type": "single",
+          "prompt": "Du prototypisierst einen Java-Compiler, der für wiederholte Bezeichner eine kanonische String-Referenz verwenden soll. Welche Beschreibung von `intern()` stimmt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`intern()` erzeugt immer ein neues Objekt"
+            },
+            {
+              "id": "b",
+              "text": "`intern()` liefert die kanonische Referenz zurück; diese musst du speichern, wenn du sie weiterverwenden willst"
+            },
+            {
+              "id": "c",
+              "text": "`intern()` verändert den String-Inhalt direkt im bestehenden Objekt"
+            },
+            {
+              "id": "d",
+              "text": "`intern()` macht `==` zum allgemeinen Ersatz für Textvergleiche"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`intern()` liefert die Pool-Referenz für den Inhalt. Der Aufruf ändert nicht automatisch die Variable, auf der er ausgeführt wurde; für gewöhnliche Textvergleiche bleibt `equals()` passend.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "3. String-Pool und kanonische Referenzen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String-Pool und intern()",
+            "Inhaltsgleichheit und Objektidentität"
+          ]
+        }
+      ]
+    }
+  ]
+}
