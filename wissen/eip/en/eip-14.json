@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "unitId": "eip-14",
+  "module": "EIP",
+  "unitNumber": 14,
+  "unitTitle": "Enums, Nested Classes, and Wrappers",
+  "sourceSha": "a7c665ff21c9e318db2213284fb1c2ab3a3b775035feb4012aa5e86c5af1cb4b",
+  "overview": "The unit covers enums (Enums) as a fixed set of named objects, nested classes (verschachtelte Klassen) as closely related helper types, and wrapper classes (Wrapper) as reference representations of primitive values. Enum constants can hold state and methods; nested classes differ in whether they are tied to an enclosing object. Wrapper classes support generics, boxing and unboxing, parsers, and other utilities. Rules for equality (Gleichheit), null, mutable outer state (veränderlicher äußerer Zustand), and NaN help prevent common errors.",
+  "entries": [
+    {
+      "id": "eip-14-k01",
+      "term": "enum (Enum)",
+      "kind": "definition",
+      "short": "An enum declares a fixed set of named constants of its own type.",
+      "explanation": "An enum is a special Java type whose possible values are defined by a finite list of constants. It is suitable for representing a set of permitted values, such as compass directions. An enum can implement interfaces, but its superclass is fixed.",
+      "example": "`enum Direction { NORTH, EAST, SOUTH, WEST }`",
+      "pitfalls": [
+        "An enum is not a collection whose constants can be added to arbitrarily at runtime."
+      ],
+      "related": [
+        "Enum constants and enum objects",
+        "Nested enum"
+      ],
+      "heading": "1. Enums: feste, benannte Auswahl"
+    },
+    {
+      "id": "eip-14-k02",
+      "term": "Enum constants and enum objects (Enum-Konstanten und Enum-Objekte)",
+      "kind": "concept",
+      "short": "Each declared enum constant is a single, fixed object of the enum type.",
+      "explanation": "The associated enum objects are created when the enum type is initialized. Each constant is a `public static final` field of this type. The enum constructor is implicitly private, so no additional enum objects can be created with `new`. An assignment copies the reference to the same object.",
+      "example": "`Direction heading = Direction.NORTH;`",
+      "pitfalls": [
+        "Assigning `heading` does not create a copy of `Direction.NORTH`."
+      ],
+      "related": [
+        "Enum",
+        "Enum state and constructor",
+        "Enum name and ordinal position"
+      ],
+      "heading": "1.1 Konstanten sind einzelne Enum-Objekte"
+    },
+    {
+      "id": "eip-14-k03",
+      "term": "Enum state and constructor (Enum-Zustand und Konstruktor)",
+      "kind": "concept",
+      "short": "An enum constructor can initialize each constant once with its own instance data.",
+      "explanation": "Arguments after an enum constant are passed to the enum constructor and initialize its instance fields. The constructor runs once per constant and cannot be called from outside. A semicolon follows the list of constants, before the fields and methods. A `final` field must be initialized by the end of the constructor at the latest; other fields may be mutable.",
+      "example": "`enum Planet { EA(6378, 15); private final int radius; private int temperature; Planet(int r, int t) { radius = r; temperature = t; } }`",
+      "pitfalls": [
+        "A mutable field remains mutable even though the set of enum objects is fixed."
+      ],
+      "related": [
+        "Enum constants and enum objects",
+        "Constant-specific methods and switch"
+      ],
+      "heading": "1.2 Enum-Konstanten können Daten tragen"
+    },
+    {
+      "id": "eip-14-k04",
+      "term": "Constant-specific methods and switch (Konstantenspezifische Methoden und switch)",
+      "kind": "concept",
+      "short": "Enum objects can provide instance methods and be evaluated with a `switch` over their constants.",
+      "explanation": "An enum constant is an object and can call methods of the enum type, for example `Planet.JU.isGiantPlanet()`. In a `switch` over an enum value, constants are written as labels without the enum type. In the slide classification, `Planet.JU.isGiantPlanet()` is true and `Planet.EA.isGiantPlanet()` is false.",
+      "example": "`switch (planet) { case JU, SA, UR, NE -> write(\"giant\"); default -> write(\"not giant\"); }`",
+      "pitfalls": [
+        "The labels inside the `switch` here are `JU`, not `Planet.JU`."
+      ],
+      "related": [
+        "Enum",
+        "Enum state and constructor"
+      ],
+      "heading": "1.3 Konstantenspezifische Methoden und"
+    },
+    {
+      "id": "eip-14-k05",
+      "term": "Enum name and ordinal position (Enum-Name und Ordinalposition)",
+      "kind": "definition",
+      "short": "`name()` returns the declared name, and `ordinal()` returns an enum constant’s declaration position, counted from zero.",
+      "explanation": "`name()` returns the identifier exactly as written in the enum declaration; `toString()` does so by default as well, but can be overridden. `ordinal()` starts at `0` and changes if the order of the constants changes. `compareTo` compares enum values according to their declaration order. For persistent external data, use a name or custom code instead of an unchecked ordinal.",
+      "example": "For `enum Direction { NORTH, EAST }`, `Direction.NORTH.ordinal() == 0` holds.",
+      "pitfalls": [
+        "An ordinal is not a stable external identifier if the order of constants can change."
+      ],
+      "related": [
+        "Enum constants and enum objects"
+      ],
+      "heading": "1.4 Konstantenname und Ordinalposition"
+    },
+    {
+      "id": "eip-14-k06",
+      "term": "Nested enum (Verschachteltes Enum)",
+      "kind": "concept",
+      "short": "An enum declared in another class is implicitly `static` and does not need an object of the enclosing class.",
+      "explanation": "The type of a nested enum is qualified by the name of its enclosing class. Its constants are objects of the enum type and need no enclosing object to be created or used. The constants can have their own fields and methods.",
+      "example": "`SolarSystem.Planet earth = SolarSystem.Planet.EA;`",
+      "pitfalls": [
+        "A nested enum is not tied to an instance of `SolarSystem`."
+      ],
+      "related": [
+        "Enum",
+        "Static nested class"
+      ],
+      "heading": "1.5 Verschachteltes Enum"
+    },
+    {
+      "id": "eip-14-k07",
+      "term": "Member class (Member-Klasse)",
+      "kind": "definition",
+      "short": "A member class is a class declared directly in the body of a class or interface.",
+      "explanation": "A member class is a named type that belongs to the enclosing class or interface. Outside it, the type name is written in qualified form, for example `Meeting.RoomReminder`; inside `Meeting`, `RoomReminder` alone is sufficient. A member class can have fields, constructors, and methods.",
+      "example": "`class Meeting { class RoomReminder { } }`",
+      "pitfalls": [
+        "The qualified type name denotes the nested type, not an object of that class."
+      ],
+      "related": [
+        "Static nested class",
+        "Inner member class and enclosing object",
+        "Visibility and implementation hiding"
+      ],
+      "heading": "2.2 Member-Klasse und qualifizierter Name"
+    },
+    {
+      "id": "eip-14-k08",
+      "term": "Static nested class (Statische verschachtelte Klasse)",
+      "kind": "definition",
+      "short": "A static nested class is a member class with no implicit binding to an object of the enclosing class.",
+      "explanation": "It can be created independently of an instance of the outer class, for example with `new Meeting.PlainReminder(...)`. It has no implicit reference to an enclosing object and therefore cannot directly access that object’s instance fields. It can use accessible static members of the enclosing class.",
+      "example": "`Reminder r = new Meeting.PlainReminder(\"Bring notes\");`",
+      "pitfalls": [
+        "Here, `static` means that no enclosing object is needed; it does not automatically make instances of the nested class immutable."
+      ],
+      "related": [
+        "Member class",
+        "Inner member class and enclosing object",
+        "Nested enum"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-14-k09",
+      "term": "Inner member class and enclosing object (Innere Member-Klasse und äußeres Objekt)",
+      "kind": "concept",
+      "short": "An inner member class is non-static, and each of its objects belongs to a particular object of the enclosing class.",
+      "explanation": "When creating an inner instance, you specify its associated enclosing object, for example with `meeting.new RoomReminder(...)`. The inner class can access private fields of that object and reads their current state when a method is called. Inside an instance method of the outer class, `new RoomReminder(...)` automatically selects `this` as the enclosing object.",
+      "example": "After `project.moveTo(\"Room 205\")`, `checkIn.text()` returns the new room, `Room 205`.",
+      "pitfalls": [
+        "An inner object is bound to a specific outer instance, not to the outer class in general."
+      ],
+      "related": [
+        "Member class",
+        "Static nested class",
+        "this and Meeting.this"
+      ],
+      "heading": "2.4 Innere Member-Klasse: an ein äußeres Objekt gebunden"
+    },
+    {
+      "id": "eip-14-k10",
+      "term": "this and Meeting.this (this und Meeting.this)",
+      "kind": "notation",
+      "short": "In an inner class, `this` denotes the inner instance, and `Meeting.this` denotes its associated outer instance.",
+      "explanation": "The qualified expression `Meeting.this` makes it clear that a member of the outer `Meeting` object is intended. This is especially useful when the inner and outer objects have fields with the same name.",
+      "example": "`return this.message + \" in \" + Meeting.this.room;`",
+      "pitfalls": [
+        "`this.room` refers to a field of the inner object, if it has such a field."
+      ],
+      "related": [
+        "Inner member class and enclosing object"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-14-k11",
+      "term": "Visibility and implementation hiding (Sichtbarkeit und Implementierung verbergen)",
+      "kind": "concept",
+      "short": "A private nested helper class can be hidden behind a public factory method and an interface.",
+      "explanation": "Clients can work with the public interface without knowing the concrete helper type. A public method can create an object of the private member class internally and return it as the interface type. This lets you replace the concrete implementation while keeping the interface used by clients unchanged.",
+      "example": "`public Reminder createReminder(String message) { return new RoomReminder(message); }`",
+      "pitfalls": [
+        "A private implementation class cannot be used directly as a type outside its enclosing class."
+      ],
+      "related": [
+        "Member class",
+        "Inner member class and enclosing object"
+      ],
+      "heading": "2.6 Sichtbarkeit und Implementierung verbergen"
+    },
+    {
+      "id": "eip-14-k12",
+      "term": "Anonymous class (Anonyme Klasse)",
+      "kind": "definition",
+      "short": "An anonymous class is an unnamed class implementation declared and instantiated directly in a `new` expression.",
+      "explanation": "`new Reminder() { ... }` creates an anonymous class that implements an interface or extends a class. Because the concrete type has no name, you usually use the object afterward through the interface or superclass type. Each executed `new` expression creates a new object.",
+      "example": "`Reminder r = new Reminder() { public String text() { return \"Check-in\"; } };`",
+      "pitfalls": [
+        "An anonymous class object cannot later be referred to by a concrete class name of your choosing."
+      ],
+      "related": [
+        "Local class",
+        "Capturing and effectively final",
+        "Visibility and implementation hiding"
+      ],
+      "heading": "2.7 Anonyme Klasse"
+    },
+    {
+      "id": "eip-14-k13",
+      "term": "Local class (Lokale Klasse)",
+      "kind": "definition",
+      "short": "A local class is a named class declared inside a block, such as a method.",
+      "explanation": "Its name is visible from its declaration to the end of that block. Local classes cannot be declared `public`, `private`, or `protected`. They are useful when you want to create several objects of the same helper type within a limited scope.",
+      "example": "`void build() { class LocalReminder implements Reminder { public String text() { return \"Update\"; } } }`",
+      "pitfalls": [
+        "The name of a local class is unavailable outside the block where it is declared."
+      ],
+      "related": [
+        "Anonymous class",
+        "Capturing and effectively final"
+      ],
+      "heading": "2.8 Lokale Klasse"
+    },
+    {
+      "id": "eip-14-k14",
+      "term": "Capturing and effectively final (Capturing und effectively final)",
+      "kind": "concept",
+      "short": "A local or anonymous class may capture local variables and parameters only if they are `final` or effectively final.",
+      "explanation": "A variable is effectively final if it is not assigned again after initialization, even if the keyword `final` is absent. The class may use the value of such a local variable or parameter. A field of the outer object is not a captured local variable and can still change.",
+      "example": "In `createReminder(String message)`, a local class may use `message` as long as `message` is not assigned again.",
+      "pitfalls": [
+        "Changing a field of an outer object does not violate the effectively-final rule for local variables."
+      ],
+      "related": [
+        "Local class",
+        "Anonymous class",
+        "Inner member class and enclosing object"
+      ],
+      "heading": "2.9 Capturing: lokale Variablen und Parameter"
+    },
+    {
+      "id": "eip-14-k15",
+      "term": "Wrappers and generic types (Wrapper und generische Typen)",
+      "kind": "concept",
+      "short": "Wrappers represent primitive values as reference types that can be used as generic type arguments.",
+      "explanation": "Java generics allow reference types as type arguments, but not primitive types. Therefore, for a list of `int` values, you use `Integer`, the wrapper for `int`. Wrappers are immutable objects that represent primitive values.",
+      "example": "`List<Integer> numbers;` is valid, whereas `List<int> numbers;` is not.",
+      "pitfalls": [
+        "`Integer` is a reference type and must not be equated with the primitive type `int`."
+      ],
+      "related": [
+        "Boxing and unboxing",
+        "Wrapper reference and primitive value",
+        "Generics and invariance"
+      ],
+      "heading": "3.1 Wozu ein Wrapper?"
+    },
+    {
+      "id": "eip-14-k16",
+      "term": "valueOf factory method (Factory-Methode valueOf)",
+      "kind": "definition",
+      "short": "`valueOf` returns a wrapper reference for a value and may reuse a suitable existing object.",
+      "explanation": "To create a wrapper from a primitive value or text, you usually use the appropriate `valueOf` method. A factory method decides whether to create a new object or return a suitable existing one. `new Integer(...)` is deprecated; wrappers are immutable, so reusing one does not share mutable state.",
+      "example": "`Integer x = Integer.valueOf(42);`",
+      "pitfalls": [
+        "Two calls to `valueOf` do not generally imply that the returned references are different or identical."
+      ],
+      "related": [
+        "Boxing and unboxing",
+        "Value equality and identity",
+        "Wrappers and generic types"
+      ],
+      "heading": "3.2 Factory-Methode"
+    },
+    {
+      "id": "eip-14-k17",
+      "term": "Boxing and unboxing (Boxing und Unboxing)",
+      "kind": "definition",
+      "short": "Boxing converts a primitive value to a wrapper; unboxing extracts the primitive value from a wrapper reference.",
+      "explanation": "Java can insert these conversions automatically in suitable assignments and method calls. `Integer boxed = 42` is conceptually equivalent to a call to `Integer.valueOf(42)`, while `int primitive = boxed` conceptually calls `boxed.intValue()`. Unboxing a `null` reference causes a `NullPointerException`.",
+      "example": "`Integer maybeNull = null; int value = maybeNull; // NullPointerException`",
+      "pitfalls": [
+        "A wrapper reference can be `null`; a primitive value cannot."
+      ],
+      "related": [
+        "Wrappers and generic types",
+        "Wrapper reference and primitive value",
+        "valueOf factory method"
+      ],
+      "heading": "3.3 Boxing und Unboxing"
+    },
+    {
+      "id": "eip-14-k18",
+      "term": "Wrapper reference and primitive value (Wrapper-Referenz und primitiver Wert)",
+      "kind": "concept",
+      "short": "Primitive variables store primitive values, while wrapper variables store references to objects.",
+      "explanation": "An `int[]` contains primitive `int` values directly in its slots. An `Integer[]` contains references to wrapper objects, so a slot may be `null`. Wrappers may require additional storage and an extra reference access, although actual memory costs depend on the JVM and possible reuse.",
+      "example": "`int[] a = {1, 2}; Integer[] b = {1, null};`",
+      "pitfalls": [
+        "A wrapper array is not an array of primitive values and can contain slots with `null`."
+      ],
+      "related": [
+        "Boxing and unboxing",
+        "Wrappers and generic types"
+      ],
+      "heading": "3.4 Wrapper-Referenz vs. primitiver Wert"
+    },
+    {
+      "id": "eip-14-k19",
+      "term": "Value equality and identity (Wertgleichheit und Identität)",
+      "kind": "concept",
+      "short": "`equals` compares the represented wrapper value, while `==` compares object identity for two wrapper references.",
+      "explanation": "Two wrapper objects can represent the same value without being the same reference. Use `equals` to compare values; `==` is true only when both references designate the same object. Wrappers of different types are not equal according to `equals`, even when their numeric values look the same.",
+      "example": "`Integer.valueOf(42).equals(Long.valueOf(42))` is `false`.",
+      "pitfalls": [
+        "Do not use `==` as a general comparison of wrapper values; a factory method may reuse objects."
+      ],
+      "related": [
+        "valueOf factory method",
+        "Wrapper reference and primitive value",
+        "Object identity and value equality"
+      ],
+      "heading": "3.5 Wertgleichheit und Identität"
+    },
+    {
+      "id": "eip-14-k20",
+      "term": "Eight wrapper types (Acht Wrapper-Typen)",
+      "kind": "definition",
+      "short": "Each primitive Java type has a wrapper type in `java.lang`.",
+      "explanation": "The pairs are `boolean`–`Boolean`, `byte`–`Byte`, `short`–`Short`, `int`–`Integer`, `long`–`Long`, `float`–`Float`, `double`–`Double`, and `char`–`Character`. The wrappers for the six numeric types are subclasses of `Number`; `Boolean` and `Character` inherit directly from `Object`. `Number` is abstract and cannot be instantiated directly.",
+      "example": "For a primitive `char`, `Character` is the corresponding wrapper.",
+      "pitfalls": [
+        "`Character` is not a subtype of `Number`, and `Number` itself cannot be created with `new`."
+      ],
+      "related": [
+        "Wrappers and generic types",
+        "Wrapper constants, limits, and parsers",
+        "Character utilities"
+      ],
+      "heading": "3.6 Die acht Wrapper-Typen"
+    },
+    {
+      "id": "eip-14-k21",
+      "term": "Wrapper constants, limits, and parsers (Wrapper-Konstanten, Grenzen und Parser)",
+      "kind": "method",
+      "short": "Wrappers provide constants and parsers that convert text into primitive values or wrapper objects.",
+      "explanation": "`MIN_VALUE` and `MAX_VALUE` are public static final constants. For integer wrappers, they denote the smallest and largest representable values; for `Character`, they denote the limits of a UTF-16 code unit. For `Float` and `Double`, `MIN_VALUE` denotes the smallest positive nonzero value, not the most negative value; that is `-MAX_VALUE`. `parseInt` returns a primitive `int`, `valueOf` returns an `Integer`, and invalid numeric text or text outside the target range throws `NumberFormatException`. `Boolean.parseBoolean` returns `true` for any capitalization of `\"true\"` and `false` for all other text.",
+      "example": "`int n = Integer.parseInt(\"42\"); Integer boxed = Integer.valueOf(\"42\");`",
+      "pitfalls": [
+        "`parseInt` does not return an `Integer` wrapper.",
+        "`Boolean.parseBoolean(\"yes\")` does not throw a format exception; it returns `false`."
+      ],
+      "related": [
+        "Eight wrapper types",
+        "valueOf factory method",
+        "Character utilities",
+        "Infinity and NaN"
+      ],
+      "heading": "3.7 Konstanten, Grenzen und Parser"
+    },
+    {
+      "id": "eip-14-k22",
+      "term": "Character utilities (Character-Utilities)",
+      "kind": "method",
+      "short": "`Character` utilities check or modify individual `char` values without converting them to numeric values.",
+      "explanation": "Methods such as `Character.isDigit(char)`, `Character.toLowerCase(char)`, and `Character.toUpperCase(char)` each take a character as input. `isDigit` checks whether the character is a digit; it does not parse the character’s numeric value. There is no `parseChar(String)` method for `Character`.",
+      "example": "`Character.isDigit('7')` is `true`, but the call does not return the numeric value `7`.",
+      "pitfalls": [
+        "A digit represented as a character is not the same as the corresponding primitive numeric value."
+      ],
+      "related": [
+        "Eight wrapper types",
+        "Wrapper constants, limits, and parsers"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-14-k23",
+      "term": "Infinity and NaN (Infinity und NaN)",
+      "kind": "concept",
+      "short": "Floating-point operations can produce `Infinity` or `NaN`, and `NaN` is unequal even to itself.",
+      "explanation": "Floating-point division by zero can produce positive or negative infinity; `0.0 / 0.0` yields `NaN`. `Double.isInfinite` checks for infinity, and `Double.isNaN` checks for `NaN`. Because `NaN == NaN` is `false`, use `isNaN` to check for it; integer division by zero, by contrast, throws an exception.",
+      "example": "`double n = 0.0 / 0.0; boolean check = Double.isNaN(n);`",
+      "pitfalls": [
+        "Do not check `NaN` with `==`.",
+        "Floating-point and integer division by zero have different results."
+      ],
+      "related": [
+        "Wrapper constants, limits, and parsers",
+        "Eight wrapper types"
+      ],
+      "heading": null
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-03T11:47:23.556Z"
+  }
+}
