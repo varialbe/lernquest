@@ -1,0 +1,549 @@
+{
+  "schemaVersion": 1,
+  "unitId": "eip-15",
+  "module": "EIP",
+  "unitNumber": 15,
+  "unitTitle": "Strings and Hashing",
+  "sourceSha": "b64c5d8854c6e92d676bcd2af5d1909012b0735931c0dc319c4300958686e2ef",
+  "overview": "This unit explains immutable Java strings, their operations and Unicode representation, and the design of a custom string pool. It moves from linear search to hash tables with collision handling, then to hash functions, universal hashing, and resizing. Generics, type erasure, reachability, and the contract between equals and hashCode round out the implementation details.",
+  "entries": [
+    {
+      "id": "eip-15-k01",
+      "term": "String immutability (String-Unveränderlichkeit)",
+      "kind": "concept",
+      "short": "A `String` object cannot be changed in content after it has been created.",
+      "explanation": "Methods such as `replace` and `concat` do not modify the receiver; instead, they return a result string. A variable can then refer to this new string while other references still point to the original string.",
+      "example": "After `String s = \"abc\"; s = s + \"d\";`, the previously created string `\"abc\"` remains unchanged.",
+      "pitfalls": [
+        "An object's immutability does not mean that a variable cannot be reassigned."
+      ],
+      "related": [
+        "String operations",
+        "Shared string references",
+        "StringBuilder"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-15-k02",
+      "term": "Shared string references (Geteilte String-Referenzen)",
+      "kind": "concept",
+      "short": "When a string variable is assigned, the reference is copied, not the string's contents.",
+      "explanation": "Two variables can refer to the same string object. Because that object is immutable, later reassigning one variable does not change the text referred to by the other reference.",
+      "example": "`String saved = current; current = current + \"d\";` leaves `saved` still referring to the original text.",
+      "pitfalls": [
+        "The assignment `saved = current` does not create an independent copy of the string object."
+      ],
+      "related": [
+        "String immutability",
+        "References and aliasing"
+      ],
+      "heading": "1.1 Referenzen können geteilt werden"
+    },
+    {
+      "id": "eip-15-k03",
+      "term": "StringBuilder",
+      "kind": "definition",
+      "short": "`StringBuilder` is a mutable object for assembling text incrementally.",
+      "explanation": "Methods such as `append`, `insert`, `delete`, and `replace` modify the builder. `toString()` returns an immutable string with the current contents: a snapshot of the text at that point in time.",
+      "example": "`StringBuilder b = new StringBuilder(\"abc\"); String snapshot = b.toString(); b.append(\"d\");` produces `\"abcd\"` in the builder and `\"abc\"` in `snapshot`.",
+      "pitfalls": [
+        "A string previously created with `toString()` does not change when you continue modifying the builder."
+      ],
+      "related": [
+        "String immutability",
+        "String operations"
+      ],
+      "heading": "1.2 Text in mehreren Schritten bauen"
+    },
+    {
+      "id": "eip-15-k04",
+      "term": "Copying between a string and a char array (Kopieren zwischen String und char-Array)",
+      "kind": "concept",
+      "short": "The constructor from `char[]` and `toCharArray()` create independent contents.",
+      "explanation": "`new String(char[])` copies the array's characters, so later changes to the array do not change the string. `toCharArray()` also returns a separate, mutable array and does not expose access to the string's internal contents.",
+      "example": "After `char[] a = {'a', 'b'}; String s = new String(a); a[0] = 'x';`, `s` remains equal to `\"ab\"`.",
+      "pitfalls": [
+        "The result of `toCharArray()` is not a mutable view of the string."
+      ],
+      "related": [
+        "String immutability",
+        "Arrays and indices"
+      ],
+      "heading": "1.3 Arrays und Strings teilen ihren Inhalt nicht veränderlich"
+    },
+    {
+      "id": "eip-15-k05",
+      "term": "String operations (String-Operationen)",
+      "kind": "concept",
+      "short": "String operations read text or return results without changing the existing string.",
+      "explanation": "Basic operations include getting the length and accessing positions, searching, extracting substrings, splitting, replacing, and comparing. Each method has its own rules for indices and results.",
+      "example": "`\"banana\".length()` returns `6`, and `\"banana\".charAt(1)` returns `'a'`.",
+      "pitfalls": [
+        "A method call such as `replace` does not automatically change the variable; store the result if needed."
+      ],
+      "related": [
+        "String immutability",
+        "String search",
+        "Substrings and splitting",
+        "String operations that return a new result"
+      ],
+      "heading": "2. String-Operationen"
+    },
+    {
+      "id": "eip-15-k06",
+      "term": "Length, positions, and Unicode in UTF-16 (Länge, Positionen und Unicode in UTF-16)",
+      "kind": "definition",
+      "short": "`String.length()` counts UTF-16 code units, and indices start at `0`.",
+      "explanation": "A Java `char` corresponds to a 16-bit UTF-16 code unit, not always to a complete Unicode character. Valid indices for `charAt` range from `0` to `length() - 1`. A supplementary code point occupies two code units; `charAt(i)` returns just one code unit.",
+      "example": "For `String face = \"\\uD83D\\uDE00\";`, `face.length() == 2` and `face.codePointCount(0, face.length()) == 1`.",
+      "pitfalls": [
+        "`length()` does not count code points for supplementary code points."
+      ],
+      "related": [
+        "char",
+        "Code point",
+        "Arrays and indices"
+      ],
+      "heading": "2.1 Länge, Positionen und Unicode"
+    },
+    {
+      "id": "eip-15-k07",
+      "term": "Code point (Code Point)",
+      "kind": "definition",
+      "short": "A Unicode code point denotes a value in the Unicode character space that can occupy one or two code units in UTF-16.",
+      "explanation": "Code points represent Unicode character values independently of how they are stored in a particular encoding. In Java, a code point in the supplementary range occupies two UTF-16 code units and therefore spans two `char` positions. `codePointCount` counts code points within a specified range.",
+      "example": "The character `😀` is one code point and is represented by two UTF-16 code units in a Java string.",
+      "pitfalls": [
+        "A visible character can consist of multiple code points, so counting code points is not always the same as counting visible characters."
+      ],
+      "related": [
+        "Length, positions, and Unicode in UTF-16",
+        "char"
+      ],
+      "heading": "2.1 Länge, Positionen und Unicode"
+    },
+    {
+      "id": "eip-15-k08",
+      "term": "String search (String-Suche)",
+      "kind": "method",
+      "short": "`indexOf` and `lastIndexOf` search forwards and backwards, respectively, and return `-1` if no match is found.",
+      "explanation": "`indexOf` searches forwards from a starting index, including that index. `lastIndexOf` searches backwards, optionally starting at the specified index. Both return the index of the matching character or substring.",
+      "example": "In `\"banana\"`, `indexOf('a', 2)` returns `3`, while `lastIndexOf('x')` returns `-1`.",
+      "pitfalls": [
+        "A search result of `-1` is not a valid string index."
+      ],
+      "related": [
+        "String operations",
+        "Arrays and indices"
+      ],
+      "heading": "2.2 Suchen"
+    },
+    {
+      "id": "eip-15-k09",
+      "term": "Substrings and splitting (Teilstrings und Aufteilen)",
+      "kind": "method",
+      "short": "`substring(begin, end)` takes the range from `begin` inclusive to `end` exclusive, and `split` splits a string into an array.",
+      "explanation": "With `substring(begin, end)`, the lower bound is included and the upper bound is excluded. `substring(begin)` extends to the end of the string. `split` returns the split parts as a `String[]` in their original order.",
+      "example": "`\"abc\".substring(1, 3)` returns `\"bc\"`, and `\"red,green\".split(\",\")` returns an array containing `\"red\"` and `\"green\"`.",
+      "pitfalls": [
+        "The end index of `substring(begin, end)` is not part of the result."
+      ],
+      "related": [
+        "String operations",
+        "Arrays and indices"
+      ],
+      "heading": "2.3 Teilstrings und Aufteilen"
+    },
+    {
+      "id": "eip-15-k10",
+      "term": "String operations that return a new result (String-Operationen mit neuem Ergebnis)",
+      "kind": "concept",
+      "short": "Operations such as `replace`, `trim`, and case conversion return a string without modifying the receiver.",
+      "explanation": "`replace` replaces matching characters or substrings in the result. `trim()` removes whitespace at the ends, but not in the middle. `toLowerCase()` and `toUpperCase()` change letter case according to the default locale settings.",
+      "example": "`String word = \"banana\"; String changed = word.replace('a', 'o');` returns `changed == \"bonono\"`, while `word` remains `\"banana\"`.",
+      "pitfalls": [
+        "Store the result if you want to use it later.",
+        "Case conversion can depend on the default locale settings."
+      ],
+      "related": [
+        "String immutability",
+        "String operations",
+        "StringBuilder"
+      ],
+      "heading": "2.4 Operationen liefern neue Strings"
+    },
+    {
+      "id": "eip-15-k11",
+      "term": "String content equality and object identity (Inhaltsgleichheit und Objektidentität bei Strings)",
+      "kind": "concept",
+      "short": "`equals` compares string contents, while `==` checks whether references point to the same object.",
+      "explanation": "Two different string objects can contain the same text and therefore be considered equal by `equals`. The operator `==` instead checks object identity: whether both references denote the same object.",
+      "example": "`new String(\"abc\").equals(\"abc\")` is `true`, but `new String(\"abc\") == \"abc\"` is `false`.",
+      "pitfalls": [
+        "For ordinary string content comparisons, use `equals`, not `==`."
+      ],
+      "related": [
+        "Object identity and value equality",
+        "equals and hashCode"
+      ],
+      "heading": "2.5 Gleichheit vs. Reihenfolge"
+    },
+    {
+      "id": "eip-15-k12",
+      "term": "Lexicographic string comparison with compareTo (Lexikographischer Stringvergleich mit compareTo)",
+      "kind": "definition",
+      "short": "`compareTo` orders strings lexicographically by their UTF-16 code units.",
+      "explanation": "The comparison is determined by the first differing code unit: the smaller value comes first. If one string is a prefix of the other, the shorter one comes first. Equal contents yield `0`; for ordering, only the sign of the result matters.",
+      "example": "`\"abc\".compareTo(\"abd\")` is negative, and `\"ab\".compareTo(\"abc\")` is also negative.",
+      "pitfalls": [
+        "Ordering by code units is not the same as language-sensitive alphabetical sorting."
+      ],
+      "related": [
+        "compareTo",
+        "String content equality and object identity"
+      ],
+      "heading": "2.5 Gleichheit vs. Reihenfolge"
+    },
+    {
+      "id": "eip-15-k13",
+      "term": "String pool and string literals (String-Pool und String-Literale)",
+      "kind": "concept",
+      "short": "The string pool provides a shared canonical representative for equal string constants.",
+      "explanation": "String literals and string constant expressions are interned automatically. Therefore, identical literals and string constants concatenated at compile time can share the same reference. `new String(...)`, by contrast, creates a new string object.",
+      "example": "`String a = \"abc\"; String b = \"a\" + \"bc\";` causes `a == b` to be true.",
+      "pitfalls": [
+        "The fact that two literals share a reference is not a reason to compare strings in general using `==`.",
+        "`final` alone does not make a string created at runtime a string-pool entry."
+      ],
+      "related": [
+        "intern()",
+        "String content equality and object identity",
+        "final"
+      ],
+      "heading": "3.1 Literale werden geteilt"
+    },
+    {
+      "id": "eip-15-k14",
+      "term": "intern()",
+      "kind": "method",
+      "short": "`intern()` returns the canonical reference to a string from the string pool.",
+      "explanation": "If the pool already contains a string with equal contents, `intern()` returns its reference. Otherwise, a representative is added and returned. The call changes neither the string's contents nor automatically the variable on which it was called.",
+      "example": "`String canonical = copy.intern();` stores the returned canonical reference in `canonical`.",
+      "pitfalls": [
+        "If you do not store the result, the variable `copy` is not automatically reassigned to the canonical reference.",
+        "For ordinary content comparisons, `equals` is the appropriate method."
+      ],
+      "related": [
+        "String pool and string literals",
+        "String content equality and object identity"
+      ],
+      "heading": "3. String-Pool und kanonische Referenzen"
+    },
+    {
+      "id": "eip-15-k15",
+      "term": "String pool implemented with a linked list (String-Pool mit verketteter Liste)",
+      "kind": "method",
+      "short": "A pool implemented as a linked list checks entries one by one until it finds an equal string.",
+      "explanation": "For an unsuccessful search among $n$ stored words, the list may have to compare all $n$ entries in the worst case, requiring $O(n)$ work. On a match, the stored reference is returned; otherwise, the word is added.",
+      "example": "For a list containing `\"rot\"` and `\"blau\"`, a search for `\"grün\"` must check both entries before inserting the new string.",
+      "pitfalls": [
+        "Without comparing contents using `equals`, the list may treat different references with the same text as different."
+      ],
+      "related": [
+        "Linked list",
+        "String pool and string literals",
+        "Bucket search in a hash pool"
+      ],
+      "heading": "4.1 Eine Liste"
+    },
+    {
+      "id": "eip-15-k16",
+      "term": "Binary search in a sorted array (Binäre Suche im sortierten Array)",
+      "kind": "method",
+      "short": "A sorted array allows a search in $O(\\log n)$, but insertion can shift up to $n$ references.",
+      "explanation": "Binary search repeatedly compares the search value with a middle element and discards half of the remaining possible range. The array must remain sorted. Insertion can require shifting elements, especially near the beginning.",
+      "example": "In a sorted array of 16 values, at most a few halvings are enough to reduce the search range to one candidate.",
+      "pitfalls": [
+        "Fast searching does not automatically make insertion fast."
+      ],
+      "related": [
+        "Binary search",
+        "String pool implemented with a linked list"
+      ],
+      "heading": "4.2 Sortiertes Array"
+    },
+    {
+      "id": "eip-15-k17",
+      "term": "Hash table (Hash-Tabelle)",
+      "kind": "definition",
+      "short": "A hash table selects a bucket based on a hash code, then continues searching for the key there.",
+      "explanation": "For $m$ buckets, a hash code is mapped to a valid table index, for example using `Math.floorMod(hash, m)`. The hash code narrows the search to one bucket. The contents must still be checked within that bucket.",
+      "example": "With `m = 1024` and a hash code of `2112`, `Math.floorMod(2112, 1024)` yields bucket index `64`.",
+      "pitfalls": [
+        "A hash code or bucket index does not uniquely identify the stored string."
+      ],
+      "related": [
+        "Collision in a hash table",
+        "Load factor",
+        "Bucket search in a hash pool",
+        "Hash function and distribution"
+      ],
+      "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+    },
+    {
+      "id": "eip-15-k18",
+      "term": "Bucket search in a hash pool (Bucket-Suche im Hash-Pool)",
+      "kind": "method",
+      "short": "Bucket search first computes the bucket, checks it using `equals`, and inserts only if there is no match.",
+      "explanation": "The procedure keeps a list of possible entries for each bucket. First, it computes the bucket using `Math.floorMod(word.hashCode(), buckets.length)`. Then it checks the bucket's entries using `word.equals(...)`; on the first match, it returns the stored representative. Otherwise, it inserts `word`.",
+      "example": "If `\"BB\"` is already in the bucket, another call with the same text returns its stored reference instead of creating a second entry.",
+      "pitfalls": [
+        "Inserting before searching can put duplicate contents in the pool.",
+        "The hash code determines the search bucket, but `equals` determines content equality."
+      ],
+      "related": [
+        "Hash table",
+        "Collision in a hash table",
+        "intern()",
+        "String content equality and object identity"
+      ],
+      "heading": "5.5 Vollständige Pool-Suche"
+    },
+    {
+      "id": "eip-15-k19",
+      "term": "Collision in a hash table (Kollision in einer Hash-Tabelle)",
+      "kind": "concept",
+      "short": "A collision occurs when different keys have the same hash code or map to the same bucket.",
+      "explanation": "Equal hash codes do not prove equal contents; different strings can have the same hash code. Different hash codes can also map to the same bucket. A hash table keeps multiple candidates in the bucket and distinguishes them using `equals`.",
+      "example": "`\"Aa\"` and `\"BB\"` both have the Java string hash code `2112` and map to bucket `64` with 1024 buckets, even though `equals` returns `false` for them.",
+      "pitfalls": [
+        "Unequal keys may have the same hash code.",
+        "The same bucket index does not necessarily mean the hash codes are equal."
+      ],
+      "related": [
+        "Hash table",
+        "equals/hashCode contract",
+        "Bucket search in a hash pool"
+      ],
+      "heading": "4.4 Kollisionen"
+    },
+    {
+      "id": "eip-15-k20",
+      "term": "Hash function and distribution (Hashfunktion und Verteilung)",
+      "kind": "definition",
+      "short": "A hash function maps a key to a hash value that narrows the search to a bucket.",
+      "explanation": "A useful hash function accounts for relevant parts of the key and distributes expected inputs as evenly as possible. The function $h_0(s)=s_0+s_{k-1}$ does not respond to changes in the middle. The sum of all character positions, $h_1(s)=\\sum_{i=0}^{k-1}s_i$, detects more changes but ignores their order.",
+      "example": "The sum function returns the same value for `\"add\"` and `\"dad\"` because both contain the same characters.",
+      "pitfalls": [
+        "A hash value is not a unique fingerprint of a key.",
+        "Good distribution on random data does not guarantee good distribution for deliberately chosen inputs."
+      ],
+      "related": [
+        "Polynomial hashing",
+        "Collision in a hash table",
+        "Universal hashing"
+      ],
+      "heading": "4.5 Hashfunktion: alle Positionen berücksichtigen"
+    },
+    {
+      "id": "eip-15-k21",
+      "term": "Polynomial hashing (Polynomial-Hashing)",
+      "kind": "method",
+      "short": "Polynomial hashing weights code units according to their positions, thereby accounting for their order.",
+      "explanation": "For code units $s_0,\\ldots,s_{k-1}$ and a base $p$, the mathematical value is $h(s)=s_0p^{k-1}+s_1p^{k-2}+\\cdots+s_{k-1}$. It can be computed iteratively by starting with `h = 0` and applying `h = h * p + codeUnit` for each code unit. `String.hashCode()` uses the same polynomial idea with $p=31$ and Java `int` overflow.",
+      "example": "For `\"add\"` with $p=7$, the sequence `0 → 97 → 779 → 5553` yields hash value `5553`.",
+      "pitfalls": [
+        "A polynomial hash can also produce collisions.",
+        "Java `int` overflow is part of the resulting hash value and does not make the hash code unique."
+      ],
+      "related": [
+        "Hash function and distribution",
+        "Collision in a hash table",
+        "Length, positions, and Unicode in UTF-16"
+      ],
+      "heading": "4.6 Polynomial-Hash"
+    },
+    {
+      "id": "eip-15-k22",
+      "term": "Load factor (Load Factor)",
+      "kind": "notation",
+      "short": "The load factor $\\alpha=n/m$ is the ratio of the stored entries $n$ to the number of buckets $m$.",
+      "explanation": "With uniform distribution, $\\alpha$ describes the average bucket length. A small or bounded load factor keeps the expected number of candidates per bucket low. Poor distribution can still produce some long buckets.",
+      "example": "With $n=1000$ entries and $m=250$ buckets, $\\alpha=4$.",
+      "pitfalls": [
+        "$\\alpha$ is an average; it does not mean that every bucket contains exactly $\\alpha$ entries."
+      ],
+      "related": [
+        "Hash table",
+        "Resizing a hash table",
+        "Universal hashing"
+      ],
+      "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+    },
+    {
+      "id": "eip-15-k23",
+      "term": "Universal hashing (Universelles Hashing)",
+      "kind": "concept",
+      "short": "Universal hashing bounds the collision probability for every fixed pair of distinct keys under a randomly chosen hash function.",
+      "explanation": "A family of hash functions is universal if, for distinct keys $x$ and $y$, a random choice from the family satisfies $\\Pr[h(x)=h(y)]\\leq 1/m$ for $m$ buckets. For a fixed, unstored search word and $n$ stored words, this implies an expected value of at most $n/m$ comparisons in the bucket. This bound holds in expectation over the random choice of function, not for every individual run.",
+      "example": "For $n=1000$ and $m=250$, the expected number of stored words in the search bucket is at most $4$.",
+      "pitfalls": [
+        "A single hash function is not automatically universal.",
+        "Deliberately chosen inputs can collide unfavorably under a fixed hash function."
+      ],
+      "related": [
+        "Hash function and distribution",
+        "Collision in a hash table",
+        "Load factor"
+      ],
+      "heading": "4.7 Gute Verteilung und universelles Hashing"
+    },
+    {
+      "id": "eip-15-k24",
+      "term": "Generics and type erasure (Generics und Type Erasure)",
+      "kind": "definition",
+      "short": "Java checks generic type arguments mostly at compile time and largely removes them from the runtime type during type erasure.",
+      "explanation": "At runtime, `List<String>` and `List<Integer>` generally become `List`; an unbounded `T` is typically replaced by `Object`. Therefore, `instanceof List<?>` can check the list type, but `instanceof List<String>` cannot. Overloads whose signatures become identical after erasure are also not allowed.",
+      "example": "`show(List<String>)` and `show(List<Integer>)` cannot both be overloaded because after erasure both become `show(List)`.",
+      "pitfalls": [
+        "Generic type arguments are not generally available for exact type checks at runtime."
+      ],
+      "related": [
+        "Generics and invariance",
+        "Bounds and wildcards",
+        "Arrays of generic types"
+      ],
+      "heading": "5.1 Generics und Type Erasure"
+    },
+    {
+      "id": "eip-15-k25",
+      "term": "Wildcard ? (Wildcard ?)",
+      "kind": "definition",
+      "short": "`List<?>` denotes a list with an unknown element type.",
+      "explanation": "An element from it can safely be read as `Object`, because every reference type is a subtype of `Object`. A concrete non-`null` value cannot safely be added because the actual element type is unknown. `null` is allowed.",
+      "example": "`Object value = list.get(0);` is possible, while `list.add(42);` does not compile for `List<?> list`.",
+      "pitfalls": [
+        "`List<?>` is not equivalent to `List<Object>`.",
+        "A cast to `List<Object>` is unchecked and does not safely restore the type guarantee."
+      ],
+      "related": [
+        "Generics and type erasure",
+        "Generics and invariance",
+        "Bounds and wildcards"
+      ],
+      "heading": "5.2 Wildcard"
+    },
+    {
+      "id": "eip-15-k26",
+      "term": "Arrays of generic types (Arrays aus generischen Typen)",
+      "kind": "concept",
+      "short": "An array of a reifiable wildcard type is possible, but an array of a concrete generic type such as `List<String>` is not.",
+      "explanation": "Arrays check the runtime type when storing values, whereas type arguments such as `String` are unavailable for a corresponding runtime check after type erasure. Therefore, `new List<?>[n]` is allowed, but `new List<String>[n]` is not. A cast of the wildcard array to `List<String>[]` remains unchecked and is safe only if the code controls the array contents.",
+      "example": "`List<String>[] buckets = (List<String>[]) new List<?>[1024];` is possible only with an unchecked warning.",
+      "pitfalls": [
+        "Suppressing a compiler warning does not by itself prove that the cast is safe.",
+        "The array should remain private and be populated only with appropriate `List<String>` values."
+      ],
+      "related": [
+        "Generics and type erasure",
+        "Wildcard ?",
+        "Array covariance"
+      ],
+      "heading": "5.3 Arrays aus generischen Typen"
+    },
+    {
+      "id": "eip-15-k27",
+      "term": "Math.floorMod for hash code indices (Math.floorMod für Hashcode-Indizes)",
+      "kind": "method",
+      "short": "`Math.floorMod(hash, m)` maps a hash code to an index between `0` and `m-1` when $m$ is positive.",
+      "explanation": "Hash codes may be negative, but array indices cannot be. For positive $m$, $0\\leq\\operatorname{floorMod}(hash,m)<m$, so the result can be used as a bucket index.",
+      "example": "`Math.floorMod(-3, 4)` returns `1`.",
+      "pitfalls": [
+        "`hash % m` can be negative in Java.",
+        "`Math.abs(hash) % m` is not a generally safe alternative because of the special case `Integer.MIN_VALUE`."
+      ],
+      "related": [
+        "Hash table",
+        "Collision in a hash table"
+      ],
+      "heading": "5.4 Negative Hashcodes in Array-Indizes"
+    },
+    {
+      "id": "eip-15-k28",
+      "term": "Resizing a hash table (Resize einer Hash-Tabelle)",
+      "kind": "method",
+      "short": "Resizing increases the number of buckets and relocates every entry in the new table.",
+      "explanation": "When the number of buckets doubles from $m$ to $2m$, the load factor is halved if the number of entries stays the same: $\\alpha'=n/(2m)=\\alpha/2$. The index must be recomputed for every entry using the new bucket count; the hash code itself can be reused. A single resize is expensive, but with doubling its work is spread across many insertions, as described by amortized analysis.",
+      "example": "With 1000 entries, $\\alpha$ drops from $4$ with 250 buckets to $2$ with 500 buckets. For hash code `96354`, the indices change from `104` with 250 buckets to `354` with 500 buckets.",
+      "pitfalls": [
+        "Resizing requires more than changing the bucket array size; the entries must be redistributed.",
+        "Amortized constant work does not mean that every individual resize is inexpensive."
+      ],
+      "related": [
+        "Load factor",
+        "Hash table",
+        "Amortized analysis"
+      ],
+      "heading": "5.6 Resize und amortisierte Arbeit"
+    },
+    {
+      "id": "eip-15-k29",
+      "term": "equals/hashCode contract (equals-/hashCode-Vertrag)",
+      "kind": "theorem",
+      "short": "If `a.equals(b)` is true, `a.hashCode()` and `b.hashCode()` must be equal.",
+      "explanation": "The contract requires equal hash codes for objects that are equal according to `equals`. Unequal objects may have equal hash codes; a hash table then distinguishes such collisions using `equals`. Therefore, a suitable `hashCode` implementation is needed when `equals` is overridden.",
+      "example": "Two different strings may have the same hash code without `equals` being true.",
+      "pitfalls": [
+        "Equal hash codes do not prove equality according to `equals`.",
+        "An `equals` implementation without a matching `hashCode` can make hash table searches incorrect."
+      ],
+      "related": [
+        "String content equality and object identity",
+        "Collision in a hash table",
+        "equals and hashCode"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-15-k30",
+      "term": "Stability of hash keys (Stabilität von Hash-Schlüsseln)",
+      "kind": "concept",
+      "short": "An object stored as a hash key must not change in ways that affect `equals` or `hashCode`.",
+      "explanation": "A hash table searches for a key by its hash code in the corresponding bucket. If the hash code changes after insertion, the table may leave the object in the old bucket and fail to find it when searching the new bucket. The same problem occurs if a field relevant to `equals` changes.",
+      "example": "A key is stored under hash code `5` in bucket `5`, then changed so that its hash code is `9`; a search may now look for it in bucket `9`.",
+      "pitfalls": [
+        "An immutable `String` is suitable as a stable key; a mutable object is not necessarily stable."
+      ],
+      "related": [
+        "equals/hashCode contract",
+        "Hash table",
+        "String immutability"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-15-k31",
+      "term": "Reachability and garbage collection (Erreichbarkeit und Garbage Collection)",
+      "kind": "concept",
+      "short": "An object is reachable as long as a chain of program references leads to it from an active root.",
+      "explanation": "A custom pool that the program can still access keeps its bucket arrays, list nodes, and stored strings reachable through references. The garbage collector can reclaim objects that have no reachable strong references. On HotSpot, an interned string can be collected if no strong reference to it remains outside the string pool.",
+      "example": "`eigener Pool → Bucket-Array → List-Knoten → String` is a reference chain that keeps the string reachable.",
+      "pitfalls": [
+        "A reference in an unreachable pool does not keep its contents reachable by the program."
+      ],
+      "related": [
+        "String pool and string literals",
+        "intern()",
+        "References and aliasing"
+      ],
+      "heading": "Erreichbarkeit und Garbage Collection"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-03T12:34:40.087Z"
+  }
+}

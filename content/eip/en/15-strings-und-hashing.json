@@ -1,0 +1,2042 @@
+{
+  "schemaVersion": 1,
+  "id": "eip-15",
+  "module": "EIP",
+  "number": 15,
+  "slug": "strings-und-hashing",
+  "title": "Strings and Hashing",
+  "summary": "Strings are immutable text values (String-Unveränderlichkeit); their contents (Inhaltsgleichheit) are compared using `equals`, while `==` compares references (Objektidentität). This unit covers string operations (String-Operationen), Unicode, the string pool (String-Pool), and hash tables (Hash-Tabellen) with collisions (Kollisionen). It also covers hash functions (Hashfunktionen), resizing, generics, and the contract between `equals` and `hashCode` (equals-/hashCode-Vertrag).",
+  "concepts": [
+    "String immutability",
+    "StringBuilder",
+    "String operations",
+    "UTF-16 code units and code points",
+    "Content equality and object identity",
+    "String pool and intern()",
+    "Hash tables and collisions",
+    "Hash functions and universal hashing",
+    "Load factor and resizing",
+    "Generics and type erasure",
+    "equals/hashCode contract",
+    "Reachability and garbage collection"
+  ],
+  "keyFacts": [
+    "Strings are immutable; operations such as concatenation and replace return new strings.",
+    "StringBuilder is mutable and is suitable for assembling text incrementally.",
+    "substring(begin, end) includes begin but excludes end.",
+    "String.length() counts UTF-16 code units; a supplementary code point occupies two code units.",
+    "equals compares string contents; == compares references.",
+    "String literals and constant expressions involving strings are shared; new String(...) creates a new object.",
+    "intern() returns the canonical reference but does not automatically change the variable on which it is called.",
+    "Hash codes can be equal even when strings are different; collisions are resolved in the bucket using equals.",
+    "The load factor is α = n/m, where n is the number of entries and m is the number of buckets.",
+    "Math.floorMod(hash, m) maps negative hash codes to a valid bucket index as well.",
+    "Polynomial hashing accounts for character order through position-dependent weights.",
+    "With type erasure, generic type arguments are largely removed at runtime.",
+    "new List<?>[n] is allowed, but new List<String>[n] is not.",
+    "Objects that are equal according to equals must have the same hashCode; unequal objects may collide.",
+    "A hash key should not be changed, while stored, in ways that affect equals or hashCode."
+  ],
+  "tags": [
+    "TUM",
+    "EIP",
+    "Java",
+    "String",
+    "hashing",
+    "hash-table",
+    "generics"
+  ],
+  "links": [],
+  "source": {
+    "file": "EIP/01_Vorlesungen/EIP VO15.md",
+    "sha256": "b64c5d8854c6e92d676bcd2af5d1909012b0735931c0dc319c4300958686e2ef",
+    "commit": "2b3df3208d6cc8e5b067ffa10b4bfd9f0d3b7a60"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-03T12:19:37.911Z",
+    "review": {
+      "checked": 44,
+      "fixed": 7,
+      "removed": 0,
+      "notes": "44 Fragen geprüft. Eine Erklärung war abgeschnitten; das Verify-Skript der Multi-Frage zu universellem Hashing gab nur eine Option aus statt a,b,d. Mermaid-Knotentexte mit Sonderzeichen wurden zur gültigen Syntax in Anführungszeichen gesetzt."
+    }
+  },
+  "levels": [
+    {
+      "id": "eip-15-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Fundamentals",
+      "questions": [
+        {
+          "id": "eip-15-l1-q01",
+          "type": "single",
+          "prompt": "What does it mean for a `String` to be immutable?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Strings can only be created from literals."
+            },
+            {
+              "id": "b",
+              "text": "A variable of type `String` can never be reassigned."
+            },
+            {
+              "id": "c",
+              "text": "Its contents cannot be changed after creation; operations that modify it return a new string."
+            },
+            {
+              "id": "d",
+              "text": "A string cannot share other references."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Immutability applies to the string’s contents. A variable can be redirected to another string, but the original string remains unchanged.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": null
+          },
+          "difficulty": 1,
+          "concepts": [
+            "String immutability"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q02",
+          "type": "cloze",
+          "prompt": "For `substring(begin, end)`, the index `begin` is ___ and the index `end` is excluded.",
+          "options": [
+            {
+              "id": "a",
+              "text": "valid only for empty strings"
+            },
+            {
+              "id": "b",
+              "text": "exclusive"
+            },
+            {
+              "id": "c",
+              "text": "inclusive"
+            },
+            {
+              "id": "d",
+              "text": "the first index after the end of the string"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`substring(begin, end)` includes the character at `begin` and ends before `end`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.3 Teilstrings und Aufteilen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "String operations"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q03",
+          "type": "truefalse",
+          "prompt": "For two string references, `==` checks whether the texts have the same contents.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "For references, `==` compares object identity. To compare whether the text is the same, use `equals`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.5 Gleichheit vs. Reihenfolge"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Content equality and object identity"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q04",
+          "type": "multi",
+          "prompt": "A Java string contains `\"😀\"`. Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`length()` returns 2."
+            },
+            {
+              "id": "b",
+              "text": "`codePointCount(0, length())` returns 1."
+            },
+            {
+              "id": "c",
+              "text": "`length()` always counts Unicode code points."
+            },
+            {
+              "id": "d",
+              "text": "Each individual `char` is necessarily a complete Unicode character."
+            }
+          ],
+          "correct": [
+            "a",
+            "b"
+          ],
+          "explanation": "The supplementary code point `😀` requires two UTF-16 code units but forms one code point. `length()` counts code units.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.1 Länge, Positionen und Unicode"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "UTF-16 code units and code points"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q05",
+          "type": "single",
+          "prompt": "What does `\"banana\".indexOf('x')` return if the character does not occur?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0`"
+            },
+            {
+              "id": "b",
+              "text": "`6`"
+            },
+            {
+              "id": "c",
+              "text": "`-1`"
+            },
+            {
+              "id": "d",
+              "text": "An exception because the character is missing"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Forward and backward searches return `-1` if there is no match.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.2 Suchen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "String operations"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q06",
+          "type": "single",
+          "prompt": "Which statement about `StringBuilder` is correct?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`append` always creates a new `StringBuilder` and leaves the previous one unchanged."
+            },
+            {
+              "id": "b",
+              "text": "`StringBuilder` can store only a single text step."
+            },
+            {
+              "id": "c",
+              "text": "`toString()` makes the builder permanently immutable."
+            },
+            {
+              "id": "d",
+              "text": "`append` can modify the builder; `toString()` returns an immutable string."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The builder is mutable. `toString()` returns an immutable snapshot of its current contents.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "1.2 Text in mehreren Schritten bauen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "StringBuilder",
+            "String immutability"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q07",
+          "type": "multi",
+          "prompt": "Which statements about string literals and `new String(...)` are correct? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`final` automatically makes equal strings the same reference."
+            },
+            {
+              "id": "b",
+              "text": "Two identical string literals can have the same reference."
+            },
+            {
+              "id": "c",
+              "text": "A compile-time constant expression such as `\"a\" + \"bc\"` can use the same pool reference as `\"abc\"`."
+            },
+            {
+              "id": "d",
+              "text": "`new String(\"abc\")` must return the same reference as the literal."
+            }
+          ],
+          "correct": [
+            "b",
+            "c"
+          ],
+          "explanation": "Literals and string constant expressions are interned. `new String(...)` creates a new object; `final` only prevents later reassignment.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "3.1 Literale werden geteilt"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String pool and intern()",
+            "Content equality and object identity"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q08",
+          "type": "cloze",
+          "prompt": "Two different words can select the same bucket. The collision is resolved there by comparing with ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`intern` without comparing the text"
+            },
+            {
+              "id": "b",
+              "text": "`compareTo` on the hash codes"
+            },
+            {
+              "id": "c",
+              "text": "`equals`"
+            },
+            {
+              "id": "d",
+              "text": "`==`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The same bucket index does not prove that the contents are the same. The pool distinguishes entries in the bucket using `equals`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.4 Kollisionen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Hash tables and collisions",
+            "Content equality and object identity"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q09",
+          "type": "single",
+          "prompt": "A table contains $n$ entries and $m$ buckets. What is its load factor?",
+          "options": [
+            {
+              "id": "a",
+              "text": "$\\alpha = m/n$"
+            },
+            {
+              "id": "b",
+              "text": "$\\alpha = n/m$"
+            },
+            {
+              "id": "c",
+              "text": "$\\alpha = n-m$"
+            },
+            {
+              "id": "d",
+              "text": "$\\alpha = n+m$"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The load factor is the number of entries divided by the number of buckets: $\\alpha=n/m$.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Load factor and resizing",
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q10",
+          "type": "truefalse",
+          "prompt": "In Java, an array of type `List<String>[]` can be created directly with `new List<String>[1024]`.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "The generic type argument cannot be checked at runtime because of type erasure. For example, `new List<?>[1024]` is allowed, followed by an unchecked cast.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.3 Arrays aus generischen Typen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Generics and type erasure"
+          ]
+        },
+        {
+          "id": "eip-15-l1-q11",
+          "type": "single",
+          "prompt": "Two objects are considered equal according to `equals`. What condition must their hash codes satisfy?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Both hash codes must be nonnegative."
+            },
+            {
+              "id": "b",
+              "text": "They must have different `hashCode` values."
+            },
+            {
+              "id": "c",
+              "text": "Their hash codes must match their object identities."
+            },
+            {
+              "id": "d",
+              "text": "They must have the same `hashCode`."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The contract requires equal hash codes for objects that are equal according to `equals`. Unequal objects are allowed to have the same hash code.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": null
+          },
+          "difficulty": 2,
+          "concepts": [
+            "equals/hashCode contract"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-15-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Apply",
+      "questions": [
+        {
+          "id": "eip-15-l2-q01-r1",
+          "type": "code_output",
+          "prompt": "What two lines does the Java code print? In Java, `String` values are immutable: `+` creates a new string, and the assignment changes only the reference held by the variable on the left.",
+          "context": {
+            "type": "code",
+            "content": "String current = \"cat\";\nString saved = current;\ncurrent = current + \"s\";\nwrite(saved);\nwrite(current);",
+            "language": "java",
+            "caption": "The two write calls each print one line."
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "First `cats`, then `cat`"
+            },
+            {
+              "id": "b",
+              "text": "First `cat`, then `cats`"
+            },
+            {
+              "id": "c",
+              "text": "First `cat`, then `cat`"
+            },
+            {
+              "id": "d",
+              "text": "First `cats`, then `cats`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`saved` initially receives the same reference as `current`. Concatenation creates the new string `cats` and assigns its reference only to `current`. Therefore, the outputs are `cat` and `cats`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "1.1 Referenzen können geteilt werden"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "String immutability",
+            "References",
+            "Concatenation"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q02",
+          "type": "code_output",
+          "prompt": "What does this code print?",
+          "context": {
+            "type": "code",
+            "content": "write(\"cde\".substring(1, 2));",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "An exception because `end` is excluded."
+            },
+            {
+              "id": "b",
+              "text": "`d`"
+            },
+            {
+              "id": "c",
+              "text": "`cde`"
+            },
+            {
+              "id": "d",
+              "text": "`e`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The start index 1 is included and the end index 2 is excluded, so only the character at position 1 is selected.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.3 Teilstrings und Aufteilen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String operations"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q03",
+          "type": "calc",
+          "prompt": "Calculate the polynomial hash for `\"add\"` with $p=7$. Use $h_0=0$ and process the characters from left to right with $h \\leftarrow h\\cdot p + \\operatorname{charAt}(i)$; here, `a` = 97 and `d` = 100.",
+          "options": [
+            {
+              "id": "a",
+              "text": "5679"
+            },
+            {
+              "id": "b",
+              "text": "5553"
+            },
+            {
+              "id": "c",
+              "text": "779"
+            },
+            {
+              "id": "d",
+              "text": "297"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The sequence is $0\\to97\\to779\\to5553$: first process `a`, then the first `d`, and then the second `d`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.6 Polynomial-Hash"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash functions and universal hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q04",
+          "type": "code_output",
+          "prompt": "What do the two expressions print for `face`?",
+          "context": {
+            "type": "code",
+            "content": "String face = \"\\uD83D\\uDE00\";\nwrite(face.length());\nwrite(face.codePointCount(0, face.length()));",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "First `1`, then `1`"
+            },
+            {
+              "id": "b",
+              "text": "First `2`, then `2`"
+            },
+            {
+              "id": "c",
+              "text": "First `1`, then `2`"
+            },
+            {
+              "id": "d",
+              "text": "First `2`, then `1`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The text consists of two UTF-16 code units that together form one code point.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.1 Länge, Positionen und Unicode"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "UTF-16 code units and code points"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q05",
+          "type": "calc",
+          "prompt": "A hash code is `-3`, and the table has `4` buckets. What index results from `Math.floorMod(hash, 4)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "-3"
+            },
+            {
+              "id": "b",
+              "text": "4"
+            },
+            {
+              "id": "c",
+              "text": "3"
+            },
+            {
+              "id": "d",
+              "text": "1"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`floorMod(-3, 4)` lies in the valid range from 0 to 3 and returns 1.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.4 Negative Hashcodes in Array-Indizes"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q06",
+          "type": "code_output",
+          "prompt": "What do the two expressions print?",
+          "context": {
+            "type": "code",
+            "content": "String literal = \"abc\";\nString fromArray = new String(new char[] {'a', 'b', 'c'});\nwrite(literal.equals(fromArray));\nwrite(literal == fromArray);",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`true` twice"
+            },
+            {
+              "id": "b",
+              "text": "First `false`, then `true`"
+            },
+            {
+              "id": "c",
+              "text": "First `true`, then `false`"
+            },
+            {
+              "id": "d",
+              "text": "`false` twice"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Both strings have the same contents, but `new String(...)` creates a different object. Therefore, `equals` is true and `==` is false.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.5 Gleichheit vs. Reihenfolge"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Content equality and object identity"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q07",
+          "type": "diagram",
+          "prompt": "The pool already contains a string with the same contents as the new string. What does `intern()` return in this case?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    X[\"new string\"] --> Q{\"same contents in pool?\"}\n    Q -->|yes| R[\"return pool reference\"]\n    Q -->|no| A[\"add string as representative\"]\n    A --> R",
+            "caption": "Decision when canonicalizing a string"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Always `null`"
+            },
+            {
+              "id": "b",
+              "text": "The hash code as a `String`"
+            },
+            {
+              "id": "c",
+              "text": "A new copy of the string"
+            },
+            {
+              "id": "d",
+              "text": "The canonical reference stored in the pool"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "If the pool contains a string with the same contents, `intern()` returns the canonical pool reference.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "3.2"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String pool and intern()"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q08",
+          "type": "multi",
+          "prompt": "Compare $h_0(s)=s_0+s_{k-1}$ with $h_1(s)=\\sum_i s_i$. Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`add` and `dad` have the same value under $h_1$."
+            },
+            {
+              "id": "b",
+              "text": "Both functions use position weights for all characters."
+            },
+            {
+              "id": "c",
+              "text": "A change only in the middle of a word does not affect $h_0$."
+            },
+            {
+              "id": "d",
+              "text": "$h_1$ always distinguishes two words containing the same characters in a different order."
+            }
+          ],
+          "correct": [
+            "a",
+            "c"
+          ],
+          "explanation": "$h_0$ considers only the first and last characters. $h_1$ sums all character values but ignores their order.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.5 Hashfunktion: alle Positionen berücksichtigen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash functions and universal hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q09-r1",
+          "type": "code_output",
+          "prompt": "What two lines does the Java code print? String indices start at 0. `indexOf(ch, start)` searches forward starting at `start`, inclusive; `lastIndexOf(ch, start)` searches backward starting at `start`, inclusive. Both methods return the index of a match.",
+          "context": {
+            "type": "code",
+            "content": "String word = \"cabaca\";\nwrite(word.indexOf('a', 2));\nwrite(word.lastIndexOf('a', 4));",
+            "language": "java",
+            "caption": "The two write calls each print one line."
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "First `1`, then `5`"
+            },
+            {
+              "id": "b",
+              "text": "First `3`, then `5`"
+            },
+            {
+              "id": "c",
+              "text": "First `1`, then `3`"
+            },
+            {
+              "id": "d",
+              "text": "First `3`, then `3`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "In `cabaca`, `a` occurs at indices 1, 3, and 5. The forward search starting at index 2 finds index 3. The backward search starting at index 4 also finds index 3.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.2 Suchen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String search",
+            "indexOf",
+            "lastIndexOf",
+            "String indices"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q10",
+          "type": "calc",
+          "prompt": "A table initially has $n=1000$ entries and $m=250$ buckets. After doubling the number of buckets, with no new entries, what is the load factor?",
+          "options": [
+            {
+              "id": "a",
+              "text": "4"
+            },
+            {
+              "id": "b",
+              "text": "500"
+            },
+            {
+              "id": "c",
+              "text": "250"
+            },
+            {
+              "id": "d",
+              "text": "2"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "After resizing, $m=500$ holds, so $\\alpha=n/m=1000/500=2$. The number of buckets doubles and the load factor is halved.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.6 Resize und amortisierte Arbeit"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Load factor and resizing"
+          ]
+        },
+        {
+          "id": "eip-15-l2-q11",
+          "type": "diagram",
+          "prompt": "A search word maps to the selected bucket. The list has been traversed completely, and there was no `equals` match. What happens next?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    X[\"search word\"] --> H[\"hashCode\"]\n    H --> M[\"floorMod with bucket count\"]\n    M --> B[\"bucket list\"]\n    B --> E{\"equals match?\"}\n    E -->|yes| R[\"return stored representative\"]\n    E -->|no, end of list| I[\"insert new entry\"]",
+            "caption": "Search in a selected bucket"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The word is inserted as a new entry."
+            },
+            {
+              "id": "b",
+              "text": "The search moves to the next bucket."
+            },
+            {
+              "id": "c",
+              "text": "The first entry in the bucket is returned without comparison."
+            },
+            {
+              "id": "d",
+              "text": "The table is necessarily deleted and recreated."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The pool inserts the word only after the search finds no equal string in the selected bucket.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash tables and collisions",
+            "String pool and intern()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-15-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Advanced",
+      "questions": [
+        {
+          "id": "eip-15-l3-q01",
+          "type": "multi",
+          "prompt": "Which statements about hash collisions and `equals` are correct? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Equal hash codes prove that two strings are equal according to `equals`."
+            },
+            {
+              "id": "b",
+              "text": "Objects that are equal according to `equals` must have the same hash code."
+            },
+            {
+              "id": "c",
+              "text": "Two unequal strings may have the same hash code."
+            },
+            {
+              "id": "d",
+              "text": "A bucket must distinguish collisions using `equals`."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "A hash code is not a unique fingerprint. Equality requires equal hash codes, but unequal objects may collide and are distinguished in the bucket using `equals`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": null
+          },
+          "difficulty": 3,
+          "concepts": [
+            "equals/hashCode contract",
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q02",
+          "type": "code_output",
+          "prompt": "What do the two outputs print?",
+          "context": {
+            "type": "code",
+            "content": "StringBuilder builder = new StringBuilder(\"abc\");\nString snapshot = builder.toString();\nbuilder.append(\"d\");\nwrite(builder.toString());\nwrite(snapshot);",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "First `abc`, then `abcd`"
+            },
+            {
+              "id": "b",
+              "text": "The builder becomes immutable after `toString()`."
+            },
+            {
+              "id": "c",
+              "text": "`abcd` twice"
+            },
+            {
+              "id": "d",
+              "text": "First `abcd`, then `abc`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`snapshot` contains the immutable state at the time of `toString()`. The later `append` modifies only the builder.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "1.2 Text in mehreren Schritten bauen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "StringBuilder",
+            "String immutability"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q03",
+          "type": "calc",
+          "prompt": "In `\"banana\"`, `indexOf('a', 2)` is called. The start index is inclusive. What index does the search return?",
+          "options": [
+            {
+              "id": "a",
+              "text": "-1"
+            },
+            {
+              "id": "b",
+              "text": "1"
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "3"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The search starts at index 2. There is `n` at that position; the next `a` is at index 3.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.2 Suchen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "String operations"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q04",
+          "type": "truefalse",
+          "prompt": "`\"abc\".substring(1, 3)` contains the characters at indices 1 and 2, but not the character at index 3.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "The start is inclusive and the end is exclusive. For `\"abc\"`, the result contains `b` and `c`, but not the character at index 3.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.3 Teilstrings und Aufteilen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "String operations"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q05",
+          "type": "cloze",
+          "prompt": "The function $h_0(s)=s_0+s_{k-1}$ does not change its value when only a character ___ changes.",
+          "options": [
+            {
+              "id": "a",
+              "text": "in the middle"
+            },
+            {
+              "id": "b",
+              "text": "at the beginning"
+            },
+            {
+              "id": "c",
+              "text": "at the end"
+            },
+            {
+              "id": "d",
+              "text": "at both ends"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "$h_0$ adds only the first and last characters. Characters between them do not affect the function.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.5 Hashfunktion: alle Positionen berücksichtigen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash functions and universal hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q06",
+          "type": "diagram",
+          "prompt": "Two objects satisfy `a.equals(b)`. What condition must hold under the contract shown?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n    E{\"a.equals(b)?\"} -->|true| H[\"Equal hashCode required\"]\n    E -->|false| C[\"Equal hashCode allowed: collision\"]\n    C --> B[\"Distinguish using equals in the bucket\"]",
+            "caption": "Consequences of the equals/hashCode contract"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Both objects must be the same reference."
+            },
+            {
+              "id": "b",
+              "text": "The contract requires every unequal object to have a different hash code."
+            },
+            {
+              "id": "c",
+              "text": "`a.hashCode()` and `b.hashCode()` must be equal."
+            },
+            {
+              "id": "d",
+              "text": "Their hash codes must be different."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The contract requires equal hash codes for objects that are equal according to `equals`. It does not require unique hash codes for unequal objects.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": null
+          },
+          "difficulty": 3,
+          "concepts": [
+            "equals/hashCode contract"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q07",
+          "type": "single",
+          "prompt": "A hash code can be negative, while the bucket count is positive. Why is `Math.floorMod(hash, m)` suitable for the index?",
+          "options": [
+            {
+              "id": "a",
+              "text": "It makes the hash code unique for every string."
+            },
+            {
+              "id": "b",
+              "text": "It prevents all collisions."
+            },
+            {
+              "id": "c",
+              "text": "It returns an index in the range from 0 to $m-1$."
+            },
+            {
+              "id": "d",
+              "text": "It forces the hash code to become positive before it is stored."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "For positive $m$, `floorMod(hash, m)` is always between 0 and $m-1$, which is the valid index range.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.4 Negative Hashcodes in Array-Indizes"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q08",
+          "type": "multi",
+          "prompt": "What are the consequences of type erasure for generic types? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`show(List<String>)` and `show(List<Integer>)` can be overloaded because they have different erased signatures."
+            },
+            {
+              "id": "b",
+              "text": "`x instanceof List<String>` is possible because the element type is retained at runtime."
+            },
+            {
+              "id": "c",
+              "text": "`List<String>` and `List<Integer>` are largely reduced to `List` at runtime."
+            },
+            {
+              "id": "d",
+              "text": "`x instanceof List<?>` can check whether `x` is a list."
+            }
+          ],
+          "correct": [
+            "c",
+            "d"
+          ],
+          "explanation": "Element types cannot be checked at runtime after erasure. Therefore, `List<?>` is reifiable, but `List<String>` is not; both method signatures shown erase to `show(List)`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.1 Generics und Type Erasure"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Generics and type erasure"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q09",
+          "type": "truefalse",
+          "prompt": "Java allows `new List<?>[1024]`, but prohibits `new List<String>[1024]`.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "The raw runtime type `List` is reifiable. The generic argument `String` is unavailable after type erasure, so the array cannot check its element type at runtime.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.3 Arrays aus generischen Typen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Generics and type erasure"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q10",
+          "type": "multi",
+          "prompt": "A hash table is doubled in size and all entries are placed again. Which statements are correct? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The hash code can be reused, but the index is recalculated using the new bucket count."
+            },
+            {
+              "id": "b",
+              "text": "The buckets remain unchanged because every hash code stays the same."
+            },
+            {
+              "id": "c",
+              "text": "With the number of entries unchanged, the load factor is halved."
+            },
+            {
+              "id": "d",
+              "text": "A single resize is free because the work is considered amortized."
+            }
+          ],
+          "correct": [
+            "a",
+            "c"
+          ],
+          "explanation": "If $m$ is doubled while $n$ stays the same, $n/m$ is halved. The same hash code can produce a different bucket with the new modulus; a single resize is still costly.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "5.6 Resize und amortisierte Arbeit"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Load factor and resizing",
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l3-q11",
+          "type": "code_output",
+          "prompt": "What do the hash calculations return? For both strings, `h = 31*h + char` is used with Java `int` arithmetic.",
+          "context": {
+            "type": "code",
+            "content": "String first = \"Aa\";\nString second = \"BB\";\nwrite(first.hashCode());\nwrite(second.hashCode());",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`Aa` has `2112`, and `BB` has `2048`."
+            },
+            {
+              "id": "b",
+              "text": "`Aa` has `2048`, and `BB` has `2112`."
+            },
+            {
+              "id": "c",
+              "text": "The hash codes are different because the strings are different."
+            },
+            {
+              "id": "d",
+              "text": "Both hash codes are `2112`."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "For `Aa`, the result is $65\\cdot31+97=2112$; for `BB`, the result is $66\\cdot31+66=2112$. Equal hash codes do not prove that the texts are equal.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.4 Kollisionen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Hash functions and universal hashing",
+            "Hash tables and collisions"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-15-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "eip-15-l4-q01",
+          "type": "code_output",
+          "prompt": "What does the code print?",
+          "context": {
+            "type": "code",
+            "content": "String original = \"red\";\nString shared = original;\nString changed = original.replace('r', 'b');\nwrite(shared);\nwrite(changed);\nwrite(shared.equals(changed));",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "First `bed`, then `red`, then `false`"
+            },
+            {
+              "id": "b",
+              "text": "First `bed`, then `bed`, then `true`"
+            },
+            {
+              "id": "c",
+              "text": "First `red`, then `bed`, then `false`"
+            },
+            {
+              "id": "d",
+              "text": "First `red`, then `red`, then `true`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`shared` still points to `red`. `replace` returns the new string `bed`; the two contents are different, so `equals` is false.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.4 Operationen liefern neue Strings"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "String immutability",
+            "Content equality and object identity"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q02",
+          "type": "calc",
+          "prompt": "For `add` and `dad`, `a` = 97 and `d` = 100. Calculate the sum of all character values and the polynomial hash for each using $p=7$. Which statement is correct?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The character sums differ, but the polynomial hashes are equal."
+            },
+            {
+              "id": "b",
+              "text": "Both the character sums and polynomial hashes are equal."
+            },
+            {
+              "id": "c",
+              "text": "Both the character sums and the polynomial hashes differ."
+            },
+            {
+              "id": "d",
+              "text": "The character sums are equal, but the polynomial hashes differ."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Both sums are $97+100+100=297$. The weighted hashes differ: `add` gives 5553, and `dad` gives 5679.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.5 Hashfunktion: alle Positionen berücksichtigen"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Hash functions and universal hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q03",
+          "type": "multi",
+          "prompt": "A table has $n=1000$ entries and $m=250$ buckets. Which statements about universal hashing are correct? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "For every fixed pair of distinct words, the collision probability is at most $1/250$."
+            },
+            {
+              "id": "b",
+              "text": "An equal hash code proves that two words are equal."
+            },
+            {
+              "id": "c",
+              "text": "For a fixed search word that is not present, at most 4 bucket comparisons are expected."
+            },
+            {
+              "id": "d",
+              "text": "The load factor is 4."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "The collision bound is $1/m=1/250$, and the expected number of comparisons is at most $n/m=4$. Equal hash codes do not prove equality.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.7 Gute Verteilung und universelles Hashing"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Hash functions and universal hashing",
+            "Load factor and resizing",
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q04",
+          "type": "diagram",
+          "prompt": "The search word and a stored string have the same bucket index, but `equals` returns `false`. Which outcome matches the process?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    X[\"search word\"] --> H[\"hashCode\"]\n    H --> M[\"floorMod with bucket count\"]\n    M --> B[\"bucket list\"]\n    B --> E{\"equals match?\"}\n    E -->|yes| R[\"return stored representative\"]\n    E -->|no, end of list| I[\"insert new entry\"]",
+            "caption": "The hash code selects the bucket; equals determines whether there is a match"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The entry is compared with the other list elements; if the search finds no match, it is inserted as a new entry."
+            },
+            {
+              "id": "b",
+              "text": "The stored string is returned immediately because the bucket matches."
+            },
+            {
+              "id": "c",
+              "text": "The hash table cannot handle collisions and stops."
+            },
+            {
+              "id": "d",
+              "text": "The search jumps directly to the JVM string pool."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The bucket narrows the search but does not determine equality. The list is checked using `equals`; a new representative is inserted only if there is no match.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Hash tables and collisions",
+            "String pool and intern()"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q05",
+          "type": "truefalse",
+          "prompt": "After `String canonical = copy.intern();`, the variable `copy` is automatically redirected to the canonical reference.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`intern()` returns a reference but does not automatically change the variable `copy`. The assignment to `canonical` stores the result.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "3.2"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "String pool and intern()"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q06",
+          "type": "code_output",
+          "prompt": "An implementation compares strings with `equals` for content and with `==` for reference identity. What do the expressions print?",
+          "context": {
+            "type": "code",
+            "content": "String first = \"cat\";\nString second = new String(\"cat\");\nwrite(first.equals(second));\nwrite(first == second);",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`true` twice"
+            },
+            {
+              "id": "b",
+              "text": "First `false`, then `true`"
+            },
+            {
+              "id": "c",
+              "text": "`false` twice"
+            },
+            {
+              "id": "d",
+              "text": "First `true`, then `false`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The strings have the same contents, but `new String(...)` creates a different object. `equals` is true, and `==` is false.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO4.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Content equality and object identity",
+            "String immutability"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q07",
+          "type": "multi",
+          "prompt": "A pool uses `List<String>` and type erasure. Which statements are correct? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`instanceof List<String>` is possible because the JVM knows the element type for certain."
+            },
+            {
+              "id": "b",
+              "text": "`instanceof List<?>` can check whether an object is a list."
+            },
+            {
+              "id": "c",
+              "text": "A type parameter `String` in a list array can check array writes at runtime."
+            },
+            {
+              "id": "d",
+              "text": "`List<String>` is not a subtype of `List<Object>`."
+            }
+          ],
+          "correct": [
+            "b",
+            "d"
+          ],
+          "explanation": "Generic types are invariant, and after type erasure the element type cannot be checked at runtime. The wildcard test checks the raw list type.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO13.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Generics and type erasure"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q08",
+          "type": "single",
+          "prompt": "A hash pool doubles its number of buckets when needed and places all entries again. Which statement describes the work accurately?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Every individual insertion is guaranteed to take only constant time, even with poor distribution."
+            },
+            {
+              "id": "b",
+              "text": "Resizing copies only the bucket heads; entries are not placed again."
+            },
+            {
+              "id": "c",
+              "text": "Amortized analysis means that resizing requires no work."
+            },
+            {
+              "id": "d",
+              "text": "A single resize can be expensive; when the table doubles, this work is amortized over many insertions."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Placing all entries again makes a single resize expensive. When the table doubles, this work is amortized over many insertions; poor distribution can still cause long searches.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO9.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Load factor and resizing"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q09",
+          "type": "code_output",
+          "prompt": "What do the three comparisons return? For `compareTo`, only the sign matters.",
+          "context": {
+            "type": "code",
+            "content": "write(\"abc\".compareTo(\"abd\") < 0);\nwrite(\"ab\".compareTo(\"abc\") < 0);\nwrite(\"abc\".compareTo(\"abc\"));",
+            "language": "java"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "First `true`, then `false`, then `1`"
+            },
+            {
+              "id": "b",
+              "text": "First `false`, then `true`, then `0`"
+            },
+            {
+              "id": "c",
+              "text": "First `true`, then `true`, then `0`"
+            },
+            {
+              "id": "d",
+              "text": "First `false`, then `false`, then `-1`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`abc` comes before `abd` lexicographically; the shorter string `ab` comes before its longer prefix extension `abc`; identical strings compare as 0.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.5 Gleichheit vs. Reihenfolge"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "String operations"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q10",
+          "type": "multi",
+          "prompt": "An object is stored as a key in a hash table. Which statements are correct? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "A stored hash key is automatically removed when the variable used to insert it is reassigned."
+            },
+            {
+              "id": "b",
+              "text": "If the hash-relevant state changes, the table may still expect the object in its original bucket."
+            },
+            {
+              "id": "c",
+              "text": "An object remains reachable as long as program execution can reach it through references."
+            },
+            {
+              "id": "d",
+              "text": "State that affects `equals` or `hashCode` should not be changed while the object is stored."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "A change to hash-relevant state can change the expected bucket position. A pool keeps its strings reachable through the bucket array and list nodes; the local insertion variable is not needed for this.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO10.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "equals/hashCode contract",
+            "Reachability and garbage collection",
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l4-q11",
+          "type": "diagram",
+          "prompt": "Which statement correctly summarizes the illustrated path to a hash table?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n    S[\"String\"] --> I[\"Immutability\"]\n    S --> O[\"Read / create / compare\"]\n    S --> P[\"Pool: canonical reference\"]\n    P --> L[\"List: O(n) search\"]\n    P --> A[\"Sorted array: O(log n) search, expensive insertion\"]\n    P --> H[\"Hash table: select bucket\"]\n    H --> C[\"Resolve collision with equals\"]\n    H --> R[\"Resizing / amortized costs\"]\n    H --> G[\"Generics and type erasure\"]",
+            "caption": "Concepts and search structures in the unit"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The table sorts all entries and always compares them all in order."
+            },
+            {
+              "id": "b",
+              "text": "Generics remove collisions before buckets are selected."
+            },
+            {
+              "id": "c",
+              "text": "The hash code proves equality, so `equals` is unnecessary."
+            },
+            {
+              "id": "d",
+              "text": "The table first selects a bucket and checks there using `equals`; resizing keeps the average bucket length within bounds."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The hash table first selects a bucket, resolves collisions within it using `equals`, and can increase the number of buckets through resizing.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "0. Überblick"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Hash tables and collisions",
+            "Load factor and resizing",
+            "Generics and type erasure"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-15-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "In Practice: Strings in Everyday Use",
+      "questions": [
+        {
+          "id": "eip-15-l5-q01",
+          "type": "single",
+          "prompt": "You are building a long message in a Java messenger by assembling text fragments one at a time. Which tool is best suited to this?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`hashCode()`"
+            },
+            {
+              "id": "b",
+              "text": "`intern()`"
+            },
+            {
+              "id": "c",
+              "text": "`equals()`"
+            },
+            {
+              "id": "d",
+              "text": "`StringBuilder`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "A `String` remains immutable. `StringBuilder` is mutable and is suitable for assembling text incrementally with `append`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "1.2 Text in mehreren Schritten bauen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "StringBuilder",
+            "String immutability"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q02",
+          "type": "single",
+          "prompt": "A Java sign-in form compares the entered course code with `\"EIP\"`. The texts should be considered equal if their characters match, even if they come from different objects. What should you use?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`intern()` without storing the return value"
+            },
+            {
+              "id": "b",
+              "text": "`hashCode()`"
+            },
+            {
+              "id": "c",
+              "text": "`==`"
+            },
+            {
+              "id": "d",
+              "text": "`equals()`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`equals()` compares the text contents. `==` checks whether both variables refer to the same object.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.5 Gleichheit vs. Reihenfolge"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Content equality and object identity"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q03",
+          "type": "estimate",
+          "prompt": "In a Java app, you use `String.length()` to count the text’s UTF-16 code units. The text is `\"Hi😀🚀!\"`. Each of the three ordinary characters occupies one code unit; each of the two emojis occupies two. How many code units does `length()` return?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 20,
+            "step": 1,
+            "answer": 7,
+            "tolerance": 0,
+            "unit": "UTF-16 code units",
+            "scale": "linear"
+          },
+          "explanation": "`H`, `i`, and `!` each occupy one code unit, while the two emojis occupy two each: $1+1+2+2+1=7$. `length()` counts UTF-16 code units, not the displayed characters.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "2.1 Länge, Positionen und Unicode"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "UTF-16 code units and code points",
+            "String operations"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q04",
+          "type": "single",
+          "prompt": "Your Java server stores responses in a cache under exact URL texts. It needs fast access by key, but neither sorted output nor prefix search. Which data structure is typically suitable?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A hash table"
+            },
+            {
+              "id": "b",
+              "text": "A sorted array"
+            },
+            {
+              "id": "c",
+              "text": "A `StringBuilder`"
+            },
+            {
+              "id": "d",
+              "text": "A string pool"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "A hash table first selects a bucket using the hash code and checks the key there with `equals()`. With good distribution and an appropriate size, the buckets are short.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Hash tables and collisions",
+            "Hash functions and universal hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q05",
+          "type": "single",
+          "prompt": "A game inventory uses hash codes to select the bucket for a key. The different Java strings `\"Aa\"` and `\"BB\"` have the same hash code and, in this scenario, land in the same bucket. What must the search do?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Treat them as the same key because their hash codes are equal"
+            },
+            {
+              "id": "b",
+              "text": "Use `==` to determine whether the texts are equal"
+            },
+            {
+              "id": "c",
+              "text": "Keep enlarging the table until every bucket contains exactly one key"
+            },
+            {
+              "id": "d",
+              "text": "Use `equals()` in the bucket and keep both keys if they are unequal"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Different keys can select the same bucket. `equals()` distinguishes them there; equal hash codes do not prove content equality.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.4 Kollisionen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash tables and collisions",
+            "Content equality and object identity"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q06",
+          "type": "estimate",
+          "prompt": "A hash table contains 900 entries and has 300 buckets. Its load factor is $\\alpha=n/m$, with $n$ entries and $m$ buckets. What is the average bucket length?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 10,
+            "step": 0.5,
+            "answer": 3,
+            "tolerance": 0,
+            "unit": "entries per bucket",
+            "scale": "linear"
+          },
+          "explanation": "The load factor is $900/300=3$ entries per bucket on average. Individual buckets may be shorter or longer.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.3 Hash-Tabelle: Bucket vor der Suche auswählen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Load factor and resizing",
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q07",
+          "type": "truefalse",
+          "prompt": "A Java HashMap stores a player card as a key. The field `nickname` affects `equals()` and `hashCode()`; after insertion, you change the nickname. Is this true: the card is guaranteed to remain findable with `get()`?",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "The table uses the hash code to search for the appropriate bucket. If a field relevant to `equals()` or `hashCode()` changes, the search may fail to find the stored key.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "6. Vertrag von          und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "equals/hashCode contract",
+            "Hash tables and collisions"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q08",
+          "type": "estimate",
+          "prompt": "A compiler experiment hashes the ASCII text `\"cat\"` using this rule: start at $h=0$ and calculate `h = 5h + CodeUnit` for each character. The code units are `c=99`, `a=97`, and `t=116`. What hash value do you get?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 2500,
+            "max": 4000,
+            "step": 4,
+            "answer": 3076,
+            "tolerance": 0,
+            "unit": "hash value",
+            "scale": "linear"
+          },
+          "explanation": "The recurrence gives $((0\\cdot5+99)\\cdot5+97)\\cdot5+116=3076$. The character positions receive different weights, so their order affects the hash value.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "4.6 Polynomial-Hash"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hash functions and universal hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q09",
+          "type": "single",
+          "prompt": "A ticket shop uses its own class `EmailKey` as a HashMap key. `equals()` considers two addresses equal regardless of capitalization. What rule must the implementation follow?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Every unequal address must have its own hash code"
+            },
+            {
+              "id": "b",
+              "text": "HashMaps must not call `equals()` on keys"
+            },
+            {
+              "id": "c",
+              "text": "Equal `EmailKey` keys must have the same hash code; therefore, `equals()` and `hashCode()` must account for the same normalized address"
+            },
+            {
+              "id": "d",
+              "text": "`hashCode()` must account for capitalization even if `equals()` ignores it"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "If `equals()` considers two keys equal, their hash codes must match. Otherwise, the HashMap may search for them in different buckets.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "6. Vertrag von          und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "equals/hashCode contract",
+            "Hash functions and universal hashing"
+          ]
+        },
+        {
+          "id": "eip-15-l5-q10",
+          "type": "single",
+          "prompt": "You are prototyping a Java compiler that should use a canonical string reference for repeated identifiers. Which description of `intern()` is correct?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`intern()` always creates a new object"
+            },
+            {
+              "id": "b",
+              "text": "`intern()` returns the canonical reference; you must store it if you want to use it again"
+            },
+            {
+              "id": "c",
+              "text": "`intern()` directly modifies the string contents in the existing object"
+            },
+            {
+              "id": "d",
+              "text": "`intern()` makes `==` a general replacement for text comparisons"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`intern()` returns the pool reference for the contents. The call does not automatically change the variable on which it is invoked; `equals()` remains suitable for ordinary text comparisons.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO15.md",
+            "heading": "3. String-Pool und kanonische Referenzen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "String pool and intern()",
+            "Content equality and object identity"
+          ]
+        }
+      ]
+    }
+  ]
+}
