@@ -1,0 +1,459 @@
+{
+  "schemaVersion": 1,
+  "unitId": "eip-16",
+  "module": "EIP",
+  "unitNumber": 16,
+  "unitTitle": "Collections in Java",
+  "sourceSha": "270d205d7b121dfa716dc76ee3a02c0f833a5fcab8279aaf73a11f4913af3a81",
+  "overview": "Java-Collections bieten Interfaces für Listen, Mengen und Queues; Maps ordnen Schlüssel Werten zu. Wähle die Abstraktion nach den benötigten Operationen und die konkrete Implementierung nach Reihenfolge und typischen Zugriffen. Hashing und Vergleichsordnungen bestimmen, wie Implementierungen Gleichheit und Sortierung behandeln. Iteratoren ermöglichen eine schrittweise Traversierung; bei `Iterable` verwendet `for-each` sinngemäß einen Iterator.",
+  "entries": [
+    {
+      "id": "eip-16-k01",
+      "term": "Set<E>",
+      "kind": "definition",
+      "short": "Ein Set speichert eindeutige Elemente, sodass gleiche Elemente höchstens einmal enthalten sind.",
+      "explanation": "`Set<E>` beschreibt eine Sammlung von Elementen des Typs `E`, in der gleiche Elemente nicht mehrfach vorkommen. Wie eine Implementierung Gleichheit bestimmt, hängt von der Implementierung ab. Ein Set passt, wenn du wissen möchtest, welche Elemente vorkommen, aber weder deren Häufigkeit noch eine bestimmte Einfügereihenfolge brauchst.",
+      "example": "Aus den Wörtern `pear`, `plum`, `pear` entsteht ein Set mit `pear` und `plum`.",
+      "pitfalls": [
+        "Ein Set bietet keinen Zugriff über eine Einfügeposition.",
+        "Die Traversierungsreihenfolge hängt von der Implementierung ab."
+      ],
+      "related": [
+        "Set-Operationen",
+        "Hashing in Collections",
+        "HashSet oder TreeSet"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-16-k02",
+      "term": "Set-Operationen",
+      "kind": "method",
+      "short": "Die typischen Set-Methoden prüfen Mitgliedschaft und fügen Elemente hinzu oder entfernen sie.",
+      "explanation": "`contains(x)` prüft, ob ein gleiches Element enthalten ist, und `size()` liefert die Anzahl der Elemente. `isEmpty()` prüft, ob das Set leer ist; `clear()` entfernt alle Elemente und liefert `void`. `add(x)` liefert `true`, wenn das Set verändert wurde, und `remove(x)` liefert `true`, wenn ein Element entfernt wurde.",
+      "example": "Nach `set.add(\"pear\")` liefert ein weiteres `set.add(new String(\"pear\"))` bei einem `HashSet<String>` `false`, wenn bereits ein gleiches Element enthalten ist.",
+      "pitfalls": [
+        "`size()` zählt aktuell enthaltene Elemente und nicht die Zahl der Einfügungsversuche."
+      ],
+      "related": [
+        "Set<E>",
+        "Hashing in Collections"
+      ],
+      "heading": "1.1 Interface und typische Operationen"
+    },
+    {
+      "id": "eip-16-k03",
+      "term": "Hashing in Collections",
+      "kind": "concept",
+      "short": "Hash-basierte Collections nutzen `hashCode` zur Suche und `equals` zum Prüfen auf Gleichheit.",
+      "explanation": "Ein `HashSet` verwendet den Hashcode eines Elements, um einen Bucket für die Suche auszuwählen, und prüft Kandidaten mit `equals`. Für gleiche Objekte muss der Vertrag gelten, dass sie denselben `hashCode` liefern. `HashMap` verwendet dasselbe Grundprinzip für Schlüssel.",
+      "example": "Wenn `a.equals(b)` `true` ergibt, müssen `a.hashCode()` und `b.hashCode()` denselben Wert liefern.",
+      "pitfalls": [
+        "Ein gleicher Hashcode beweist nicht, dass zwei Objekte gleich sind; es kann Kollisionen geben.",
+        "Ändere keinen Zustand eines gespeicherten Elements oder Schlüssels, der in `equals` oder `hashCode` eingeht."
+      ],
+      "related": [
+        "Set<E>",
+        "HashMap-Suche",
+        "equals und hashCode",
+        "equals-/hashCode-Vertrag"
+      ],
+      "heading": "1.1 Interface und typische Operationen"
+    },
+    {
+      "id": "eip-16-k04",
+      "term": "Map<K,V>",
+      "kind": "definition",
+      "short": "Eine Map ordnet jedem Schlüssel höchstens einen aktuellen Wert zu.",
+      "explanation": "`Map<K,V>` bildet Schlüssel vom Typ `K` auf Werte vom Typ `V` ab. Für einen Schlüssel gibt es höchstens ein aktuelles Mapping; ein späteres Einfügen für denselben Schlüssel ersetzt den bisherigen Wert. Verschiedene Schlüssel dürfen denselben Wert haben.",
+      "example": "Eine Wortzählung kann `\"pear\"` dem Wert `2` und `\"plum\"` dem Wert `1` zuordnen.",
+      "pitfalls": [
+        "Eine Map ist kein Untertyp von `Collection`; sie speichert Schlüssel-Wert-Zuordnungen statt einzelner Collection-Elemente."
+      ],
+      "related": [
+        "Map-Operationen",
+        "Null-Wert und fehlender Schlüssel",
+        "Collection-Interfaces"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-16-k05",
+      "term": "Map-Operationen",
+      "kind": "method",
+      "short": "Map-Methoden prüfen Schlüssel, lesen Werte, setzen oder entfernen Zuordnungen und berichten die Anzahl der Einträge.",
+      "explanation": "`containsKey(k)` prüft, ob ein Mapping für `k` existiert, und `get(k)` liefert den aktuellen Wert oder `null`. `put(k,v)` fügt ein Mapping ein oder ersetzt es und liefert den vorherigen Wert; `remove(k)` entfernt das Mapping und liefert den entfernten Wert. `size()` zählt die Mappings, `isEmpty()` prüft, ob keine vorhanden sind, und `clear()` entfernt alle.",
+      "example": "Bei `map.put(\"abc\", \"first\")` ist der Rückgabewert `null`, wenn noch kein Mapping existierte; bei `map.put(\"abc\", \"replacement\")` ist er `\"first\"`.",
+      "pitfalls": [
+        "Ein Rückgabewert `null` von `put` kann bei Maps, die `null`-Werte erlauben, auch bedeuten, dass der vorherige Wert `null` war."
+      ],
+      "related": [
+        "Map<K,V>",
+        "Null-Wert und fehlender Schlüssel",
+        "HashMap-Suche"
+      ],
+      "heading": "2.1 Zentrale Map-Operationen"
+    },
+    {
+      "id": "eip-16-k06",
+      "term": "Null-Wert und fehlender Schlüssel",
+      "kind": "concept",
+      "short": "`containsKey` unterscheidet einen fehlenden Schlüssel von einem vorhandenen Mapping mit `null` als Wert.",
+      "explanation": "Wenn die Map `null` als Wert zulässt, liefert `get(k)` sowohl für einen fehlenden Schlüssel als auch für einen Schlüssel mit gespeichertem `null` den Wert `null`. Prüfe dann mit `containsKey(k)`, ob das Mapping existiert. `size()` zählt auch Mappings, deren Wert `null` ist.",
+      "example": "Nach `map.put(\"empty\", null)` liefert `map.get(\"empty\")` `null`, aber `map.containsKey(\"empty\")` `true`.",
+      "pitfalls": [
+        "`get(k) == null` allein beweist nicht, dass der Schlüssel fehlt."
+      ],
+      "related": [
+        "Map<K,V>",
+        "Map-Operationen"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-16-k07",
+      "term": "HashMap-Suche",
+      "kind": "method",
+      "short": "Eine `HashMap` wählt anhand des Hashcodes einen Bucket aus und vergleicht dort Schlüssel mit `equals`.",
+      "explanation": "Bei einer Suche wird der Hashcode des Schlüssels verwendet, um den zu prüfenden Bucket zu bestimmen. In diesem Bucket vergleicht die Map die gespeicherten Schlüssel mit `equals`, bis sie den passenden Eintrag findet oder feststellt, dass keiner vorhanden ist. Der Eintrag enthält neben dem Schlüssel auch den zugehörigen Wert.",
+      "example": "Beim Nachschlagen von `\"pear\"` wird der Bucket des Suchschlüssels geprüft; ein passender Schlüssel liefert den dazu gespeicherten Zählwert.",
+      "pitfalls": [
+        "Verschiedene Schlüssel können denselben Bucket verwenden; der Hashcode ersetzt deshalb nicht den Vergleich mit `equals`.",
+        "Verändere einen gespeicherten Schlüssel nicht in einem Zustand, der für `equals` oder `hashCode` relevant ist."
+      ],
+      "related": [
+        "Hashing in Collections",
+        "Map<K,V>",
+        "Map-Operationen"
+      ],
+      "heading": "2.3 HashMap-Suche"
+    },
+    {
+      "id": "eip-16-k08",
+      "term": "Packages, Imports und vollqualifizierte Namen",
+      "kind": "definition",
+      "short": "Ein Package gruppiert Java-Typen, und ein Import erlaubt die Verwendung eines Typnamens ohne Package-Präfix.",
+      "explanation": "Der Typ `Map` aus der Standardbibliothek hat den vollqualifizierten Namen `java.util.Map`: `java.util` ist das Package und `Map` der Typ. Ein `import` steht nach einer optionalen `package`-Deklaration und vor der Klassendeklaration. Statt eines Imports kannst du den vollqualifizierten Namen direkt verwenden; `import java.util.*;` macht öffentliche Typen in genau diesem Package verfügbar.",
+      "example": "`import java.util.Map;` erlaubt anschließend die Schreibweise `Map<String, Integer>` statt `java.util.Map<String, Integer>`.",
+      "pitfalls": [
+        "Ein Package-Wildcard-Import umfasst keine Typen aus Unterpackages wie `java.util.stream`."
+      ],
+      "related": [
+        "Automatischer Import von java.lang",
+        "API-Dokumentation"
+      ],
+      "heading": "3.1 Packages und vollqualifizierte Namen"
+    },
+    {
+      "id": "eip-16-k09",
+      "term": "Automatischer Import von java.lang",
+      "kind": "concept",
+      "short": "Typen aus `java.lang` sind in Java automatisch sichtbar.",
+      "explanation": "Der Compiler behandelt die Typen des Packages `java.lang` so, als wären sie automatisch importiert. Deshalb kannst du `String` und `Integer` ohne eigenen Import verwenden. Für `java.util.HashMap` brauchst du dagegen einen Import oder den vollqualifizierten Namen.",
+      "example": "`String text = \"pear\";` benötigt keinen `import java.lang.String;`.",
+      "pitfalls": [
+        "Nicht alle Typen der Java-Standardbibliothek gehören zu `java.lang`."
+      ],
+      "related": [
+        "Packages, Imports und vollqualifizierte Namen"
+      ],
+      "heading": "3.2 Automatisch sichtbare Typen"
+    },
+    {
+      "id": "eip-16-k10",
+      "term": "API-Dokumentation",
+      "kind": "concept",
+      "short": "Lies bei einer Methode ihre Signatur und Beschreibung, um Parameter, Rückgabewert und Verhalten zu verstehen.",
+      "explanation": "Die Signatur zeigt Parameter- und Rückgabetypen; bei generischen Interfaces stehen dort oft Typparameter wie `K` und `V`. Die Beschreibung erläutert, wann ein Rückgabewert wie `null` vorkommt. Querverweise können wichtige Unterscheidungen erklären, die aus der Signatur allein nicht hervorgehen.",
+      "example": "Bei `Map.get(Object key)` zeigt die Dokumentation den Parameter und den möglichen `null`-Rückgabewert; `containsKey` hilft, einen fehlenden Schlüssel von einem gespeicherten `null`-Wert zu unterscheiden.",
+      "pitfalls": [
+        "Die Signatur allein erklärt nicht immer alle Fälle, in denen eine Methode `null` zurückgibt."
+      ],
+      "related": [
+        "Packages, Imports und vollqualifizierte Namen",
+        "Map-Operationen",
+        "Null-Wert und fehlender Schlüssel"
+      ],
+      "heading": "3.3 API-Dokumentation lesen"
+    },
+    {
+      "id": "eip-16-k11",
+      "term": "Collection-Interfaces",
+      "kind": "definition",
+      "short": "`Collection` fasst gemeinsame Operationen für Elemente zusammen; `List`, `Set` und `Queue` erweitern dieses Interface, `Map` ist separat.",
+      "explanation": "`Collection<E>` bietet gemeinsame Methoden wie `size()` und `contains(...)` und erweitert `Iterable<E>`. `List`, `Set` und `Queue` sind Untertypen von `Collection`; `Deque` erweitert `Queue`, und `SortedSet` erweitert `Set`. `Map<K,V>` ist eine separate Abstraktion für Schlüssel-Wert-Zuordnungen.",
+      "example": "Eine Methode, die nur `size()` und `contains(...)` braucht, kann oft einen Parameter vom Typ `Collection<String>` entgegennehmen.",
+      "pitfalls": [
+        "`Map` ist trotz ihres Namens keine `Collection` in der Java-Vererbungshierarchie.",
+        "Ein gemeinsames Interface bedeutet nicht, dass alle Implementierungen dieselben Zusatzoperationen bieten."
+      ],
+      "related": [
+        "Set<E>",
+        "Map<K,V>",
+        "Gegen ein Interface programmieren",
+        "Iterable und Iterator"
+      ],
+      "heading": "4.1 Bedarf entscheidet"
+    },
+    {
+      "id": "eip-16-k12",
+      "term": "Gegen ein Interface programmieren",
+      "kind": "concept",
+      "short": "Wenn eine Methode nur Interface-Operationen braucht, kann sie mit mehreren passenden Implementierungen arbeiten.",
+      "explanation": "Deklariere Parameter oder Variablen nach dem Interface, dessen Operationen der Code tatsächlich nutzt. Eine Methode mit `List<String>` als Parameter kann zum Beispiel sowohl eine `ArrayList` als auch eine `LinkedList` annehmen. Dadurch bleibt der Code unabhängig von einer konkreten Listenimplementierung.",
+      "example": "`static void printSecond(List<String> words) { write(words.get(1)); }` kann mit verschiedenen `List`-Implementierungen aufgerufen werden.",
+      "pitfalls": [
+        "Ein Interface-Parameter erlaubt nur die Operationen, die das Interface bereitstellt; implementierungsspezifische Methoden sind darüber nicht direkt verfügbar."
+      ],
+      "related": [
+        "Collection-Interfaces",
+        "Listenimplementierungen: ArrayList und LinkedList"
+      ],
+      "heading": "4.2 Gegen ein Interface programmieren"
+    },
+    {
+      "id": "eip-16-k13",
+      "term": "Diamond-Operator",
+      "kind": "notation",
+      "short": "`<>` lässt den Compiler Typargumente eines generischen Objekts aus dem deklarierten Kontext ableiten.",
+      "explanation": "Bei `new HashSet<>()` wird der Typparameter aus dem Typ auf der linken Seite oder aus dem übrigen Ausdruck abgeleitet. Die leeren spitzen Klammern stehen für Typargumente, die nicht wiederholt ausgeschrieben werden müssen. Der Diamond-Operator ändert nicht den statischen Typ der Variablen.",
+      "example": "`Set<String> words = new HashSet<>();` leitet `String` für das neue `HashSet` ab.",
+      "pitfalls": [
+        "Der Compiler muss den Typparameter aus dem Kontext bestimmen können."
+      ],
+      "related": [
+        "Set<E>",
+        "Generics und Invarianz"
+      ],
+      "heading": "1.1 Interface und typische Operationen"
+    },
+    {
+      "id": "eip-16-k14",
+      "term": "Listenimplementierungen: ArrayList und LinkedList",
+      "kind": "concept",
+      "short": "`ArrayList` eignet sich meist für häufigen Indexzugriff, während `LinkedList` Positionen erst durch Durchlaufen erreichen muss.",
+      "explanation": "Eine `ArrayList` speichert Elemente in einem vergrößerbaren Array und kann `get(i)` direkt über den Index ausführen. Eine `LinkedList` besteht aus Knoten mit Links und muss für `get(i)` vom näheren Ende bis zur Position laufen. Bei `add(i, x)` verschiebt eine ArrayList Referenzen ab Index `i`; bei einer LinkedList muss zunächst die Position erreicht und anschließend müssen Links angepasst werden.",
+      "example": "Für viele Aufrufe von `get(i)` ist typischerweise eine `ArrayList` passend.",
+      "pitfalls": [
+        "Einfügen in eine `LinkedList` ist nicht automatisch schnell, wenn die Einfügeposition erst durch einen Lauf gefunden werden muss.",
+        "Die Wahl hängt von der tatsächlichen Arbeitslast ab."
+      ],
+      "related": [
+        "Gegen ein Interface programmieren",
+        "Collection-Interfaces",
+        "Verkettete Liste"
+      ],
+      "heading": "4.3 Implementierungen haben unterschiedliche Kosten"
+    },
+    {
+      "id": "eip-16-k15",
+      "term": "HashSet oder TreeSet",
+      "kind": "concept",
+      "short": "`HashSet` prüft Duplikate über Hashing und `equals`, während `TreeSet` nach seiner Ordnungsrelation sortiert und darüber Duplikate bestimmt.",
+      "explanation": "Ein `HashSet` garantiert keine Traversierungsreihenfolge und verlangt den passenden Vertrag zwischen `equals` und `hashCode`. Ein `TreeSet` traversiert in sortierter Reihenfolge und betrachtet Elemente als gleich, wenn ihr Vergleich `0` ergibt. Bei natürlicher Ordnung verwendet es `Comparable`; alternativ kann eine Vergleichsordnung vorgegeben werden.",
+      "example": "Ein `TreeSet<String>` traversiert eingefügte Wörter in natürlicher Sortierreihenfolge, während ein `HashSet<String>` keine bestimmte Reihenfolge garantiert.",
+      "pitfalls": [
+        "Ein `TreeSet` bestimmt Duplikate über den verwendeten Vergleich und nicht zwingend über `equals`.",
+        "Verlasse dich bei einem `HashSet` nicht auf die Einfügereihenfolge."
+      ],
+      "related": [
+        "Set<E>",
+        "Hashing in Collections",
+        "Ordnungsrelation in TreeSet",
+        "compareTo"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-16-k16",
+      "term": "Ordnungsrelation in TreeSet",
+      "kind": "concept",
+      "short": "Ein `TreeSet` verwendet den Vergleich der Elemente sowohl für die Sortierung als auch dafür, welche Elemente als Duplikate gelten.",
+      "explanation": "Bei natürlicher Ordnung vergleicht ein `TreeSet` Elemente über `a.compareTo(b)`. Ergibt der Vergleich `0`, betrachtet das Set `a` und `b` als dasselbe Element und speichert nicht beide. Für ein Set-Verhalten, das mit `equals` übereinstimmt, sollte dieser Vergleich mit `equals` konsistent sein.",
+      "example": "Wenn `a.compareTo(b) == 0`, fügt ein `TreeSet` das zweite Element nicht als separates Element hinzu.",
+      "pitfalls": [
+        "Der Vergleich kann `0` ergeben, obwohl `equals` `false` liefert; dann behandelt das `TreeSet` die Elemente trotzdem als Duplikate."
+      ],
+      "related": [
+        "HashSet oder TreeSet",
+        "compareTo",
+        "equals und hashCode"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-16-k17",
+      "term": "Queue-Varianten",
+      "kind": "concept",
+      "short": "Eine Queue verwaltet Elemente zur Entnahme am Kopf, wobei FIFO- und Prioritätsqueues unterschiedliche Reihenfolgen verwenden.",
+      "explanation": "`offer(x)` fügt ein Element ein, und `poll()` entfernt und liefert den Kopf; bei einer leeren Queue liefert `poll()` `null`. Eine `LinkedList` kann als FIFO-Queue verwendet werden, sodass zuerst eingereihte Elemente zuerst entnommen werden. Eine `PriorityQueue` liefert bei natürlicher Ordnung das kleinste Element zuerst; ihre Iteration muss nicht der Entnahmereihenfolge entsprechen.",
+      "example": "Enthält eine `PriorityQueue<Integer>` die Werte `7`, `2` und `5`, liefert wiederholtes `poll()` zuerst `2`.",
+      "pitfalls": [
+        "Eine Queue kann gleiche Elemente mehrfach enthalten und bietet keinen Indexzugriff.",
+        "Für natürliche Ordnung müssen die Elemente einer `PriorityQueue` `Comparable` implementieren."
+      ],
+      "related": [
+        "Collection-Interfaces",
+        "Queue (FIFO)",
+        "Verkettete Queue",
+        "Iterable und Iterator"
+      ],
+      "heading": "4.5 Queue-Varianten"
+    },
+    {
+      "id": "eip-16-k18",
+      "term": "HashMap oder TreeMap",
+      "kind": "concept",
+      "short": "`HashMap` garantiert keine Encounter-Reihenfolge, während `TreeMap` ihre Schlüssel sortiert traversiert.",
+      "explanation": "Beide Klassen implementieren `Map`-Operationen und ordnen Werte über Schlüssel zu. Eine `HashMap` garantiert keine bestimmte Encounter-Reihenfolge. Eine `TreeMap` ordnet Einträge nach der Vergleichsordnung ihrer Schlüssel; für eine sortierte Sicht auf Map-Einträge kannst du unter anderem `keySet()` oder `entrySet()` verwenden.",
+      "example": "Eine `TreeMap<String, Integer>` traversiert ihre Schlüssel in sortierter Reihenfolge.",
+      "pitfalls": [
+        "Die Iterationsreihenfolge einer `HashMap` ist nicht verlässlich und kann sich ändern.",
+        "Für eine `TreeMap` müssen Schlüssel vergleichbar sein oder ein geeigneter Comparator verwendet werden."
+      ],
+      "related": [
+        "Map<K,V>",
+        "HashMap-Suche",
+        "Map-Operationen"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-16-k19",
+      "term": "Iterable und Iterator",
+      "kind": "definition",
+      "short": "`Iterable<T>` stellt `iterator()` bereit, damit Elemente schrittweise mit einem `Iterator<T>` durchlaufen werden können.",
+      "explanation": "Ein `Iterable<T>` ist ein Objekt, über dessen Elemente iteriert werden kann. Seine Methode `iterator()` liefert einen Iterator, der den Fortschritt einer einzelnen Traversierung verwaltet. Eine Implementierung kann bei mehreren Aufrufen frische Iteratoren mit voneinander unabhängigen Cursorpositionen erzeugen.",
+      "example": "Zwei Aufrufe von `values.iterator()` können zwei unabhängige Cursor über dieselbe Liste liefern.",
+      "pitfalls": [
+        "Ein Iterator verwaltet den Fortschritt des Durchlaufs, ist aber nicht selbst die Collection."
+      ],
+      "related": [
+        "Collection-Interfaces",
+        "Iterator-Vertrag",
+        "Iterator einer verketteten Liste",
+        "for-each-Traversierung"
+      ],
+      "heading": null
+    },
+    {
+      "id": "eip-16-k20",
+      "term": "Iterator-Vertrag",
+      "kind": "definition",
+      "short": "`hasNext()` prüft auf ein weiteres Element, und `next()` liefert es und bewegt den Iterator weiter.",
+      "explanation": "`hasNext()` prüft, ob noch ein Element folgt, ohne den Cursor zu verändern. `next()` liefert das nächste Element und rückt den Cursor weiter. Wenn keine Elemente mehr vorhanden sind, wirft `next()` eine `NoSuchElementException`.",
+      "example": "`while (it.hasNext()) { T value = it.next(); }` durchläuft alle noch verfügbaren Elemente.",
+      "pitfalls": [
+        "`hasNext()` verbraucht kein Element und bewegt den Cursor nicht.",
+        "Rufe `next()` nicht auf, wenn keine Elemente mehr vorhanden sind."
+      ],
+      "related": [
+        "Iterable und Iterator",
+        "Iterator einer verketteten Liste",
+        "Explizite Iterator-Schleife",
+        "for-each-Traversierung"
+      ],
+      "heading": "5.1 Iterator-Vertrag"
+    },
+    {
+      "id": "eip-16-k21",
+      "term": "Iterator einer verketteten Liste",
+      "kind": "method",
+      "short": "Ein Iterator über eine verkettete Liste kann einen eigenen Cursor auf den jeweils nächsten Knoten verwalten.",
+      "explanation": "Ein typischer Listeniterator speichert einen Verweis auf den aktuellen Knoten und setzt ihn bei jedem erfolgreichen `next()` auf den Nachfolger. `hasNext()` prüft, ob dieser Verweis noch auf einen Knoten statt auf `null` zeigt. Das Durchlaufen liest Knoten und Links, verändert aber nicht die Knotenstruktur der Liste.",
+      "example": "Bei der Liste `pear → plum → null` liefert der Iterator zuerst `pear` und setzt seinen Cursor danach auf den Knoten `plum`.",
+      "pitfalls": [
+        "Zwei Iteratoren können dieselbe Liste unabhängig durchlaufen.",
+        "`next()` muss am Ende `NoSuchElementException` werfen, statt `null` als weiteres Element auszugeben."
+      ],
+      "related": [
+        "Iterable und Iterator",
+        "Iterator-Vertrag",
+        "Verkettete Liste",
+        "Änderungen während der Traversierung"
+      ],
+      "heading": "5.2 Iterator einer verketteten Liste"
+    },
+    {
+      "id": "eip-16-k22",
+      "term": "Änderungen während der Traversierung",
+      "kind": "concept",
+      "short": "Strukturänderungen an einer Liste während eines Iterator-Durchlaufs können den Iterator stören oder eine Ausnahme auslösen.",
+      "explanation": "Wird eine verkettete Liste während des Durchlaufs verändert, kann der Cursor auf einem abgehängten Knoten stehen bleiben und in der Folienillustration noch ein entferntes Element liefern. Ein `ArrayList`-Iterator erkennt manche Änderungen und kann eine `ConcurrentModificationException` werfen. Beende den Durchlauf vor Änderungen, sofern die konkrete API keinen dafür vorgesehenen Mechanismus bietet.",
+      "example": "Entfernst du während einer `for-each`-Traversierung ein Element direkt aus einer `ArrayList`, kann der Iterator eine `ConcurrentModificationException` werfen.",
+      "pitfalls": [
+        "Eine `ConcurrentModificationException` ist keine Zusicherung, dass jede unerlaubte Änderung erkannt wird.",
+        "Die Ausnahme bedeutet hier nicht zwingend, dass mehrere Threads beteiligt sind."
+      ],
+      "related": [
+        "Iterator einer verketteten Liste",
+        "Iterator-Vertrag",
+        "for-each-Traversierung"
+      ],
+      "heading": "5.3 Struktur während des Durchlaufens ändern"
+    },
+    {
+      "id": "eip-16-k23",
+      "term": "Explizite Iterator-Schleife",
+      "kind": "method",
+      "short": "Eine explizite Iterator-Schleife wiederholt `hasNext()` und ruft im Schleifenrumpf `next()` auf.",
+      "explanation": "Die Schleife ruft zuerst `iterator()` auf, um einen Iterator zu erhalten. Solange `hasNext()` `true` liefert, liest sie mit `next()` ein Element und verarbeitet es. So wird die Traversierungsschrittfolge direkt sichtbar.",
+      "example": "```java\nfor (Iterator<T> it = values.iterator(); it.hasNext(); ) {\n    T value = it.next();\n    write(String.valueOf(value));\n}\n```",
+      "pitfalls": [
+        "Rufe `next()` nur einmal pro verarbeitetem Element auf; ein zusätzlicher Aufruf kann ein Element überspringen oder am Ende eine Ausnahme auslösen."
+      ],
+      "related": [
+        "Iterable und Iterator",
+        "Iterator-Vertrag",
+        "for-each-Traversierung"
+      ],
+      "heading": "5.4 Explizite Schleife und for-each"
+    },
+    {
+      "id": "eip-16-k24",
+      "term": "for-each-Traversierung",
+      "kind": "concept",
+      "short": "Enhanced for verwendet für ein `Iterable` sinngemäß einen Iterator und für ein Array eine indexbasierte Schleife.",
+      "explanation": "Bei `for (T value : values)` und einem `Iterable<T>` ruft Java sinngemäß einmal `iterator()` auf und prüft wiederholt `hasNext()` und `next()`. Bei einem Array wird enhanced for sinngemäß über Indizes von `0` bis `length - 1` ausgeführt. Die Schreibweise ist kürzer, aber die verwendete Traversierungsart hängt vom iterierten Typ ab.",
+      "example": "`for (String word : words) { write(word); }` verwendet bei einer `List<String>` einen Iterator; bei `String[] words` erfolgt der Zugriff über Indizes.",
+      "pitfalls": [
+        "Enhanced for über ein Array verwendet keinen Iterator.",
+        "Ändere eine Collection nicht beliebig während einer enhanced-for-Traversierung."
+      ],
+      "related": [
+        "Iterable und Iterator",
+        "Iterator-Vertrag",
+        "Änderungen während der Traversierung",
+        "Arrays und Indizes"
+      ],
+      "heading": "5.4 Explizite Schleife und for-each"
+    },
+    {
+      "id": "eip-16-k25",
+      "term": "Auswahl einer Collection-Implementierung",
+      "kind": "method",
+      "short": "Wähle zuerst das passende Interface nach benötigten Operationen und danach eine Implementierung nach Ordnung und erwarteten Zugriffen.",
+      "explanation": "Wähle `List`, wenn du Elemente über Indizes brauchst, `Set` für eindeutige Elemente, `Queue` für Entnahme am Kopf oder `Map` für Nachschlagen über Schlüssel. Entscheide, ob die Reihenfolge wichtig ist, etwa sortierte Elemente oder Schlüssel. Wähle dann eine passende Implementierung, zum Beispiel `ArrayList` für häufigen Indexzugriff, `TreeSet` für sortierte Elemente oder `HashMap` für Schlüsselzugriffe ohne garantierte Encounter-Reihenfolge.",
+      "example": "Für häufiges `get(i)` bei einer Liste ist eine `ArrayList` typischerweise passend; wenn Elemente sortiert durchlaufen werden sollen, passt ein `TreeSet`.",
+      "pitfalls": [
+        "Wähle eine konkrete Klasse nach den benötigten Operationen und der Arbeitslast.",
+        "`Map` ist eine separate Abstraktion und bietet nicht einfach die Operationen von `Collection`."
+      ],
+      "related": [
+        "Collection-Interfaces",
+        "Gegen ein Interface programmieren",
+        "Listenimplementierungen: ArrayList und LinkedList",
+        "HashSet oder TreeSet",
+        "Queue-Varianten",
+        "HashMap oder TreeMap"
+      ],
+      "heading": "6. Auswahl in der Praxis"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-03T12:57:34.442Z"
+  }
+}
