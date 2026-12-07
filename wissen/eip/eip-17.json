@@ -1,0 +1,622 @@
+{
+  "schemaVersion": 1,
+  "unitId": "eip-17",
+  "module": "EIP",
+  "unitNumber": 17,
+  "unitTitle": "Java-Streams und bedarfsgesteuerte Verarbeitung",
+  "sourceSha": "c0dc6be6dd2b726ce8917afa1d57a54607ce90519a74ffe9c804fd722c49e3eb",
+  "overview": "Java-Streams verarbeiten Elemente einer Quelle über Zwischenoperationen wie `filter`, `map` und `flatMap`. Eine Pipeline wird durch eine Terminaloperation ausgewertet; im Pull-Lehrmodell fordert jede Stufe nur die benötigten Werte an. `Optional` repräsentiert ein mögliches Ergebnis, `reduce` fasst Werte zusammen und `collect` sammelt sie in veränderbaren Containern. Für parallele Reduktionen müssen die Verknüpfungen assoziativ und die beteiligten Funktionen miteinander verträglich sein.",
+  "entries": [
+    {
+      "id": "eip-17-k01",
+      "term": "Java-Streams",
+      "kind": "definition",
+      "short": "Ein Java-Stream verarbeitet Elemente einer Quelle schrittweise durch eine Folge von Operationen.",
+      "explanation": "`Stream<T>` verarbeitet Referenzwerte des Typs `T`. `IntStream`, `LongStream` und `DoubleStream` sind spezialisierte Streams für primitive Werte. Die Java-Bibliothek kann Streams unter anderem aus Collections, Arrays, angegebenen Werten und berechneten Zahlenfolgen erzeugen.",
+      "example": "`IntStream.range(1, 5)` liefert die Werte 1, 2, 3 und 4.",
+      "pitfalls": [
+        "Ein Stream ist kein Container, in dem die Ergebnisse der Pipeline automatisch gespeichert werden.",
+        "Das Lehrmodell `Stream<T>` ist eine vereinfachte Implementierung und nicht die vollständige Java-Bibliothek."
+      ],
+      "related": [
+        "Quelle",
+        "Stream-Pipeline"
+      ],
+      "heading": "Java-Streams · Bedarfsgesteuerte Verarbeitung"
+    },
+    {
+      "id": "eip-17-k02",
+      "term": "Quelle",
+      "kind": "definition",
+      "short": "Die Quelle liefert die Elemente, die eine Stream-Pipeline verarbeitet.",
+      "explanation": "Eine Quelle kann eine Collection, ein Array, eine Folge direkt angegebener Werte oder eine berechnete Folge sein. In Java erzeugt etwa `hours.stream()` einen Stream aus einer Collection, `Arrays.stream(hoursArray)` einen aus einem Array und `Stream.of(1, 3)` einen aus angegebenen Werten. Auch eine Datei kann Zeilen bei Bedarf liefern.",
+      "example": "Eine Liste mit den Parkzeiten `[1, 3, 2]` kann mit `hours.stream()` als Streamquelle dienen.",
+      "pitfalls": [
+        "Die Quelle ist nur der Ursprung der Elemente; die Pipeline enthält zusätzlich die Operationen."
+      ],
+      "related": [
+        "Java-Streams",
+        "Stream-Pipeline",
+        "Pull-Modell"
+      ],
+      "heading": "Pipeline und Bedarf"
+    },
+    {
+      "id": "eip-17-k03",
+      "term": "Stream-Pipeline",
+      "kind": "concept",
+      "short": "Eine Stream-Pipeline besteht aus einer Quelle, null oder mehr Zwischenoperationen und einer Terminaloperation.",
+      "explanation": "Die Quelle liefert Elemente, Zwischenoperationen beschreiben die Verarbeitungskette und eine Terminaloperation fordert Ergebnisse an. Beispielsweise kann eine Pipeline Parkzeiten erst filtern, dann umrechnen und schließlich das erste Ergebnis suchen. Die Reihenfolge der Operationen bestimmt, wie die Elemente verarbeitet werden.",
+      "example": "Quelle `hours.stream()`, Zwischenoperationen `filter(...)` und `map(...)`, Terminaloperation `findFirst()`.",
+      "pitfalls": [
+        "Das Aufrufen von Zwischenoperationen allein führt die Pipeline noch nicht aus."
+      ],
+      "related": [
+        "Quelle",
+        "Zwischenoperation",
+        "Terminaloperation",
+        "Bedarfsgesteuerte Verarbeitung"
+      ],
+      "heading": "Pipeline und Bedarf"
+    },
+    {
+      "id": "eip-17-k04",
+      "term": "Bedarfsgesteuerte Verarbeitung",
+      "kind": "concept",
+      "short": "Bei bedarfsgesteuerter Verarbeitung werden Elemente erst angefordert, wenn eine Terminaloperation ein Ergebnis benötigt.",
+      "explanation": "Zwischenoperationen beschreiben zunächst nur, was mit den Elementen geschehen soll. Eine Terminaloperation wie `findFirst`, `forEach`, `reduce` oder `collect` startet die Auswertung und fordert Werte von der Quelle an. Bei `findFirst` kann die Verarbeitung enden, sobald das erste passende Ergebnis gefunden ist.",
+      "example": "Bei `findFirst()` mit einem Filter auf `h > 1` werden aus `[1, 3, 2, 5]` nur 1 und 3 geprüft, um den ersten Treffer zu finden.",
+      "pitfalls": [
+        "Nicht jede Terminaloperation muss alle Elemente anfordern; `findFirst` kann früh abbrechen."
+      ],
+      "related": [
+        "Stream-Pipeline",
+        "Pull-Modell",
+        "Terminaloperation"
+      ],
+      "heading": "Pipeline und Bedarf"
+    },
+    {
+      "id": "eip-17-k05",
+      "term": "Zwischenoperation",
+      "kind": "definition",
+      "short": "Eine Zwischenoperation bearbeitet einen Stream und liefert wieder einen Stream zurück.",
+      "explanation": "Zwischenoperationen wie `filter`, `map` und `flatMap` lassen sich zu einer Pipeline zusammensetzen. Sie führen ihre Arbeit im Allgemeinen erst aus, wenn eine Terminaloperation Ergebnisse anfordert. Eine Zwischenoperation kann Elemente verwerfen, Werte umwandeln oder aus einem Element mehrere Werte machen.",
+      "example": "`hours.stream().filter(h -> h > 1).map(h -> h - 1)` ist eine Pipeline mit zwei Zwischenoperationen.",
+      "pitfalls": [
+        "Eine Zwischenoperation allein liefert noch kein endgültiges Ergebnis."
+      ],
+      "related": [
+        "Stream-Pipeline",
+        "Terminaloperation",
+        "filter",
+        "map",
+        "flatMap"
+      ],
+      "heading": "Pipeline und Bedarf"
+    },
+    {
+      "id": "eip-17-k06",
+      "term": "Terminaloperation",
+      "kind": "definition",
+      "short": "Eine Terminaloperation fordert Ergebnisse an und beendet die Verwendung des Bibliotheksstreams.",
+      "explanation": "Terminaloperationen wie `findFirst`, `forEach`, `reduce` und `collect` lösen die Auswertung einer Pipeline aus. Sie können einen Wert liefern, eine Aktion pro Element ausführen oder Elemente in einem Ergebniscontainer sammeln. Ein Bibliotheksstream ist nach einer Terminaloperation verbraucht, auch wenn die Verarbeitung vorzeitig abbricht.",
+      "example": "`hours.stream().map(h -> h - 1).forEach(MiniJava::write)` verarbeitet die Werte und schreibt jedes Ergebnis aus.",
+      "pitfalls": [
+        "Für eine weitere Anfrage an dieselbe Liste musst du einen neuen Stream erzeugen, etwa erneut mit `hours.stream()`."
+      ],
+      "related": [
+        "Stream-Pipeline",
+        "Bedarfsgesteuerte Verarbeitung",
+        "findFirst",
+        "reduce mit einem Argument",
+        "collect"
+      ],
+      "heading": "Pipeline und Bedarf"
+    },
+    {
+      "id": "eip-17-k07",
+      "term": "Parkgebühren",
+      "kind": "example",
+      "short": "Das Parkgebührenbeispiel zeigt Filterung, Umwandlung, frühe Suche und Reduktion in Stream-Pipelines.",
+      "explanation": "Fünf Autos parken `[1, 3, 2, 5, 1]` ganze Stunden; die erste Stunde ist gratis und jede weitere kostet 2 €. Die abrechenbaren Stunden sind daher `[0, 2, 1, 4, 0]`. Eine Pipeline kann den ersten zahlenden Fahrer suchen, alle Gebühren ausgeben oder das Maximum der abrechenbaren Stunden bestimmen.",
+      "example": "Die positiven abrechenbaren Stunden 2, 1 und 4 haben das Maximum 4; die dazugehörige Gebühr beträgt 8 €.",
+      "pitfalls": [
+        "Für die Gebühr muss die kostenlose erste Stunde zuerst abgezogen und das Ergebnis anschließend mit 2 € multipliziert werden."
+      ],
+      "related": [
+        "Stream-Pipeline",
+        "findFirst",
+        "filter",
+        "map",
+        "reduce mit einem Argument"
+      ],
+      "heading": "Durchgehendes Beispiel · Parkgebühren"
+    },
+    {
+      "id": "eip-17-k08",
+      "term": "Pull-Modell",
+      "kind": "concept",
+      "short": "Im Pull-Modell fragt eine Operation bei der Quelle jeweils das nächste benötigte Element an.",
+      "explanation": "Die Terminaloperation löst eine Anfrage aus, die sich durch die Zwischenoperationen bis zur Quelle fortsetzt. Die Quelle liefert einen Wert zurück, und die Pipeline verarbeitet ihn auf dem Weg zurück zur Terminaloperation. Benötigt eine Operation einen Treffer, kann sie weitere Werte anfordern, bis sie einen findet oder die Quelle erschöpft ist.",
+      "example": "Ein Filter, der den ersten Wert größer als 1 sucht, verwirft 1 und fordert danach 3 an.",
+      "pitfalls": [
+        "Beim Pull-Modell werden nicht zwingend alle Quellwerte vor Beginn der Verarbeitung geladen."
+      ],
+      "related": [
+        "Bedarfsgesteuerte Verarbeitung",
+        "eval() und Pair<T>",
+        "filter"
+      ],
+      "heading": "Lehrmodell · Ein Pull liefert Wert und Rest"
+    },
+    {
+      "id": "eip-17-k09",
+      "term": "eval() und Pair<T>",
+      "kind": "method",
+      "short": "`eval()` liefert im Lehrmodell ein Wert-Rest-Paar oder `null`, wenn kein Paar mehr verfügbar ist.",
+      "explanation": "Ein `Pair<T>` enthält den aktuellen Wert `value` vom Typ `T` und einen Reststream `rest` mit den noch ausstehenden Elementen. `eval()` fordert genau ein solches Paar an; bei einer erschöpften Quelle liefert die Methode `null`. Die Streamoperationen des Lehrmodells verwenden `eval()`, während Anwendungscode die höherstufigen Methoden aufruft.",
+      "example": "Ein Pull aus dem Stream `[4, 7]` kann den Wert `4` und einen Reststream mit `7` liefern.",
+      "pitfalls": [
+        "Das `null` von `eval()` bezeichnet im Lehrmodell das Ende des Streams und nicht einen gelieferten Wert."
+      ],
+      "related": [
+        "Pull-Modell",
+        "Stream-Fabrik und Einmalverwendung"
+      ],
+      "heading": "Lehrmodell · Ein Pull liefert Wert und Rest"
+    },
+    {
+      "id": "eip-17-k10",
+      "term": "Stream-Fabrik und Einmalverwendung",
+      "kind": "concept",
+      "short": "Eine Stream-Fabrik kapselt, wie Werte bei Bedarf erzeugt werden; ein Bibliotheksstream wird nach einer Terminaloperation nicht erneut verwendet.",
+      "explanation": "Im Lehrmodell geben Fabriken Funktionen zurück, die beim Aufruf von `eval()` ausgeführt werden. Eine Fabrik aus einer Collection kann einen Iterator schrittweise weiterschalten, während eine Fabrik aus einem Array den nächsten Index im Reststream festhält. Eine Fabrik kapselt dabei, ob sie eine Streaminstanz neu erzeugt oder wiederverwendet; für eine neue Anfrage an dieselbe Collection erzeugst du einen neuen Bibliotheksstream.",
+      "example": "Nach einer Terminaloperation auf `hours.stream()` startest du eine weitere Pipeline mit einem neuen Aufruf von `hours.stream()`.",
+      "pitfalls": [
+        "Ein bereits verbrauchter Bibliotheksstream lässt sich nicht für eine zweite Terminaloperation wiederverwenden."
+      ],
+      "related": [
+        "Quelle",
+        "eval() und Pair<T>",
+        "Terminaloperation"
+      ],
+      "heading": "Lehrmodell · Ein Pull liefert Wert und Rest"
+    },
+    {
+      "id": "eip-17-k11",
+      "term": "Optional<T>",
+      "kind": "definition",
+      "short": "`Optional<T>` repräsentiert entweder einen vorhandenen Wert des Typs `T` oder das Fehlen eines Werts.",
+      "explanation": "`Optional.of(value)` enthält einen Wert, während `Optional.empty()` keinen enthält. `isPresent()` prüft, ob ein Wert vorhanden ist; `get()` liefert ihn, wirft bei einem leeren Optional aber `NoSuchElementException`. `orElse(defaultValue)` liefert bei leerem Optional stattdessen den Ersatzwert, und `Optional.of(null)` wirft `NullPointerException`.",
+      "example": "`Optional.of(2).orElse(0)` ergibt `2`, während `Optional.<Integer>empty().orElse(0)` `0` ergibt.",
+      "pitfalls": [
+        "Rufe `get()` nur auf, wenn die Präsenz zuvor geprüft wurde oder anderweitig sicher ist.",
+        "Ein leeres Optional ist nicht dasselbe wie ein Optional, das `null` enthält."
+      ],
+      "related": [
+        "findFirst",
+        "reduce mit einem Argument"
+      ],
+      "heading": "Terminaloperationen · Optional und Consumer"
+    },
+    {
+      "id": "eip-17-k12",
+      "term": "findFirst",
+      "kind": "method",
+      "short": "`findFirst` liefert das erste Streamelement als Optional oder ein leeres Optional, wenn kein Element vorhanden ist.",
+      "explanation": "Die Terminaloperation fordert höchstens so viele Elemente an, wie nötig sind, um das erste Ergebnis zu finden. Im Lehrmodell wertet sie ein Paar aus und liefert `Optional.of(pair.value)`; bei einem leeren Stream liefert sie `Optional.empty()`. Mit vorgelagertem Filter ist das erste Ergebnis das erste Element, das den Filter besteht.",
+      "example": "`Stream.of(1, 3, 2).filter(h -> h > 1).findFirst()` liefert ein Optional mit `3`.",
+      "pitfalls": [
+        "Bei einem sequenziellen geordneten Stream ist das erste Ergebnis das erste Element in der Streamreihenfolge."
+      ],
+      "related": [
+        "Terminaloperation",
+        "Optional<T>",
+        "filter",
+        "Pull-Modell"
+      ],
+      "heading": "Terminaloperationen · Optional und Consumer"
+    },
+    {
+      "id": "eip-17-k13",
+      "term": "Consumer<T>",
+      "kind": "definition",
+      "short": "`Consumer<T>` beschreibt eine Aktion, die einen Wert vom Typ `T` entgegennimmt und keinen Wert zurückgibt.",
+      "explanation": "Das funktionale Interface besitzt die abstrakte Methode `void accept(T value)`. Eine Methode wie `forEach` kann einen Consumer für jedes Streamelement aufrufen. Bei `Consumer<? super T>` darf die Aktion auch einen allgemeineren Typ als `T` entgegennehmen.",
+      "example": "Eine statische Methode `MiniJava.write(int fee)` kann als Methodenreferenz `MiniJava::write` eine Aktion für Gebührenwerte beschreiben.",
+      "pitfalls": [
+        "Ein Consumer liefert keinen Ergebniswert zurück.",
+        "Der Typ `? super T` erlaubt einen allgemeineren Eingabetyp, nicht einen spezielleren."
+      ],
+      "related": [
+        "Terminaloperation",
+        "Consumer.andThen"
+      ],
+      "heading": "Terminaloperationen · Optional und Consumer"
+    },
+    {
+      "id": "eip-17-k14",
+      "term": "Consumer.andThen",
+      "kind": "method",
+      "short": "`andThen` verknüpft zwei Consumer, sodass pro Element zuerst der bisherige und dann der nachfolgende Consumer ausgeführt wird.",
+      "explanation": "Die Reihenfolge der beiden Aktionen ist festgelegt: zuerst läuft der ursprüngliche Consumer, danach `after`. Ist `after` `null`, wird eine `NullPointerException` ausgelöst. Wirft die erste Aktion eine Exception, wird die zweite für dieses Element nicht ausgeführt.",
+      "example": "Ein Consumer kann erst eine Gebühr speichern und anschließend dieselbe Gebühr ausgeben.",
+      "pitfalls": [
+        "Die zweite Aktion läuft nicht, wenn die erste Aktion mit einer Exception abbricht."
+      ],
+      "related": [
+        "Consumer<T>"
+      ],
+      "heading": "Terminaloperationen · Optional und Consumer"
+    },
+    {
+      "id": "eip-17-k15",
+      "term": "Predicate<T>",
+      "kind": "definition",
+      "short": "`Predicate<T>` beschreibt einen Test, der für einen Wert `true` oder `false` liefert.",
+      "explanation": "Ein Predicate wird etwa von `filter` verwendet, um zu entscheiden, ob ein Element im Ergebnisstream bleibt. Sein Test erhält einen Wert und liefert ein boolesches Ergebnis. Bei verketteten Tests kann ein späterer Test nur dann ausgeführt werden, wenn ein früherer Test erfolgreich war.",
+      "example": "Das Predicate `h -> h > 1` akzeptiert Parkzeiten, die länger als eine Stunde sind.",
+      "pitfalls": [
+        "Ein Predicate verändert den Elementtyp nicht; es entscheidet nur über Behalten oder Verwerfen."
+      ],
+      "related": [
+        "filter",
+        "Stufenkomposition"
+      ],
+      "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+    },
+    {
+      "id": "eip-17-k16",
+      "term": "filter",
+      "kind": "method",
+      "short": "`filter` behält genau die Elemente, für die das angegebene Predicate `true` liefert.",
+      "explanation": "Der Ergebnistyp bleibt `T`, weil `filter` Werte entweder übernimmt oder verwirft. Um einen Treffer zu liefern, kann ein Pull mehrere Quellwerte anfordern und testen, bis ein passender Wert gefunden wird oder die Quelle endet. Im Lehrmodell erhält der Ergebnisstream für einen Treffer den entsprechend gefilterten Reststream.",
+      "example": "`Stream.of(1, 2, 3, 4).filter(x -> x % 2 == 0)` enthält `2` und `4`.",
+      "pitfalls": [
+        "`filter` wandelt Werte nicht um; dafür dient `map`.",
+        "Ein angeforderter Treffer kann mehrere Prüfungen und Quell-Pulls erfordern."
+      ],
+      "related": [
+        "Zwischenoperation",
+        "Predicate<T>",
+        "map",
+        "Pull-Modell"
+      ],
+      "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+    },
+    {
+      "id": "eip-17-k17",
+      "term": "Function<T,R>",
+      "kind": "definition",
+      "short": "`Function<T,R>` beschreibt eine Funktion, die einen Wert des Typs `T` entgegennimmt und einen Wert des Typs `R` zurückgibt.",
+      "explanation": "Eine Function wird von `map` auf Streamelemente angewandt. Eingabe- und Ausgabetyp dürfen verschieden sein, sodass aus einem `Stream<T>` ein `Stream<R>` entstehen kann. Die Methode `apply` führt die Funktion für einen konkreten Eingabewert aus.",
+      "example": "`Integer::parseInt` wandelt eine Zeichenkette in eine ganze Zahl um.",
+      "pitfalls": [
+        "Eine Function liefert einen Ergebniswert; für eine Aktion ohne Ergebnis ist `Consumer<T>` vorgesehen."
+      ],
+      "related": [
+        "map",
+        "Stufenkomposition",
+        "Consumer<T>"
+      ],
+      "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+    },
+    {
+      "id": "eip-17-k18",
+      "term": "map",
+      "kind": "method",
+      "short": "`map` wandelt jedes Streamelement mit einer Function um und kann dabei den Elementtyp ändern.",
+      "explanation": "Für jedes angeforderte Ergebnis verarbeitet `map` ein vorhandenes Quellpaar und wendet die Function auf dessen Wert an. Aus einem Stream vom Typ `T` kann dadurch ein Stream vom Typ `R` werden. Der Reststream wird mit derselben Umwandlung weiterverarbeitet.",
+      "example": "`Stream.of(1, 3).map(x -> 2 * x)` enthält `2` und `6`.",
+      "pitfalls": [
+        "`map` verwirft Elemente nicht gezielt; dafür dient `filter`.",
+        "Die Function wird beim Aufbau der Pipeline noch nicht auf jedes Element angewandt."
+      ],
+      "related": [
+        "Zwischenoperation",
+        "Function<T,R>",
+        "filter",
+        "flatMap"
+      ],
+      "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+    },
+    {
+      "id": "eip-17-k19",
+      "term": "Weglassen unnötiger Zwischenoperationen",
+      "kind": "concept",
+      "short": "Die Java-Bibliothek darf Zwischenoperationen auslassen, wenn das Ergebnis der Terminaloperation trotzdem bestimmbar ist.",
+      "explanation": "Kann `count` die bekannte Größe einer Quelle direkt bestimmen und erhält `map` diese Größe, muss die Bibliothek die Mapper-Funktion möglicherweise nicht ausführen. Deshalb sind Seiteneffekte in Zwischenoperationen keine verlässliche Methode, um Aktionen auszuführen. Verwende für eine beabsichtigte Aktion pro Element eine passende Terminaloperation wie `forEach`.",
+      "example": "Bei einer Liste bekannter Größe kann `hours.stream().map(h -> { write(h); return h - 1; }).count()` direkt die Anzahl liefern, ohne `write` aufzurufen.",
+      "pitfalls": [
+        "Verlasse dich nicht darauf, dass ein Mapper mit Seiteneffekt bei jeder Pipeline tatsächlich ausgeführt wird."
+      ],
+      "related": [
+        "map",
+        "Terminaloperation",
+        "Bedarfsgesteuerte Verarbeitung"
+      ],
+      "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+    },
+    {
+      "id": "eip-17-k20",
+      "term": "Stufenkomposition",
+      "kind": "concept",
+      "short": "Kompatible Filter oder Umwandlungen lassen sich zu einem einzelnen Test beziehungsweise einer einzelnen Funktion zusammensetzen.",
+      "explanation": "`filter(even).filter(remainderTwo)` entspricht `filter(even.and(remainderTwo))`, wobei der zweite Test nur nach einem erfolgreichen ersten Test läuft. Zwei Umwandlungen hintereinander können mit `Function.andThen` zu einer Function zusammengesetzt werden. Die Reihenfolge der Verarbeitung bleibt dabei erhalten.",
+      "example": "`map(String::trim).map(Integer::parseInt)` wandelt Zeichenketten mit möglichen Rand-Leerzeichen in Zahlen um.",
+      "pitfalls": [
+        "Beim Zusammensetzen von Funktionen darf die Reihenfolge nicht vertauscht werden.",
+        "Ein zusammengesetzter Filter kann durch Kurzschluss einen späteren Test überspringen."
+      ],
+      "related": [
+        "filter",
+        "map",
+        "Predicate<T>",
+        "Function<T,R>",
+        "Consumer.andThen"
+      ],
+      "heading": "Stufen zusammensetzen"
+    },
+    {
+      "id": "eip-17-k21",
+      "term": "concat",
+      "kind": "method",
+      "short": "`concat` verbindet zwei Streams, indem es zuerst die Elemente des ersten und danach die des zweiten liefert.",
+      "explanation": "Solange die erste Quelle ein Element liefern kann, gibt `concat` dieses samt dem Rest der ersten Quelle aus. Erst wenn die erste Quelle erschöpft ist, liefert `concat` Elemente aus der zweiten Quelle. Dadurch bleibt die Reihenfolge beider Quellen erhalten.",
+      "example": "Das Verketten von `[1, 2]` und `[3, 4]` ergibt `[1, 2, 3, 4]`.",
+      "pitfalls": [
+        "Die zweite Quelle wird nicht vor den noch vorhandenen Elementen der ersten Quelle ausgegeben."
+      ],
+      "related": [
+        "Quelle",
+        "flatMap",
+        "Pull-Modell"
+      ],
+      "heading": "Quellen verketten und verschachtelte Streams abflachen"
+    },
+    {
+      "id": "eip-17-k22",
+      "term": "flatMap",
+      "kind": "method",
+      "short": "`flatMap` bildet jedes Element auf einen inneren Stream ab und fügt die Elemente dieser Streams zu einem Stream zusammen.",
+      "explanation": "Die Funktion in `flatMap` liefert für ein Element einen Stream statt eines einzelnen Werts. Anschließend werden die inneren Streams nacheinander abgeflacht, sodass kein verschachtelter Stream als Ergebnis übrig bleibt. Leere innere Streams tragen keine Elemente bei; das Lehrmodell überspringt zusätzlich `null`-Gruppen.",
+      "example": "Werden die Arrays `[1, 2]` und `[3]` jeweils in Streams umgewandelt und abgeflacht, entsteht die Folge `[1, 2, 3]`.",
+      "pitfalls": [
+        "`map` allein würde einen Stream von Streams erzeugen, wenn seine Funktion innere Streams zurückgibt.",
+        "Ein leerer innerer Stream beendet nicht die Verarbeitung der folgenden Gruppen."
+      ],
+      "related": [
+        "map",
+        "concat",
+        "Zwischenoperation",
+        "Quelle"
+      ],
+      "heading": "Quellen verketten und verschachtelte Streams abflachen"
+    },
+    {
+      "id": "eip-17-k23",
+      "term": "Iterator<T>",
+      "kind": "definition",
+      "short": "Ein Iterator liefert die Elemente eines Streams nacheinander und stellt fest, ob noch ein Element verfügbar ist.",
+      "explanation": "Im Lehrmodell liest die Erzeugung des Iterators bereits das erste Paar aus dem Stream. `hasNext()` prüft nur, ob dieses aktuelle Paar vorhanden ist. `next()` sichert den aktuellen Wert, lädt das nächste Paar aus dem Reststream nach und gibt den gesicherten Wert zurück; nach dem Ende wirft `next()` `NoSuchElementException`. Ein Bibliotheksiterator kann für eine Traversierung verwendet werden.",
+      "example": "Ein Iterator über `[4, 7]` gibt mit aufeinanderfolgenden Aufrufen von `next()` erst `4`, dann `7` zurück.",
+      "pitfalls": [
+        "`hasNext()` lädt im Lehrmodell kein weiteres Paar nach.",
+        "`next()` nach dem Ende wirft `NoSuchElementException`."
+      ],
+      "related": [
+        "eval() und Pair<T>",
+        "Iteratoren",
+        "Stream-Fabrik und Einmalverwendung"
+      ],
+      "heading": "Iterator und Reduktion"
+    },
+    {
+      "id": "eip-17-k24",
+      "term": "reduce mit einem Argument",
+      "kind": "method",
+      "short": "Die einargumentige Reduktion faltet die Streamelemente mit einem Operator zusammen und liefert bei leerer Eingabe ein leeres Optional.",
+      "explanation": "Das erste Element dient als Startwert; anschließend wird jedes weitere Element mit dem laufenden Ergebnis kombiniert. Bei leerem Stream gibt die Reduktion `Optional.empty()` zurück, bei nicht leerem Stream ein Optional mit dem Ergebnis. Bei genau einem Element wird der Operator nicht aufgerufen.",
+      "example": "`Stream.of(2, 1, 4).reduce(Math::max)` liefert ein Optional mit `4`.",
+      "pitfalls": [
+        "Ohne Startwert gibt es bei leerer Eingabe kein Ergebnis, weshalb der Rückgabetyp ein Optional ist.",
+        "Bei nur einem Element findet kein Aufruf des Operators statt."
+      ],
+      "related": [
+        "BinaryOperator<T>",
+        "Optional<T>",
+        "Assoziativität",
+        "Parallele Reduktion"
+      ],
+      "heading": "Ein Argument · BinaryOperator"
+    },
+    {
+      "id": "eip-17-k25",
+      "term": "BinaryOperator<T>",
+      "kind": "definition",
+      "short": "`BinaryOperator<T>` ist eine Funktion, die zwei Werte desselben Typs `T` entgegennimmt und einen Wert dieses Typs zurückgibt.",
+      "explanation": "Ein BinaryOperator spezialisiert eine zweistellige Funktion, deren Eingabe- und Ergebnistyp identisch sind. Die einargumentige Form von `reduce` verwendet ihn, um den laufenden Wert und das nächste Streamelement zu verbinden. Für parallele Reduktion muss die Verknüpfung assoziativ sein.",
+      "example": "`Math::max` verknüpft zwei ganze Zahlen, indem es die größere zurückgibt.",
+      "pitfalls": [
+        "Ein BinaryOperator ist nicht automatisch assoziativ; Subtraktion ist ein Gegenbeispiel."
+      ],
+      "related": [
+        "reduce mit einem Argument",
+        "Assoziativität",
+        "Parallele Reduktion",
+        "BiFunction<A,B,R>"
+      ],
+      "heading": "Ein Argument · BinaryOperator"
+    },
+    {
+      "id": "eip-17-k26",
+      "term": "Assoziativität",
+      "kind": "theorem",
+      "short": "Eine Verknüpfung ist assoziativ, wenn das Umklammern dreier Werte das Ergebnis nicht verändert.",
+      "explanation": "Für eine Verknüpfung `\\circ` gilt Assoziativität genau dann, wenn $(a\\circ b)\\circ c=a\\circ(b\\circ c)$ gilt. Addition, Maximum und String-Konkatenation sind Beispiele für assoziative Verknüpfungen. Subtraktion ist nicht assoziativ, weil eine parallele Aufteilung die Klammerung verändern kann.",
+      "example": "Für Subtraktion gilt `(8 - 3) - 2 = 3`, aber `8 - (3 - 2) = 7`.",
+      "pitfalls": [
+        "Assoziativität bedeutet nicht, dass die Reihenfolge der Elemente vertauscht werden darf.",
+        "Subtraktion ist nicht assoziativ."
+      ],
+      "related": [
+        "BinaryOperator<T>",
+        "reduce mit einem Argument",
+        "Parallele Reduktion"
+      ],
+      "heading": "Parallele Reduktion"
+    },
+    {
+      "id": "eip-17-k27",
+      "term": "Parallele Reduktion",
+      "kind": "concept",
+      "short": "Eine parallele Reduktion teilt die Eingabe in Teilmengen, reduziert diese unabhängig und führt die Teilergebnisse zusammen.",
+      "explanation": "Ein Stream kann mit `parallelStream()` oder `stream.parallel()` parallel verarbeitet werden. Damit die Aufteilung dasselbe Ergebnis wie eine sequenzielle Verarbeitung liefert, muss die Verknüpfung assoziativ sein; bei einer Reduktion mit Identitätswert müssen außerdem die Regeln für Identität, Akkumulator und Combiner erfüllt sein. Für ausdrücklich geordnete Ausgabe steht `forEachOrdered` zur Verfügung.",
+      "example": "Die Teilmengen `[1, 2]` und `[3, 4]` können zu 3 und 7 summiert und anschließend zu 10 kombiniert werden.",
+      "pitfalls": [
+        "Nicht assoziative Operatoren wie Subtraktion können durch andere Klammerung ein anderes Ergebnis liefern.",
+        "Aus paralleler Verarbeitung folgt nicht, dass Aktionen in der Streamreihenfolge ausgeführt werden."
+      ],
+      "related": [
+        "Assoziativität",
+        "reduce mit einem Argument",
+        "Dreistellige reduce-Operation",
+        "collect"
+      ],
+      "heading": "Parallele Reduktion"
+    },
+    {
+      "id": "eip-17-k28",
+      "term": "Dreistellige reduce-Operation",
+      "kind": "method",
+      "short": "Die dreistellige Reduktion kombiniert einen Identitätswert, einen Akkumulator und einen Combiner für Elemente vom Typ `T` und Teilergebnisse vom Typ `U`.",
+      "explanation": "Diese Form kann den Ergebnistyp `U` vom Elementtyp `T` unterscheiden. Der Akkumulator vom Typ `BiFunction<U, ? super T, U>` verarbeitet ein Teilergebnis und ein Streamelement; der Combiner vom Typ `BinaryOperator<U>` führt zwei Teilergebnisse zusammen. Der Identitätswert muss für den Combiner neutral sein, und Akkumulator und Combiner müssen zusammen eine konsistente Rechnung ergeben.",
+      "example": "Die Wortlängen von `\"a\"`, `\"to\"`, `\"car\"` und `\"park\"` lassen sich mit Identität `0`, einem Akkumulator für die Länge und Addition als Combiner zu `10` reduzieren.",
+      "pitfalls": [
+        "Identität, Akkumulator und Combiner müssen zueinander passen; beliebige Funktionen garantieren kein korrektes paralleles Ergebnis."
+      ],
+      "related": [
+        "Identity, Akkumulator und Combiner",
+        "BiFunction<A,B,R>",
+        "BinaryOperator<T>",
+        "Parallele Reduktion"
+      ],
+      "heading": "Drei Argumente · Ergebnistyp U"
+    },
+    {
+      "id": "eip-17-k29",
+      "term": "Identity, Akkumulator und Combiner",
+      "kind": "concept",
+      "short": "Bei einer dreistelligen Reduktion initialisiert die Identity jedes Teilergebnis, der Akkumulator verarbeitet Elemente und der Combiner vereint Teilergebnisse.",
+      "explanation": "Die Identity ist der Startwert jeder Teilrechnung und muss beim Combiner neutral sein. Der Akkumulator nimmt ein Teilergebnis und ein Element auf und liefert ein neues Teilergebnis. Der Combiner nimmt zwei Teilergebnisse desselben Typs und verbindet sie assoziativ, sodass die Aufteilung kein anderes Gesamtergebnis erzeugt.",
+      "example": "Bei der Summierung von Wortlängen ist `0` die Identity, der Akkumulator addiert eine Wortlänge zur Teilsumme und der Combiner addiert zwei Teilsummen.",
+      "pitfalls": [
+        "Ein Akkumulator verarbeitet ein Element des Streamtyps, während der Combiner zwei Teilergebnisse zusammenführt.",
+        "Die Identity muss zum Combiner passen."
+      ],
+      "related": [
+        "Dreistellige reduce-Operation",
+        "BiFunction<A,B,R>",
+        "Parallele Reduktion",
+        "collect"
+      ],
+      "heading": "Drei Argumente · Ergebnistyp U"
+    },
+    {
+      "id": "eip-17-k30",
+      "term": "BiFunction<A,B,R>",
+      "kind": "definition",
+      "short": "`BiFunction<A,B,R>` nimmt zwei Eingaben entgegen und liefert ein Ergebnis des Typs `R` zurück.",
+      "explanation": "Das funktionale Interface stellt die Methode `R apply(A first, B second)` bereit. Die dreistellige Reduktion verwendet eine solche Funktion als Akkumulator, wenn Eingaben des Streamtyps `T` zu einem Ergebnis vom Typ `U` verarbeitet werden. `andThen` kann den Rückgabewert anschließend an eine weitere Funktion weitergeben.",
+      "example": "Ein Akkumulator kann die bisherige Länge `total` und ein Wort `word` entgegennehmen und `total + word.length()` zurückgeben.",
+      "pitfalls": [
+        "Die zwei Eingabetypen `A` und `B` müssen nicht gleich sein."
+      ],
+      "related": [
+        "Dreistellige reduce-Operation",
+        "Identity, Akkumulator und Combiner",
+        "BinaryOperator<T>"
+      ],
+      "heading": "Drei Argumente · Ergebnistyp U"
+    },
+    {
+      "id": "eip-17-k31",
+      "term": "collect",
+      "kind": "method",
+      "short": "`collect` sammelt Streamelemente in einem veränderbaren Ergebniscontainer.",
+      "explanation": "Die dreistellige Form von `collect` verwendet einen Supplier für neue Container, einen Akkumulator zum Einfügen jedes Elements und einen Combiner zum Zusammenführen von Teilcontainern. Sequenziell wird ein Container erzeugt, für jedes Element verändert und anschließend zurückgegeben. Parallel müssen getrennte Teilcontainer so zusammengeführt werden, dass dasselbe Ergebnis wie beim Sammeln in einem Durchgang entsteht.",
+      "example": "Ein Stream mit `1, 2, 3, 4` kann mit passenden Funktionen in eine FIFO-Queue gesammelt werden.",
+      "pitfalls": [
+        "Ein einziger gemeinsamer veränderbarer Container ist kein sicherer Ersatz für getrennte Teilcontainer bei paralleler Verarbeitung.",
+        "Für `collect` erzeugt der Supplier Container, der Akkumulator verarbeitet jedes Element und der Combiner führt Teilcontainer zusammen."
+      ],
+      "related": [
+        "Supplier<R>",
+        "BiConsumer<A,B>",
+        "Identity, Akkumulator und Combiner",
+        "Collector und Collectors",
+        "Parallele Reduktion"
+      ],
+      "heading": "collect · Veränderbare Ergebnisse sammeln"
+    },
+    {
+      "id": "eip-17-k32",
+      "term": "Supplier<R>",
+      "kind": "definition",
+      "short": "`Supplier<R>` erzeugt einen Wert des Typs `R`, ohne Eingabewerte entgegenzunehmen.",
+      "explanation": "Das funktionale Interface besitzt die Methode `R get()`. Bei `collect` liefert der Supplier einen frischen Ergebniscontainer. Bei paralleler Verarbeitung kann für jedes Teilstück ein eigener Container erzeugt werden.",
+      "example": "`Queue::empty` kann als Supplier für jeweils eine neue leere Queue dienen.",
+      "pitfalls": [
+        "Ein Supplier für `collect` soll einen neuen Container liefern und nicht für alle Teilrechnungen denselben veränderbaren Container wiederverwenden."
+      ],
+      "related": [
+        "collect",
+        "BiConsumer<A,B>",
+        "Collector und Collectors"
+      ],
+      "heading": "collect · Veränderbare Ergebnisse sammeln"
+    },
+    {
+      "id": "eip-17-k33",
+      "term": "BiConsumer<A,B>",
+      "kind": "definition",
+      "short": "`BiConsumer<A,B>` beschreibt eine Aktion, die zwei Werte entgegennimmt und keinen Wert zurückgibt.",
+      "explanation": "Das funktionale Interface besitzt die Methode `void accept(A first, B second)`. Bei `collect` verändert der Akkumulator mit einem Container und einem Element den Container; der Combiner verändert einen Teilcontainer, indem er einen weiteren Container einfügt. Beide Funktionen liefern deshalb keinen Wert zurück, obwohl sie unterschiedliche Aufgaben erfüllen.",
+      "example": "Ein Akkumulator kann mit `Queue::enqueue` ein Element an einen Queue-Container anhängen.",
+      "pitfalls": [
+        "Ein `BiConsumer` liefert keinen neuen Container zurück, sondern führt eine Aktion mit seinen Argumenten aus."
+      ],
+      "related": [
+        "collect",
+        "Supplier<R>",
+        "Identity, Akkumulator und Combiner",
+        "Consumer<T>"
+      ],
+      "heading": "collect · Veränderbare Ergebnisse sammeln"
+    },
+    {
+      "id": "eip-17-k34",
+      "term": "Collector und Collectors",
+      "kind": "definition",
+      "short": "Ein `Collector` bündelt die Regeln zum Sammeln, und `Collectors` stellt vorgefertigte Sammler bereit.",
+      "explanation": "Ein Collector beschreibt zusammengehörige Regeln zum Erzeugen, Befüllen und Zusammenführen eines Ergebniscontainers. Die Hilfsklasse `Collectors` bietet unter anderem fertige Varianten zum Sammeln in Listen, Mengen und Maps. Damit lassen sich übliche Sammelvorgänge ausdrücken, ohne Supplier, Akkumulator und Combiner selbst zusammenzustellen.",
+      "example": "Ein passender Collector kann einen Stream in eine Liste sammeln.",
+      "pitfalls": [
+        "Ein Collector ist die gebündelte Sammelbeschreibung; `collect` ist die Terminaloperation, die sie ausführt."
+      ],
+      "related": [
+        "collect",
+        "Supplier<R>",
+        "BiConsumer<A,B>"
+      ],
+      "heading": "collect · Veränderbare Ergebnisse sammeln"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-07T23:06:44.157Z"
+  }
+}
