@@ -1,0 +1,2082 @@
+{
+  "schemaVersion": 1,
+  "id": "era-22",
+  "module": "ERA",
+  "number": 22,
+  "slug": "single-cycle-prozessor-datenpfad-steuerung",
+  "title": "Single-cycle processor (Single-Cycle-Prozessor): datapath (Datenpfad) and control (Steuerung)",
+  "summary": "This unit traces data and control signals through a single-cycle processor. You decode RISC-V instructions, derive control signals, and determine how loads, jumps, and AUIPC use the datapath. You also practice typical cases in which a signal is irrelevant or an additional path is needed.",
+  "concepts": [
+    "Single-cycle processor",
+    "Datapath",
+    "State elements (Zustandselemente)",
+    "Instruction decoding (Instruktionsdekodierung)",
+    "RISC-V instruction formats (RISC-V-Instruktionsformate)",
+    "Immediate and sign extension (Immediate und Sign Extension)",
+    "ALU and ALU control (ALU und ALUControl)",
+    "Writeback and ResultSrc",
+    "PCSrc and PCNext",
+    "AUIPC",
+    "Don't-care"
+  ],
+  "keyFacts": [
+    "In a single-cycle processor, fetch, decode, execute, memory, and writeback all take place within one clock cycle.",
+    "The PC, register file, and data memory are state elements; combinational paths calculate values during the clock cycle.",
+    "Instr[6:0] is the opcode and determines the instruction group and field layout.",
+    "funct3 and, where applicable, a bit from funct7 distinguish operations within an instruction group.",
+    "rs1 is in Instr[19:15], rs2 in Instr[24:20], funct3 in Instr[14:12], and rd in Instr[11:7].",
+    "SignExt fills the bits on the left with the sign bit; ZeroExt fills them with zeros.",
+    "ALUSrc=0 selects RD2 as the second ALU operand; ALUSrc=1 selects ImmExt.",
+    "The model's ALU control codes are: ADD 000, SUB 001, AND 010, OR 011, and SLT 101.",
+    "ResultSrc=00 selects ALUResult, 01 selects ReadData, and 10 selects PCPlus4.",
+    "PCSrc=(Branch ∧ Zero) ∨ Jump; when PCSrc=0, PCNext=PC+4, otherwise PCNext=PC+ImmExt.",
+    "For lw, the ALU calculates the effective address; ReadData is written back to rd.",
+    "For sw, the store data comes from RD2; MemWrite controls writes to the data memory.",
+    "For beq, the ALU compares RD1 and RD2 by subtracting them; Zero indicates equality.",
+    "For jal, Jump selects the jump target; PCPlus4 is written to rd as the return address.",
+    "For AUIPC, rd=PC+UpperImm and PCNext=PC+4.",
+    "UpperImm is formed from Instr[31:12] followed by twelve zeros.",
+    "For AUIPC, a MUX can select either ImmExt or UpperImm as the second input to the PCTarget adder.",
+    "A don't-care is valid when the selection in question does not affect a required state change."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+    "sha256": "f136e77f3f22b14d70d670186bdbb5cf34146b32eed13c7dcf4753bce79e4749",
+    "commit": "76781296c4643925e5a8ab8eadd6ca0b2d358576"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-07T23:32:51.162Z",
+    "review": {
+      "checked": 44,
+      "fixed": 4,
+      "removed": 0,
+      "notes": "44 Fragen geprüft. Eine Mehrfachauswahl war fälschlich als calc typisiert; korrigiert. Selbsttragende Angaben zum addi-Ablauf und zur AUIPC-MUX-Auswahl ergänzt; ResultSrc=11 im Diagramm-Prompt erläutert. Rechenwege und Antworten geprüft."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-22-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Foundations",
+      "questions": [
+        {
+          "id": "era-22-l1-q01",
+          "type": "single",
+          "prompt": "In this model, the PC, register file, and data memory contain stored state. The instruction memory and ALU, by contrast, produce combinational results in the datapath under consideration. Which group consists entirely of state elements?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Register file, Extend unit, and ALU"
+            },
+            {
+              "id": "b",
+              "text": "Data memory, PC, and result MUX"
+            },
+            {
+              "id": "c",
+              "text": "PC, register file, and data memory"
+            },
+            {
+              "id": "d",
+              "text": "PC, ALU, and instruction memory"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The PC, register file, and data memory store state. The ALU, Extend unit, and MUXes calculate their outputs combinationally.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "State elements",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l1-q02",
+          "type": "multi",
+          "prompt": "A RISC-V instruction contains the opcode Instr[6:0]; funct3 and sometimes funct7 distinguish operations. Which statements about decoding are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The opcode is in Instr[31:25]."
+            },
+            {
+              "id": "b",
+              "text": "The assembler operand order determines the order of the bit fields."
+            },
+            {
+              "id": "c",
+              "text": "funct3 and, where applicable, funct7 can distinguish operations."
+            },
+            {
+              "id": "d",
+              "text": "The opcode is read first."
+            },
+            {
+              "id": "e",
+              "text": "The opcode determines the instruction group and field layout."
+            }
+          ],
+          "correct": [
+            "c",
+            "d",
+            "e"
+          ],
+          "explanation": "The opcode is examined first and determines the instruction group. Bit fields are arranged by bit position; their order is not simply the same as the assembler operand order.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction decoding",
+            "RISC-V instruction formats"
+          ]
+        },
+        {
+          "id": "era-22-l1-q03",
+          "type": "truefalse",
+          "prompt": "During normal execution, the model uses PCNext = PC + 4; when PCSrc=1, it selects PC + ImmExt instead.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "When PCSrc=0, the PC advances by four bytes. When PCSrc=1, the PC-relative target PC + ImmExt is used.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "PCSrc and PCNext",
+            "Single-cycle processor"
+          ]
+        },
+        {
+          "id": "era-22-l1-q04",
+          "type": "cloze",
+          "prompt": "When ALUSrc=0, the ALU MUX selects RD2; when ALUSrc=1, it selects ImmExt. Thus, when ALUSrc=1, ___ reaches the second ALU input.",
+          "options": [
+            {
+              "id": "a",
+              "text": "ImmExt"
+            },
+            {
+              "id": "b",
+              "text": "RD1"
+            },
+            {
+              "id": "c",
+              "text": "RD2"
+            },
+            {
+              "id": "d",
+              "text": "PCPlus4"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "ALUSrc controls the selection of the second ALU operand. A value of 1 selects the extended immediate.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Datapath",
+            "ALU and ALU control"
+          ]
+        },
+        {
+          "id": "era-22-l1-q05",
+          "type": "single",
+          "prompt": "The result MUX is encoded as follows: 00 selects ALUResult, 01 selects ReadData, and 10 selects PCPlus4. Which source is selected when ResultSrc=01?",
+          "options": [
+            {
+              "id": "a",
+              "text": "ALUResult"
+            },
+            {
+              "id": "b",
+              "text": "PCTarget"
+            },
+            {
+              "id": "c",
+              "text": "PCPlus4"
+            },
+            {
+              "id": "d",
+              "text": "ReadData"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Code 01 selects the data read from data memory. ALUResult and PCPlus4 correspond to other codes.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Writeback and ResultSrc",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l1-q06",
+          "type": "calc",
+          "prompt": "Decode 0x00C30293. For this word, rd is in [11:7], rs1 in [19:15], the I-immediate in [31:20], and the opcode in [6:0]. Which assembly representation is correct?",
+          "options": [
+            {
+              "id": "a",
+              "text": "addi x5, x6, -12"
+            },
+            {
+              "id": "b",
+              "text": "addi x6, x5, 12"
+            },
+            {
+              "id": "c",
+              "text": "addi x5, x6, 12"
+            },
+            {
+              "id": "d",
+              "text": "andi x5, x6, 12"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The fields give rd=x5, rs1=x6, immediate 12, and the opcode for an I-type ALU instruction. With funct3=000, the operation is addi.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction decoding",
+            "RISC-V instruction formats"
+          ]
+        },
+        {
+          "id": "era-22-l1-q07",
+          "type": "multi",
+          "prompt": "For a 32-bit RISC-V word, these field positions apply: rs1=[19:15], rs2=[24:20], funct3=[14:12], rd=[11:7]. Which statements are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "rd is in bits [11:7]."
+            },
+            {
+              "id": "b",
+              "text": "rs1 is in bits [24:20]."
+            },
+            {
+              "id": "c",
+              "text": "funct3 is in bits [31:25]."
+            },
+            {
+              "id": "d",
+              "text": "rs1 is in bits [19:15]."
+            },
+            {
+              "id": "e",
+              "text": "rs2 is in bits [24:20]."
+            }
+          ],
+          "correct": [
+            "a",
+            "d",
+            "e"
+          ],
+          "explanation": "The register fields and funct3 have the fixed positions shown. In the relevant formats, [31:25] is an immediate or funct7 field.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction decoding",
+            "RISC-V instruction formats"
+          ]
+        },
+        {
+          "id": "era-22-l1-q08",
+          "type": "truefalse",
+          "prompt": "SignExt extends a value to the left by copying the sign bit; ZeroExt pads the left side with zeros.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Sign extension preserves the signed interpretation by copying the sign bit to the left. Zero extension instead pads with zeros.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Immediate and sign extension"
+          ]
+        },
+        {
+          "id": "era-22-l1-q09",
+          "type": "single",
+          "prompt": "In the datapath, MemWrite controls the WE input of data memory. What happens to the memory write operation when MemWrite=0?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Data memory automatically writes PCPlus4."
+            },
+            {
+              "id": "b",
+              "text": "Data memory writes to the address ALUResult."
+            },
+            {
+              "id": "c",
+              "text": "Data memory writes the value from RD2."
+            },
+            {
+              "id": "d",
+              "text": "Data memory performs no write operation."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "When MemWrite=0, the data memory write enable is inactive. The address and store data alone do not trigger a write.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Datapath",
+            "Single-cycle processor"
+          ]
+        },
+        {
+          "id": "era-22-l1-q10",
+          "type": "diagram",
+          "prompt": "The instruction memory supplies a machine word. Which block assembles the immediate ImmExt from it?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    PC --> IM[\"Instruction Memory\"]\n    IM --> CTRL[\"Control unit\"]\n    IM --> RF[\"Register File\"]\n    IM --> EXT[\"Extend Unit\"]\n    RF --> ALU\n    EXT --> ALU\n    ALU --> DM[\"Data Memory\"]",
+            "caption": "Excerpt from the single-cycle datapath"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Data memory"
+            },
+            {
+              "id": "b",
+              "text": "Register file"
+            },
+            {
+              "id": "c",
+              "text": "Result MUX"
+            },
+            {
+              "id": "d",
+              "text": "Extend unit"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The Extend unit assembles the immediate bits from the instruction and extends them as required by the format.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Datapath",
+            "Immediate and sign extension"
+          ]
+        },
+        {
+          "id": "era-22-l1-q11",
+          "type": "single",
+          "prompt": "During writeback, A3 is used as the address of the destination register. Which instruction field supplies the register address for A3 in normal register writeback?",
+          "options": [
+            {
+              "id": "a",
+              "text": "rd"
+            },
+            {
+              "id": "b",
+              "text": "funct3"
+            },
+            {
+              "id": "c",
+              "text": "rs1"
+            },
+            {
+              "id": "d",
+              "text": "rs2"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "rd denotes the destination register. The register file's write port receives this address through A3.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Datapath",
+            "Instruction decoding"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-22-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Apply",
+      "questions": [
+        {
+          "id": "era-22-l2-q01",
+          "type": "calc",
+          "prompt": "The PC selection logic is PCSrc=(Branch ∧ Zero) ∨ Jump. Let Branch=1, Zero=1, Jump=0, PC=0x1000, and ImmExt=16. What address becomes PCNext?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0x1000"
+            },
+            {
+              "id": "b",
+              "text": "0x1004"
+            },
+            {
+              "id": "c",
+              "text": "0x1010"
+            },
+            {
+              "id": "d",
+              "text": "0x1014"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Branch ∧ Zero is 1, so PCSrc=1. Therefore, PC + ImmExt = 0x1000 + 16 = 0x1010 is selected.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "PCSrc and PCNext",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l2-q02",
+          "type": "calc",
+          "prompt": "An lw x5, -12(x6) uses x6=0x1000. The effective address is the base register plus the sign-extended immediate. What address does the ALU calculate?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0x0FEC"
+            },
+            {
+              "id": "b",
+              "text": "0x1000"
+            },
+            {
+              "id": "c",
+              "text": "0x0FF4"
+            },
+            {
+              "id": "d",
+              "text": "0x100C"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The immediate is −12. Therefore, the sum is 0x1000 − 12 = 0x0FF4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Datapath",
+            "Immediate and sign extension",
+            "ALU and ALU control"
+          ]
+        },
+        {
+          "id": "era-22-l2-q03-r1",
+          "type": "single",
+          "prompt": "In this processor model, the encoding for `ALUControl` is: ADD = `000`, SUB = `001`, AND = `010`, OR = `011`. A `beq` compares `RD1` and `RD2` by having the ALU compute `RD1 − RD2`. Which ALU control code corresponds to this operation?",
+          "options": [
+            {
+              "id": "a",
+              "text": "SUB 001"
+            },
+            {
+              "id": "b",
+              "text": "OR 011"
+            },
+            {
+              "id": "c",
+              "text": "AND 010"
+            },
+            {
+              "id": "d",
+              "text": "ADD 000"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The `beq` comparison computes `RD1 − RD2`; the ALU therefore uses the SUB operation. In the given encoding, SUB is `001`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Kontrollsignale aus der Operation ableiten"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ALU control",
+            "beq",
+            "Subtraction"
+          ]
+        },
+        {
+          "id": "era-22-l2-q04-r1",
+          "type": "multi",
+          "prompt": "A single-cycle processor calculates the jump target for `jal rd, offset` with a separate adder as `PCTarget = PC + ImmExt`. `ALUControl` controls only the data ALU and is not used for this target calculation. Another separate adder calculates `PCPlus4`. The result MUX selects `ALUResult` with `ResultSrc=00`, `ReadData` with `01`, and `PCPlus4` with `10`. For `jal`, the destination register `rd` should receive the return address. Which statements about the control signals are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Jump=1 selects the jump path."
+            },
+            {
+              "id": "b",
+              "text": "RegWrite=1 enables the link value to be written to rd."
+            },
+            {
+              "id": "c",
+              "text": "ALUControl must perform the PC target addition."
+            },
+            {
+              "id": "d",
+              "text": "MemWrite=1 stores PCPlus4 in data memory."
+            },
+            {
+              "id": "e",
+              "text": "ResultSrc=10 selects PCPlus4 for writeback to rd."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "e"
+          ],
+          "explanation": "The target address is produced by the separate PCTarget adder, so `ALUControl` does not calculate it. `Jump=1` selects the jump path. `ResultSrc=10` routes `PCPlus4` to writeback, and `RegWrite=1` enables writing to `rd`. A `jal` does not write to data memory.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "jal",
+            "Control signals",
+            "PCTarget",
+            "Writeback"
+          ]
+        },
+        {
+          "id": "era-22-l2-q05",
+          "type": "calc",
+          "prompt": "For an S-type instruction, the immediate is formed by concatenating Instr[31:25] and Instr[11:7], then interpreted as a signed 12-bit value. Given Instr[31:25]=1111111 and Instr[11:7]=11100, what is the decimal value of the immediate?",
+          "options": [
+            {
+              "id": "a",
+              "text": "4092"
+            },
+            {
+              "id": "b",
+              "text": "4"
+            },
+            {
+              "id": "c",
+              "text": "−12"
+            },
+            {
+              "id": "d",
+              "text": "−4"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The concatenated value is 111111111100₂, or 4092 unsigned. As a signed 12-bit number, this is 4092−4096=−4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "RISC-V instruction formats",
+            "Immediate and sign extension"
+          ]
+        },
+        {
+          "id": "era-22-l2-q06",
+          "type": "single",
+          "prompt": "In addi, an immediate is added as the second operand. The first ALU operand comes from RD1. Which ALUSrc setting selects the immediate?",
+          "options": [
+            {
+              "id": "a",
+              "text": "ALUSrc=1"
+            },
+            {
+              "id": "b",
+              "text": "ALUSrc=0"
+            },
+            {
+              "id": "c",
+              "text": "ALUSrc=X, because immediates are ignored"
+            },
+            {
+              "id": "d",
+              "text": "ALUSrc=10"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "When ALUSrc=1, the ALU MUX selects ImmExt from the Extend unit. When it is 0, RD2 is selected.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Datapath",
+            "ALU and ALU control"
+          ]
+        },
+        {
+          "id": "era-22-l2-q07",
+          "type": "diagram",
+          "prompt": "PCSrc=(Branch ∧ Zero) ∨ Jump. For Branch=1, Zero=0, and Jump=0, which input determines PCNext?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    CTRL[\"PCSrc\"] --> MUX{\"PC MUX\"}\n    P4[\"PC + 4\"] --> MUX\n    TARGET[\"PC + ImmExt\"] --> MUX\n    MUX --> NEXT[\"PCNext\"]",
+            "caption": "Selecting the next PC address"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The PC+ImmExt input"
+            },
+            {
+              "id": "b",
+              "text": "The ALUResult input"
+            },
+            {
+              "id": "c",
+              "text": "The PC+4 input"
+            },
+            {
+              "id": "d",
+              "text": "The ReadData input"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Branch ∧ Zero is 0 and Jump=0, so PCSrc=0. The PC MUX selects PC+4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "PCSrc and PCNext",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l2-q08",
+          "type": "truefalse",
+          "prompt": "For an lw, the ALU calculates the effective address; the value read from memory is written back to rd through the result MUX.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "The ALU supplies the address to data memory. ResultSrc=01 routes its ReadData to register writeback.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Datapath",
+            "Writeback and ResultSrc"
+          ]
+        },
+        {
+          "id": "era-22-l2-q09",
+          "type": "cloze",
+          "prompt": "For a store, data memory receives the store data through its WD input; this data comes from the value read from register ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "PCPlus4"
+            },
+            {
+              "id": "b",
+              "text": "RD2"
+            },
+            {
+              "id": "c",
+              "text": "RD1"
+            },
+            {
+              "id": "d",
+              "text": "ImmExt"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "For a store, RD2 is the source of the data to be stored and is routed to WD on data memory.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l2-q10",
+          "type": "single",
+          "prompt": "The result MUX selects ALUResult for 00, ReadData for 01, and PCPlus4 for 10. Which result source does jal need for rd?",
+          "options": [
+            {
+              "id": "a",
+              "text": "11: PCTarget"
+            },
+            {
+              "id": "b",
+              "text": "00: ALUResult"
+            },
+            {
+              "id": "c",
+              "text": "10: PCPlus4"
+            },
+            {
+              "id": "d",
+              "text": "01: ReadData"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "jal stores the address of the next instruction as the return address. The result MUX therefore selects PCPlus4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Writeback and ResultSrc",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l2-q11",
+          "type": "multi",
+          "prompt": "B- and J-type immediates reconstruct a lowest-order zero bit and provide PC-relative targets. Which statements follow from this? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "PC+4 is the return address for jal."
+            },
+            {
+              "id": "b",
+              "text": "A jump target is generally calculated by adding to the contents of rs1."
+            },
+            {
+              "id": "c",
+              "text": "A jump target is calculated by adding the immediate to the current PC."
+            },
+            {
+              "id": "d",
+              "text": "The reconstructed lowest offset bit is 0."
+            },
+            {
+              "id": "e",
+              "text": "The lowest offset bit is copied from rd."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "B- and J-type offsets end with an appended zero and are added to the current PC. jal separately writes PC+4 as the link value.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "RISC-V instruction formats",
+            "PCSrc and PCNext",
+            "Writeback and ResultSrc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-22-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Deepen your understanding",
+      "questions": [
+        {
+          "id": "era-22-l3-q01",
+          "type": "single",
+          "prompt": "For beq, RegWrite=0. Why is the result MUX selection a don't-care for this instruction?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Because beq always writes back ReadData."
+            },
+            {
+              "id": "b",
+              "text": "Because the result MUX output is not written to a register."
+            },
+            {
+              "id": "c",
+              "text": "Because RegWrite=0 enables data memory writes."
+            },
+            {
+              "id": "d",
+              "text": "Because PCSrc replaces the result MUX."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "A don't-care is allowed here because no register writeback takes place. The MUX selection therefore does not affect any required state change.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Don't-care",
+            "Writeback and ResultSrc"
+          ]
+        },
+        {
+          "id": "era-22-l3-q02",
+          "type": "multi",
+          "prompt": "Suppose ResultSrc is permanently fixed at 00. Which statements about the listed instructions are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "beq remains correct because RegWrite=0."
+            },
+            {
+              "id": "b",
+              "text": "addi can still be correct because it needs ALUResult."
+            },
+            {
+              "id": "c",
+              "text": "lw then writes the calculated address to rd instead of the value read from memory."
+            },
+            {
+              "id": "d",
+              "text": "jal remains correct because the PC target path goes through the result MUX."
+            },
+            {
+              "id": "e",
+              "text": "sw becomes incorrect because the result MUX supplies the store data."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "lw needs ReadData, while addi needs ALUResult. beq writes no register; jal needs PCPlus4, while sw uses RD2 directly as its store data.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8b · ResultSrc dauerhaft auf 00"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Writeback and ResultSrc",
+            "Don't-care",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l3-q03",
+          "type": "calc",
+          "prompt": "A B-type offset is formed as a 13-bit number from {Instr[31], Instr[7], Instr[30:25], Instr[11:8], 1'b0} and interpreted as signed. Given Instr[31]=1, Instr[7]=0, Instr[30:25]=000000, and Instr[11:8]=0000, what is the offset?",
+          "options": [
+            {
+              "id": "a",
+              "text": "−2048"
+            },
+            {
+              "id": "b",
+              "text": "−4096"
+            },
+            {
+              "id": "c",
+              "text": "−8192"
+            },
+            {
+              "id": "d",
+              "text": "4096"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The concatenated value is 1000000000000₂. As a signed 13-bit value, it is 4096−8192=−4096.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "RISC-V instruction formats",
+            "Immediate and sign extension"
+          ]
+        },
+        {
+          "id": "era-22-l3-q04",
+          "type": "diagram",
+          "prompt": "For AUIPC, U=1. The U MUX selects ImmExt when U=0 and UpperImm when U=1. Which value is selected at the second input of the PCTarget adder?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    IMM[\"ImmExt\"] --> MUX{\"U MUX\"}\n    UPPER[\"UpperImm\"] --> MUX\n    MUX --> PCT[\"PCTarget adder\"]\n    PC --> PCT",
+            "caption": "Inputs to the reused target adder"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "RD2"
+            },
+            {
+              "id": "b",
+              "text": "ImmExt"
+            },
+            {
+              "id": "c",
+              "text": "PCPlus4"
+            },
+            {
+              "id": "d",
+              "text": "UpperImm"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "When U=1, the additional MUX selects UpperImm, formed from the upper instruction bits, for the PCTarget adder.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "AUIPC",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l3-q05",
+          "type": "multi",
+          "prompt": "For auipc rd, upimm, rd = PC + UpperImm and the PC advances normally. Which statements about extending the datapath are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "A MUX lets the PCTarget adder select between ImmExt and UpperImm."
+            },
+            {
+              "id": "b",
+              "text": "For AUIPC, the PC MUX still selects PCPlus4."
+            },
+            {
+              "id": "c",
+              "text": "AUIPC writes PCTarget to rd via ResultSrc=10."
+            },
+            {
+              "id": "d",
+              "text": "UpperImm consists of Instr[31:12] followed by twelve zeros."
+            },
+            {
+              "id": "e",
+              "text": "U must be 1 for beq and jal."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "AUIPC uses a MUX before the PCTarget adder and routes its result to the register via ResultSrc=11. Existing branch and jump target calculations keep U=0.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "AUIPC",
+            "Writeback and ResultSrc",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l3-q06",
+          "type": "cloze",
+          "prompt": "A control signal is a don't-care if its selection ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "has no effect on the required state changes"
+            },
+            {
+              "id": "b",
+              "text": "always sets the PC to PC+ImmExt"
+            },
+            {
+              "id": "c",
+              "text": "always enables register writeback"
+            },
+            {
+              "id": "d",
+              "text": "must have the same value for every instruction"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "A don't-care signal may take either value as long as the required state changes remain unaffected.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Kontrollsignale aus der Operation ableiten"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Don't-care",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l3-q07",
+          "type": "truefalse",
+          "prompt": "For AUIPC, the sum PCTarget = PC + UpperImm is used as the next PC address.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "AUIPC writes the sum to rd. The PC MUX still selects PCPlus4, so execution continues normally.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "AUIPC",
+            "PCSrc and PCNext"
+          ]
+        },
+        {
+          "id": "era-22-l3-q08",
+          "type": "single",
+          "prompt": "For jal, the PC target and return address use separate paths: the PCTarget adder calculates the target, while another adder calculates PC+4. Why can ALUControl be a don't-care for calculating the jal target?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Because jal does not change the PC."
+            },
+            {
+              "id": "b",
+              "text": "Because the jump target path uses the separate PCTarget adder."
+            },
+            {
+              "id": "c",
+              "text": "Because ALUResult always contains PC+4."
+            },
+            {
+              "id": "d",
+              "text": "Because jal uses data memory as an adder."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "jal's PC-relative target addition takes place in the separate PCTarget path. The ALU operation therefore does not determine this target.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "ALU and ALU control",
+            "PCSrc and PCNext",
+            "Don't-care"
+          ]
+        },
+        {
+          "id": "era-22-l3-q09",
+          "type": "calc",
+          "prompt": "An auipc executes at PC=0x1000 with the upper 20 immediate bits 0xABCDE in Instr[31:12]. Given UpperImm = Instr[31:12] || 12 zeros and rd=PC+UpperImm, what value is written to rd?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0xABCDE000"
+            },
+            {
+              "id": "b",
+              "text": "0xABCDF000"
+            },
+            {
+              "id": "c",
+              "text": "0x00001004"
+            },
+            {
+              "id": "d",
+              "text": "0xABCDF004"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "UpperImm=0xABCDE000. Adding the current PC gives 0xABCDE000+0x1000=0xABCDF000.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "AUIPC",
+            "Immediate and sign extension"
+          ]
+        },
+        {
+          "id": "era-22-l3-q10",
+          "type": "multi",
+          "prompt": "Use PCSrc=(Branch ∧ Zero) ∨ Jump. Which statements about the signal values are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "For Branch=1, Zero=1, and Jump=0, PCSrc=1."
+            },
+            {
+              "id": "b",
+              "text": "For Jump=1, PCSrc=1 regardless of Branch and Zero."
+            },
+            {
+              "id": "c",
+              "text": "For Branch=1, Zero=0, and Jump=0, PCSrc=0."
+            },
+            {
+              "id": "d",
+              "text": "For Branch=0, Zero=0, and Jump=0, PCSrc=1."
+            },
+            {
+              "id": "e",
+              "text": "For Branch=0, Zero=1, and Jump=0, PCSrc=1."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Jump alone can set PCSrc. Without Jump, both Branch and Zero must be 1 for the PC target path to be selected.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "PCSrc and PCNext"
+          ]
+        },
+        {
+          "id": "era-22-l3-q11",
+          "type": "single",
+          "prompt": "Initially, the result MUX has sources 00=ALUResult, 01=ReadData, and 10=PCPlus4. For AUIPC, PCTarget must reach the destination register. Which code should be applied to ResultSrc?",
+          "options": [
+            {
+              "id": "a",
+              "text": "11"
+            },
+            {
+              "id": "b",
+              "text": "10"
+            },
+            {
+              "id": "c",
+              "text": "00"
+            },
+            {
+              "id": "d",
+              "text": "01"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The AUIPC extension adds PCTarget as a fourth result MUX source. Code 11 selects this source.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "AUIPC",
+            "Writeback and ResultSrc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-22-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-22-l4-q01",
+          "type": "multi",
+          "prompt": "At PC=0x100, addi x5, x6, 12 is executed. Before the clock cycle, x6 contains 20. addi adds the sign-extended immediate to the value from x6 and writes the result to x5 when RegWrite=1. RegWrite=1, MemWrite=0, and the normal next address is PC+4. Which statements correctly describe the execution? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The calculated value is not written to the register file."
+            },
+            {
+              "id": "b",
+              "text": "After the clock edge, x5 contains 32."
+            },
+            {
+              "id": "c",
+              "text": "The next PC is 0x104."
+            },
+            {
+              "id": "d",
+              "text": "The second ALU operand is the sign-extended immediate 12."
+            },
+            {
+              "id": "e",
+              "text": "Data memory performs a write."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "addi calculates 20+12=32 and writes the result to x5. The PC advances by 4; MemWrite=0 prevents a memory write.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Kontrollsignale aus der Operation ableiten"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "ALU and ALU control",
+            "Writeback and ResultSrc",
+            "PCSrc and PCNext"
+          ]
+        },
+        {
+          "id": "era-22-l4-q02",
+          "type": "multi",
+          "prompt": "At a clock edge, PC=0x100, PCNext=0x104, RegWrite=1, A3=x5, WD3=42, and MemWrite=0. The register file and data memory apply changes at the clock edge. Which statements are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The register file leaves x5 unchanged."
+            },
+            {
+              "id": "b",
+              "text": "Data memory performs a write."
+            },
+            {
+              "id": "c",
+              "text": "The RegWrite=1 write enable activates register writeback."
+            },
+            {
+              "id": "d",
+              "text": "The register file writes 42 to x5."
+            },
+            {
+              "id": "e",
+              "text": "The PC takes the value 0x104."
+            }
+          ],
+          "correct": [
+            "c",
+            "d",
+            "e"
+          ],
+          "explanation": "At the edge, the PC takes the next value and the register file writes WD3 to A3. Data memory does not write because MemWrite=0.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "State elements",
+            "Datapath",
+            "Single-cycle processor"
+          ]
+        },
+        {
+          "id": "era-22-l4-q03",
+          "type": "single",
+          "prompt": "For an lw x5, 4(x6), x6=0x200. At the effective memory access, data memory returns the value 0xA5. ResultSrc=01 and RegWrite=1. What value is present at the register file's writeback input WD3?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0xA9"
+            },
+            {
+              "id": "b",
+              "text": "0x204"
+            },
+            {
+              "id": "c",
+              "text": "0xA5"
+            },
+            {
+              "id": "d",
+              "text": "0x200"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The ALU calculates the address 0x204, but ResultSrc=01 selects the value read from memory, 0xA5, for WD3.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Writeback and ResultSrc",
+            "Datapath",
+            "ALU and ALU control"
+          ]
+        },
+        {
+          "id": "era-22-l4-q04",
+          "type": "calc",
+          "prompt": "A beq has Branch=1, Zero=0, and Jump=0. With PC=0x200 and ImmExt=12, PCSrc=(Branch ∧ Zero) ∨ Jump; when PCSrc=0, PCNext=PC+4, otherwise PCNext=PC+ImmExt. What address becomes PCNext?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0x208"
+            },
+            {
+              "id": "b",
+              "text": "0x20C"
+            },
+            {
+              "id": "c",
+              "text": "0x200"
+            },
+            {
+              "id": "d",
+              "text": "0x204"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Branch ∧ Zero is 0 and Jump=0, so PCSrc=0. The PC therefore advances to 0x200+4=0x204.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "PCSrc and PCNext",
+            "ALU and ALU control"
+          ]
+        },
+        {
+          "id": "era-22-l4-q05",
+          "type": "single",
+          "prompt": "A jal sets Jump=1, Branch=0, and Zero=0. Given PCSrc=(Branch ∧ Zero) ∨ Jump, what value does PCSrc have?",
+          "options": [
+            {
+              "id": "a",
+              "text": "1, so the PC-relative target is selected"
+            },
+            {
+              "id": "b",
+              "text": "1, so ReadData is sent to the PC"
+            },
+            {
+              "id": "c",
+              "text": "X, because Zero=0"
+            },
+            {
+              "id": "d",
+              "text": "0, so PC+4 is selected"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Jump=1 sets PCSrc to 1 regardless of the branch comparison. The PC MUX therefore selects the PC-relative target.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "PCSrc and PCNext",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l4-q06",
+          "type": "multi",
+          "prompt": "Compare lw and jal: lw loads a value from memory into rd; jal writes PC+4 to rd. Which statements about their control signals are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "lw requires ResultSrc=01."
+            },
+            {
+              "id": "b",
+              "text": "lw requires MemWrite=1."
+            },
+            {
+              "id": "c",
+              "text": "Both instructions require RegWrite=1."
+            },
+            {
+              "id": "d",
+              "text": "jal gets its next PC value from the result MUX output."
+            },
+            {
+              "id": "e",
+              "text": "jal requires ResultSrc=10."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "e"
+          ],
+          "explanation": "lw writes ReadData, while jal writes PCPlus4; both modify a destination register. The PC target path is separate from this register writeback.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Writeback and ResultSrc",
+            "PCSrc and PCNext",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l4-q07",
+          "type": "multi",
+          "prompt": "An sw x7, -4(x8) uses x8=0x2000 and x7=0x1234. For a store, the ALU calculates the address from the base plus the immediate, WD receives RD2, MemWrite=1, and RegWrite=0. Which statements are correct? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "x7 is also overwritten with the store data."
+            },
+            {
+              "id": "b",
+              "text": "Data memory is enabled for writing."
+            },
+            {
+              "id": "c",
+              "text": "The effective address is 0x1FFC."
+            },
+            {
+              "id": "d",
+              "text": "WD receives 0x1234."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "0x2000−4=0x1FFC is the address. x7 supplies the store data through RD2; the instruction does not write to the register file.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Kontrollsignale aus der Operation ableiten"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Datapath",
+            "ALU and ALU control",
+            "Don't-care"
+          ]
+        },
+        {
+          "id": "era-22-l4-q08",
+          "type": "truefalse",
+          "prompt": "For jal, the PC uses the PC-relative target address, while the destination register separately receives PC+4 as the return address.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "jal has separate paths: the PC MUX selects the target, and the result MUX routes PCPlus4 to rd.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "PCSrc and PCNext",
+            "Writeback and ResultSrc"
+          ]
+        },
+        {
+          "id": "era-22-l4-q09",
+          "type": "multi",
+          "prompt": "AUIPC writes PC+UpperImm to rd and continues with PC+4. Which statements correctly distinguish AUIPC from addi and jal? More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "AUIPC still selects PC+4 for PCNext."
+            },
+            {
+              "id": "b",
+              "text": "AUIPC uses the current PC as the first value in the addition."
+            },
+            {
+              "id": "c",
+              "text": "jal writes PCTarget to rd as the return address."
+            },
+            {
+              "id": "d",
+              "text": "addi also uses the current PC as the first ALU operand."
+            },
+            {
+              "id": "e",
+              "text": "AUIPC forms UpperImm from the upper 20 instruction bits followed by twelve zeros."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "e"
+          ],
+          "explanation": "AUIPC adds UpperImm to the current PC and writes this result to the destination register, while the PC advances normally. addi uses RD1; jal instead writes PC+4 as the link value.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "AUIPC",
+            "PCSrc and PCNext",
+            "Writeback and ResultSrc"
+          ]
+        },
+        {
+          "id": "era-22-l4-q10",
+          "type": "diagram",
+          "prompt": "For AUIPC, U=1, ResultSrc=11, and the PC MUX selects PCPlus4. ResultSrc=11 routes PCTarget to the destination register rd. Which signal value reaches rd?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    PC --> PCT[\"PCTarget adder\"]\n    IMM[\"ImmExt\"] --> UMUX{\"U MUX\"}\n    UPPER[\"UpperImm\"] --> UMUX\n    UMUX --> PCT\n    PCT --> RMUX{\"Result MUX\"}\n    P4[\"PCPlus4\"] --> RMUX\n    RMUX --> RD[\"rd\"]\n    P4 --> PMUX{\"PC MUX\"}\n    PCT --> PMUX\n    PMUX --> NEXT[\"PCNext\"]",
+            "caption": "Separate writeback and PC paths for AUIPC"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "ReadData"
+            },
+            {
+              "id": "b",
+              "text": "PCTarget"
+            },
+            {
+              "id": "c",
+              "text": "PCPlus4"
+            },
+            {
+              "id": "d",
+              "text": "ALUResult"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "U=1 routes UpperImm to the PCTarget adder. ResultSrc=11 routes its result to the register; independently, the PC takes PCPlus4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "AUIPC",
+            "Datapath",
+            "Writeback and ResultSrc"
+          ]
+        },
+        {
+          "id": "era-22-l4-q11",
+          "type": "calc",
+          "prompt": "At PC=0x4000, auipc x5, 0x1 is executed. This is followed by lw x6, 8(x5). For AUIPC, UpperImm=0x1 << 12 and x5=PC+UpperImm; the effective load address is x5+8. What address does the load read?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0x5008"
+            },
+            {
+              "id": "b",
+              "text": "0x5004"
+            },
+            {
+              "id": "c",
+              "text": "0x4008"
+            },
+            {
+              "id": "d",
+              "text": "0x6008"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "AUIPC computes x5=0x4000+0x1000=0x5000. The following load calculates 0x5000+8=0x5008.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "AUIPC",
+            "Datapath",
+            "Immediate and sign extension"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-22-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "In practice: processors in everyday use",
+      "questions": [
+        {
+          "id": "era-22-l5-q01",
+          "type": "single",
+          "prompt": "You are designing a simple single-cycle processor. Each instruction goes through fetch, decode, execute, memory, and writeback within one clock cycle. The clock period must be long enough for the instruction with the longest datapath to finish. What is a typical consequence for a fast `addi` that does not need memory access?",
+          "options": [
+            {
+              "id": "a",
+              "text": "It automatically gets a shorter clock period than an `lw`."
+            },
+            {
+              "id": "b",
+              "text": "It can permanently change the PC in the middle of the cycle."
+            },
+            {
+              "id": "c",
+              "text": "It is always split across multiple clock cycles."
+            },
+            {
+              "id": "d",
+              "text": "It can wait at the end of the cycle for the longer path of a slower instruction."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "In a single-cycle processor, the longest required datapath determines the clock period. A short computation path such as `addi` may therefore have unused time within the cycle.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Single-cycle processor",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l5-q02",
+          "type": "single",
+          "prompt": "A sensor value appears as the byte `11111111` in a log. The file format specifies that bytes are signed two's-complement numbers. A 32-bit program must process the same numeric value. Which extension is appropriate?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Shift the byte left by 24 places: `0xFF000000`"
+            },
+            {
+              "id": "b",
+              "text": "ZeroExt: `0x000000FF` (+255)"
+            },
+            {
+              "id": "c",
+              "text": "SignExt: `0xFFFFFFFF` (−1)"
+            },
+            {
+              "id": "d",
+              "text": "Shift the byte left by 8 places: `0x0000FF00`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "In 8-bit two's complement, `11111111` represents −1. SignExt fills the left side with the sign bit, so the value remains −1 as a 32-bit number.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Immediate and sign extension",
+            "RISC-V instruction formats"
+          ]
+        },
+        {
+          "id": "era-22-l5-q03",
+          "type": "estimate",
+          "prompt": "An opcode occupies 7 bits (`Instr[6:0]`). A decoder test should cover every possible bit pattern in these seven positions exactly once. How many patterns are there?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 10,
+            "max": 180,
+            "step": 1,
+            "answer": 128,
+            "tolerance": 1,
+            "unit": "patterns",
+            "scale": "linear"
+          },
+          "explanation": "Each of the 7 bits can be 0 or 1. Thus there are $2^7=128$ different opcode patterns.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Maschinenwort dekodieren"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Instruction decoding",
+            "RISC-V instruction formats"
+          ]
+        },
+        {
+          "id": "era-22-l5-q04",
+          "type": "single",
+          "prompt": "In a 32-bit microcontroller, firmware reads `werte[index]`, where each array element occupies 4 bytes. `rs1` contains the array's base address, and the load instruction's field contains the byte offset of the desired element. What should the ALU produce before the memory access?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The address of the next instruction, `PC+4`"
+            },
+            {
+              "id": "b",
+              "text": "The value stored at that address"
+            },
+            {
+              "id": "c",
+              "text": "Only the offset, without the base address"
+            },
+            {
+              "id": "d",
+              "text": "The base address plus the byte offset, as the effective address for data memory"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "For a load, the ALU calculates the effective address from the base address and immediate. Data memory reads the value at that address, which is then written back to the destination register.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Datapath",
+            "ALU and ALU control",
+            "Writeback and ResultSrc"
+          ]
+        },
+        {
+          "id": "era-22-l5-q05",
+          "type": "single",
+          "prompt": "You are debugging a RISC-V datapath with 32-bit instructions. For `jal`, the address of the next sequential instruction must be stored in `rd` so the program can return afterward. In this datapath, `PCPlus4` is exactly that address. Which datapath value belongs in `rd`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PCTarget`"
+            },
+            {
+              "id": "b",
+              "text": "`PCPlus4`"
+            },
+            {
+              "id": "c",
+              "text": "The value read from data memory"
+            },
+            {
+              "id": "d",
+              "text": "The ALU output for comparing the registers"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "For `jal`, `PCPlus4` contains the return address and is written to `rd`. The jump target is selected through a separate path for the next PC.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8a · Vier Befehle"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Writeback and ResultSrc",
+            "PCSrc and PCNext"
+          ]
+        },
+        {
+          "id": "era-22-l5-q06",
+          "type": "estimate",
+          "prompt": "To test `PCSrc`, you vary the three independent Boolean inputs `Branch`, `Zero`, and `Jump` exhaustively. How many rows does the test table need to cover all input combinations?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 30,
+            "step": 1,
+            "answer": 8,
+            "tolerance": 1,
+            "unit": "rows",
+            "scale": "linear"
+          },
+          "explanation": "Each of the three independent bits has two possible values. The table therefore needs $2^3=8$ rows to test all combinations.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "PCSrc and PCNext",
+            "Control signals"
+          ]
+        },
+        {
+          "id": "era-22-l5-q07",
+          "type": "single",
+          "prompt": "You are simplifying the control for `sw`: the address is formed from the base address plus the offset, `RD2` supplies the store data, `ALUSrc` selects the immediate, and `MemWrite` enables the memory access. `RegWrite=0`, since no register is written. Which selection can be irrelevant for this instruction because no register takes the result MUX output?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`MemWrite`"
+            },
+            {
+              "id": "b",
+              "text": "`ALUSrc`"
+            },
+            {
+              "id": "c",
+              "text": "`ResultSrc`"
+            },
+            {
+              "id": "d",
+              "text": "`PCSrc`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The result MUX controls only possible register writeback. Since `RegWrite=0`, its selection does not affect a required state change; it is a valid don't-care for this instruction.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Kontrollsignale aus der Operation ableiten"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Don't-care",
+            "Writeback and ResultSrc",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l5-q08",
+          "type": "estimate",
+          "prompt": "A test starts at `PC=4096` (the decimal value of `0x1000`). If no jump is taken, the datapath sets `PCNext=PC+4`. What byte address is in the PC afterward?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 3700,
+            "max": 4300,
+            "step": 2,
+            "answer": 4100,
+            "tolerance": 2,
+            "unit": "byte address",
+            "scale": "linear"
+          },
+          "explanation": "Without a jump, `PC+4` is selected. Therefore, the next byte address is $4096+4=4100$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Datenpfad in einem Takt"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "PCSrc and PCNext",
+            "Datapath"
+          ]
+        },
+        {
+          "id": "era-22-l5-q09",
+          "type": "multi",
+          "prompt": "You are testing a controller whose writeback MUX incorrectly always selects `00`: `00` means `ALUResult`, `01` means `ReadData`, and `10` means `PCPlus4`. `lw` should write the value read from memory to `rd`; `jal` should write the return address `PC+4` to `rd`; `addi` writes the ALU result. `sw` and `beq` do not write a register. Which symptoms should you expect? Select all that apply.",
+          "options": [
+            {
+              "id": "a",
+              "text": "For `lw`, the calculated address reaches `rd` instead of the value read from memory."
+            },
+            {
+              "id": "b",
+              "text": "For `addi`, writeback is incorrect because the instruction needs `ReadData`."
+            },
+            {
+              "id": "c",
+              "text": "For `sw`, a register is overwritten because of the incorrect MUX selection."
+            },
+            {
+              "id": "d",
+              "text": "For `jal`, the ALU output reaches the return register instead of `PC+4`."
+            }
+          ],
+          "correct": [
+            "a",
+            "d"
+          ],
+          "explanation": "`lw` needs `ReadData` and `jal` needs `PCPlus4`, so the forced selection `00` is wrong for both. `addi`, however, needs `ALUResult`; `sw` and `beq` do not write a register and do not use the MUX output.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8b · ResultSrc dauerhaft auf 00"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Writeback and ResultSrc",
+            "Don't-care"
+          ]
+        },
+        {
+          "id": "era-22-l5-q10",
+          "type": "single",
+          "prompt": "A firmware image must run from different flash addresses. A compiler builds a nearby data address from `auipc` and a subsequent addition of the lower offset: `auipc` calculates `PC + (Instr[31:12] << 12)`. Why is this approach useful when relocating the image?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`auipc` automatically sets the next PC to the data address."
+            },
+            {
+              "id": "b",
+              "text": "The calculated base moves with the code, so the relative distance to the target remains usable."
+            },
+            {
+              "id": "c",
+              "text": "`auipc` immediately reads the memory value and writes it directly to `rd`."
+            },
+            {
+              "id": "d",
+              "text": "The lower offset is unnecessary because `auipc` forms every address exactly."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`auipc` adds the upper immediate to the current PC. If the code moves, this base moves with it; another instruction can add the lower part to form the PC-relative address.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "AUIPC",
+            "PCSrc and PCNext"
+          ]
+        }
+      ]
+    }
+  ]
+}

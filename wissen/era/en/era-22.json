@@ -1,0 +1,597 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-22",
+  "module": "ERA",
+  "unitNumber": 22,
+  "unitTitle": "Single-cycle processor (Single-Cycle-Prozessor): datapath and control",
+  "sourceSha": "f136e77f3f22b14d70d670186bdbb5cf34146b32eed13c7dcf4753bce79e4749",
+  "overview": "This unit shows how a single-cycle processor processes a RISC-V instruction through its datapath and control unit within one clock cycle. The opcode and other instruction fields determine the registers, immediate, and control signals; combinational paths compute the ALU result, memory access, and next PC. Examples such as `lw`, `beq`, and `jal` show which data sources and write enables are needed. The extension for `auipc` also shows how an existing adder can be reused with an additional MUX.",
+  "entries": [
+    {
+      "id": "era-22-k01",
+      "term": "Single-cycle processor (Single-Cycle-Prozessor)",
+      "kind": "definition",
+      "short": "A single-cycle processor completes each instruction within one clock period.",
+      "explanation": "Fetch, Decode, Execute, Memory, and Writeback are stages within the same clock cycle. During the cycle, combinational circuits compute data and control signals; the specified state changes take effect at the clock edge. The clock period must be long enough for the longest required operation.",
+      "example": "For `lw`, the instruction and register values are read, an address is computed, memory is read, and the result is made available for `rd` before the state change occurs at the clock edge.",
+      "pitfalls": [
+        "The five stages in a single-cycle processor are not five consecutive clock cycles."
+      ],
+      "related": [
+        "Datapath",
+        "State elements",
+        "Clock-cycle stages"
+      ],
+      "heading": "ZÜ8 · Single-Cycle-Prozessor"
+    },
+    {
+      "id": "era-22-k02",
+      "term": "Datapath (Datenpfad)",
+      "kind": "concept",
+      "short": "The datapath connects memory, registers, the ALU, adders, and multiplexers to process instruction data.",
+      "explanation": "It carries values from their sources to the circuits that need them and routes results back to registers, memory, or the PC. Multiplexers select among possible data sources, while control signals determine which paths are active. In a single-cycle processor, every combinational path required by an instruction must be traversed within one clock cycle.",
+      "example": "For a load, the path runs from `RD1` and `ImmExt` to the ALU, then to the memory address, and finally through the result MUX to the register input `WD3`.",
+      "pitfalls": [
+        "The datapath computes values; control signals determine which sources and destinations are selected."
+      ],
+      "related": [
+        "Single-cycle processor",
+        "State elements",
+        "ALU",
+        "Writeback and ResultSrc"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k03",
+      "term": "State elements (Zustandselemente)",
+      "kind": "definition",
+      "short": "State elements store values across a clock edge and retain them until a later change.",
+      "explanation": "In the processor described here, the Program Counter (PC), Register File, and Data Memory are state elements. Combinational paths compute their new values or write enables during the clock cycle. The specified changes take effect at the clock edge.",
+      "example": "The PC holds the address of the current instruction until `PCNext` is loaded at the clock edge.",
+      "pitfalls": [
+        "Not every circuit in the datapath stores state; the ALU and multiplexers compute combinationally."
+      ],
+      "related": [
+        "Single-cycle processor",
+        "Datapath",
+        "Registers",
+        "D flip-flop"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k04",
+      "term": "Clock-cycle stages (Taktstationen)",
+      "kind": "concept",
+      "short": "Fetch, Decode, Execute, Memory, and Writeback describe the processing steps for an instruction within one clock cycle.",
+      "explanation": "During Fetch, the PC addresses instruction memory and `Instr` supplies the machine word. During Decode, fields are decoded, registers are read, and the immediate is formed; Execute computes an ALU result or comparison. Memory reads or writes data, and Writeback returns the selected result to the Register File.",
+      "example": "For `beq`, `RD1` is compared with `RD2` during Execute; the comparison result affects the PC selection within the same clock period.",
+      "pitfalls": [
+        "These names describe datapath tasks, not separate clock periods in this model."
+      ],
+      "related": [
+        "Datapath",
+        "Instruction decoding",
+        "ALU",
+        "PCSrc and PCNext"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k05",
+      "term": "Instruction word and machine word (Instruktionswort und Maschinenwort)",
+      "kind": "definition",
+      "short": "The instruction word `Instr` is the encoded RISC-V instruction output by instruction memory.",
+      "explanation": "In the datapath shown, `Instr` is a 32-bit word. Its bit fields encode the opcode, register addresses, function fields, and, where applicable, an immediate. Bit positions are numbered from 31, the most significant bit, down to 0, the least significant bit.",
+      "example": "`0x00C30293` is the 32-bit instruction word for `addi x5, x6, 12`.",
+      "pitfalls": [
+        "The machine-word fields follow bit-position order, not the operand order in assembly text."
+      ],
+      "related": [
+        "Instruction decoding",
+        "RISC-V instruction formats",
+        "RISC-V"
+      ],
+      "heading": "Maschinenwort dekodieren"
+    },
+    {
+      "id": "era-22-k06",
+      "term": "Opcode",
+      "kind": "notation",
+      "short": "The opcode `Instr[6:0]` identifies the instruction class and determines the instruction format.",
+      "explanation": "The notation `Instr[6:0]` denotes the seven bits of the instruction word at positions 6 through 0. The decoder reads this field first to determine the instruction type and field layout. Other fields, such as `funct3` and, where applicable, a bit from `funct7`, distinguish operations within an instruction class.",
+      "example": "For `lw`, the opcode is `0000011`; for `jal`, it is `1101111`.",
+      "pitfalls": [
+        "The opcode alone does not always distinguish all operations within an instruction class."
+      ],
+      "related": [
+        "Instruction decoding",
+        "RISC-V instruction formats",
+        "funct3 and funct7"
+      ],
+      "heading": "Maschinenwort dekodieren"
+    },
+    {
+      "id": "era-22-k07",
+      "term": "funct3 and funct7",
+      "kind": "notation",
+      "short": "`funct3` and, where applicable, a bit from `funct7` refine the operation identified by the opcode.",
+      "explanation": "`funct3` is in `Instr[14:12]`, whereas `funct7` is in `Instr[31:25]`. The decoder uses these fields together with the opcode when multiple operations share an instruction class. Which fields are relevant depends on the instruction.",
+      "example": "For `andi`, `funct3=111` identifies the bitwise AND operation among I-type ALU instructions.",
+      "pitfalls": [
+        "Not every instruction needs `funct7` to distinguish its operation."
+      ],
+      "related": [
+        "Opcode",
+        "Instruction decoding",
+        "ALUControl"
+      ],
+      "heading": "Maschinenwort dekodieren"
+    },
+    {
+      "id": "era-22-k08",
+      "term": "Instruction decoding (Instruktionsdekodierung)",
+      "kind": "method",
+      "short": "Decoding reads instruction fields to determine the instruction, registers, immediate, and required operation.",
+      "explanation": "Fields in the machine word are read by bit position, whereas assembly uses its own operand order. To decode, first read `Instr[6:0]` as the opcode to determine the instruction class and field layout, then interpret the relevant function and operand fields. To encode, use the same fields as specified in the instruction reference and assemble them in bit order.",
+      "example": "`0x00C30293` breaks down into `imm=12`, `rs1=x6`, `funct3=000`, `rd=x5`, and opcode `0010011`; the instruction is `addi x5, x6, 12`.",
+      "pitfalls": [
+        "Do not confuse assembly operand order with bit-field order.",
+        "An I-type immediate is interpreted as a signed value."
+      ],
+      "related": [
+        "Instruction word and machine word",
+        "Opcode",
+        "funct3 and funct7",
+        "RISC-V instruction formats",
+        "Immediate and sign extension"
+      ],
+      "heading": "Maschinenwort dekodieren"
+    },
+    {
+      "id": "era-22-k09",
+      "term": "RISC-V instruction formats (RISC-V-Instruktionsformate)",
+      "kind": "concept",
+      "short": "The R, I, S, B, U, and J formats specify how the bits of a RISC-V instruction are divided into fields.",
+      "explanation": "The field order from MSB to LSB is, for R: `funct7, rs2, rs1, funct3, rd, op`; for I: `imm[11:0], rs1, funct3, rd, op`; for S: `imm[11:5], rs2, rs1, funct3, imm[4:0], op`. B uses `imm[12,10:5], rs2, rs1, funct3, imm[4:1,11], op`, U uses `imm[31:12], rd, op`, and J uses `imm[20,10:1,11,19:12], rd, op`. In S-, B-, and J-type formats, the immediate bits are distributed across the instruction word.",
+      "example": "A `beq` uses the B format: source registers `rs1` and `rs2` are encoded, while the branch-offset bits appear in several parts of the instruction word.",
+      "pitfalls": [
+        "The immediate bits in B and J formats do not appear in simple numerical order in the instruction word.",
+        "B- and J-type offsets include an appended least significant zero bit."
+      ],
+      "related": [
+        "Opcode",
+        "Immediate source ImmSrc",
+        "Immediate and sign extension",
+        "RISC-V"
+      ],
+      "heading": "Maschinenwort dekodieren"
+    },
+    {
+      "id": "era-22-k10",
+      "term": "Register fields rs1, rs2, and rd (Registerfelder rs1, rs2 und rd)",
+      "kind": "notation",
+      "short": "`rs1`, `rs2`, and `rd` are register fields whose bit positions in the instruction word are fixed.",
+      "explanation": "Where they are used, `rs1` is in `Instr[19:15]`, `rs2` is in `Instr[24:20]`, and `rd` is in `Instr[11:7]`. `rs1` and `rs2` select source registers; `rd` selects the destination register for a register write. The register values appear in the datapath as `RD1` and `RD2`.",
+      "example": "For `addi x5, x6, 12`, `rs1=x6` and `rd=x5`; a second source register `rs2` is not used.",
+      "pitfalls": [
+        "A field at a known physical bit position is not semantically defined for every instruction type."
+      ],
+      "related": [
+        "RISC-V instruction formats",
+        "Register File",
+        "Writeback and ResultSrc"
+      ],
+      "heading": "Maschinenwort dekodieren"
+    },
+    {
+      "id": "era-22-k11",
+      "term": "Immediate source ImmSrc (Immediate-Quelle ImmSrc)",
+      "kind": "notation",
+      "short": "`ImmSrc` selects how the immediate value is assembled from the instruction bits.",
+      "explanation": "In the model shown, `ImmSrc=00` denotes an I-type immediate from `Instr[31:20]`, `01` an S-type immediate from `{Instr[31:25], Instr[11:7]}`, `10` a B-type immediate, and `11` a J-type immediate. For B type, the bits are assembled as `{Instr[31], Instr[7], Instr[30:25], Instr[11:8], 1'b0}`; for J type, as `{Instr[31], Instr[19:12], Instr[20], Instr[30:21], 1'b0}`. The given Extend Unit has no U-type selection.",
+      "example": "For `beq`, `ImmSrc=10` is selected to form the branch offset from the B-type fields.",
+      "pitfalls": [
+        "The `ImmSrc` codes are this model's selection codes, not the immediate values themselves.",
+        "A B- or J-type immediate cannot simply be read as one contiguous bit field from the instruction word."
+      ],
+      "related": [
+        "RISC-V instruction formats",
+        "Immediate and sign extension",
+        "PCSrc and PCNext",
+        "AUIPC"
+      ],
+      "heading": "Maschinenwort dekodieren"
+    },
+    {
+      "id": "era-22-k12",
+      "term": "Immediate and sign extension (Immediate und Sign Extension)",
+      "kind": "concept",
+      "short": "An immediate is a constant operand encoded in the instruction; its bits are assembled and extended according to the format.",
+      "explanation": "`SignExt` extends a value to the left by repeating its sign bit, preserving its signed numerical value at a greater width. `ZeroExt` extends to the left with zeros. When B- and J-type offsets are assembled, a least significant zero bit is added because their encoded offsets are aligned to two.",
+      "example": "A 12-bit I-type immediate with sign bit 1 is extended to 32 bits by padding on the left with ones.",
+      "pitfalls": [
+        "Sign extension and zero extension produce different values when the highest bit is set.",
+        "Extension does not change the immediate's encoded low-order bits."
+      ],
+      "related": [
+        "Immediate source ImmSrc",
+        "RISC-V instruction formats",
+        "ALUSrc",
+        "Sign extension"
+      ],
+      "heading": "Maschinenwort dekodieren"
+    },
+    {
+      "id": "era-22-k13",
+      "term": "Effective address, [address], BTA, and JTA (Address, [Address], BTA und JTA)",
+      "kind": "notation",
+      "short": "`Address` denotes an effective address, `[Address]` the memory contents at that address, and BTA and JTA PC-relative branch and jump targets.",
+      "explanation": "In an operation description, `Address` means the computed address used for a memory access. Square brackets around the address mean the memory contents at that location. BTA is the Branch Target Address and JTA the Jump Target Address; in the datapath shown, PC-relative targets are formed from the current PC and an extended offset.",
+      "example": "For `lw`, `[Address]` denotes the memory word read; for a branch, BTA denotes the target address `PC+ImmExt`.",
+      "pitfalls": [
+        "`Address` and `[Address]` are different: one is an address, the other the value stored there."
+      ],
+      "related": [
+        "Data Memory and MemWrite",
+        "PCSrc and PCNext",
+        "RISC-V instruction formats"
+      ],
+      "heading": "Kontrollsignale aus der Operation ableiten"
+    },
+    {
+      "id": "era-22-k14",
+      "term": "ALU",
+      "kind": "definition",
+      "short": "The ALU performs the selected arithmetic or logical operation on its operands.",
+      "explanation": "In the datapath shown, the ALU receives `RD1` as its first operand; depending on `ALUSrc`, the second operand comes from `RD2` or `ImmExt`. For example, it computes a sum for an effective memory address or a difference for an equality comparison. During subtraction, `Zero` indicates whether the result is zero.",
+      "example": "For `beq`, the ALU computes `RD1−RD2`; if the operands are equal, `Zero=1`.",
+      "pitfalls": [
+        "The ALU does not compute the next PC; separate PC adders and a PC MUX do that in the datapath."
+      ],
+      "related": [
+        "ALUControl",
+        "ALUSrc",
+        "PCSrc and PCNext",
+        "Single-cycle processor"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k15",
+      "term": "ALUControl",
+      "kind": "notation",
+      "short": "`ALUControl` encodes which arithmetic or comparison operation the ALU performs.",
+      "explanation": "The encoding in the model described is ADD `000`, SUB `001`, AND `010`, OR `011`, and SLT (signed) `101`. The control unit derives the appropriate code from the instruction. This encoding describes the ALU in the datapath shown and does not necessarily cover every operation in the full RISC-V ISA.",
+      "example": "For the comparison in `beq`, the decoder selects SUB (`001`), so the ALU computes `RD1−RD2`.",
+      "pitfalls": [
+        "The codes are model-dependent; these three bits are not a universal RISC-V encoding."
+      ],
+      "related": [
+        "ALU",
+        "funct3 and funct7",
+        "Deriving control signals from the operation"
+      ],
+      "heading": "Kontrollsignale aus der Operation ableiten"
+    },
+    {
+      "id": "era-22-k16",
+      "term": "ALUSrc",
+      "kind": "notation",
+      "short": "`ALUSrc` selects the source of the ALU's second operand.",
+      "explanation": "`ALUSrc=0` selects the register value `RD2`, whereas `ALUSrc=1` selects the extended immediate `ImmExt`. In the datapath shown, the first ALU operand is `RD1`. The selection is set to match the instruction's operation.",
+      "example": "For `lw`, `ALUSrc=1` so that the ALU computes `RD1+ImmExt` as the effective address.",
+      "pitfalls": [
+        "`ALUSrc` selects only the second operand input; it determines neither the ALU operation nor the writeback result."
+      ],
+      "related": [
+        "ALU",
+        "Immediate and sign extension",
+        "Data Memory and MemWrite"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k17",
+      "term": "PCPlus4 and PCTarget",
+      "kind": "definition",
+      "short": "`PCPlus4` and `PCTarget` are separate adder results for sequential execution and a PC-relative target.",
+      "explanation": "`PCPlus4` computes `PC+4`, the address of the next sequential 32-bit instruction. In the datapath shown, `PCTarget` computes `PC+ImmExt` and can serve as a jump target. Both results are generated independently of the ALU result.",
+      "example": "For `jal`, `PCTarget` is used as the new PC target, while `PCPlus4` is available as the return address for `rd`.",
+      "pitfalls": [
+        "`PCPlus4` is not the jump target.",
+        "`PCTarget` is a separate result, not automatically the ALU result."
+      ],
+      "related": [
+        "PCSrc and PCNext",
+        "JAL",
+        "AUIPC"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k18",
+      "term": "PCSrc and PCNext",
+      "kind": "notation",
+      "short": "`PCSrc` determines whether the PC proceeds sequentially or takes the PC-relative target.",
+      "explanation": "In the model shown, $\\mathrm{PCSrc}=(\\mathrm{Branch}\\land\\mathrm{Zero})\\lor\\mathrm{Jump}$. For `PCSrc=0`, `PCNext=PC+4`; for `PCSrc=1`, `PCNext=PC+ImmExt`. `Branch` enables the conditional path, `Zero` supplies the ALU comparison condition, and `Jump` enables the unconditional jump path.",
+      "example": "For `beq`, the target is selected when `Branch=1` and `Zero=1`; for `jal`, `Jump=1` selects the target independently of `Zero`.",
+      "pitfalls": [
+        "Setting `Branch` alone is not enough to take the branch when `Zero=0`.",
+        "For `jal`, the jump selection does not depend on `Branch` or `Zero`."
+      ],
+      "related": [
+        "PCPlus4 and PCTarget",
+        "ALU",
+        "BEQ",
+        "JAL"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k19",
+      "term": "Data Memory and MemWrite",
+      "kind": "definition",
+      "short": "Data Memory reads from or writes to an effective address; `MemWrite` controls writes.",
+      "explanation": "The address input `A` receives `ALUResult`, and the read output `RD` supplies `ReadData`. For a store, the data input `WD` receives register data from `RD2`; `WE` is controlled by `MemWrite`. A load instead uses the data read from memory as a possible writeback result.",
+      "example": "For `sw`, the ALU computes the address from `RD1` and `ImmExt`, `RD2` supplies the data to be stored, and `MemWrite=1` enables the write.",
+      "pitfalls": [
+        "For a store, the data to be written comes from `RD2`, not `ALUResult`.",
+        "`ALUResult` serves as the address for loads and stores, not as the loaded data value."
+      ],
+      "related": [
+        "ALU",
+        "ALUSrc",
+        "Writeback and ResultSrc",
+        "Store (sw)"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k20",
+      "term": "Writeback and ResultSrc",
+      "kind": "notation",
+      "short": "`ResultSrc` selects the value returned to the Register File through writeback.",
+      "explanation": "In the datapath described, `ResultSrc=00` selects `ALUResult`, `01` selects the data read from memory `ReadData`, and `10` selects the value `PCPlus4`. The selected value reaches register input `WD3`; `rd` selects the destination register, and `RegWrite` controls whether a write occurs. The AUIPC extension also uses selection code `11`.",
+      "example": "For `lw`, `ResultSrc=01` because the memory word read must be written to `rd`.",
+      "pitfalls": [
+        "For `jal`, `PCPlus4` must be selected as the link value; the PC target comes from a separate path.",
+        "A suitable result MUX value alone does not cause a register write when `RegWrite=0`."
+      ],
+      "related": [
+        "Register File",
+        "Data Memory and MemWrite",
+        "JAL",
+        "Datapath extension for AUIPC"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k21",
+      "term": "Register File",
+      "kind": "definition",
+      "short": "The Register File reads source registers and can update a selected destination register with the writeback value.",
+      "explanation": "`A1` and `A2` select the source registers, whose contents are output as `RD1` and `RD2`. `A3` selects the destination register `rd`, `WD3` supplies the selected writeback value, and `WE3` is controlled by `RegWrite`. If `RegWrite` is not enabled, the instruction changes no register in the Register File.",
+      "example": "For `andi x5, x6, 12`, `x6` is read through `A1`, and the ALU result is written back through `A3=x5` when `RegWrite` is enabled.",
+      "pitfalls": [
+        "The register address `rd` and the data value to be written back are different signals."
+      ],
+      "related": [
+        "Register fields rs1, rs2, and rd",
+        "Writeback and ResultSrc",
+        "State elements",
+        "Registers"
+      ],
+      "heading": "Datenpfad in einem Takt"
+    },
+    {
+      "id": "era-22-k22",
+      "term": "Deriving control signals from the operation (Kontrollsignale aus der Operation ableiten)",
+      "kind": "method",
+      "short": "Control signals are derived from the state changes and data paths required by the instruction's operation.",
+      "explanation": "Read the operation description in terms of its assignments and required data accesses. An assignment to `rd` requires register writeback; an assignment to `[Address]` requires a memory write; and a PC assignment indicates a jump. Then determine MUX sources, the ALU operation, write enables, and PC selection separately.",
+      "example": "For `lw`, the operation requires a memory read at the computed address and assignment of the value read to `rd`; this implies, among other signals, `ResultSrc=01` and `RegWrite=1`.",
+      "pitfalls": [
+        "Not every control signal needs an effective value for every instruction.",
+        "A PC jump and register writeback may both be required by the same instruction, as with `jal`."
+      ],
+      "related": [
+        "Opcode",
+        "Data Memory and MemWrite",
+        "Writeback and ResultSrc",
+        "Don't-care"
+      ],
+      "heading": "Kontrollsignale aus der Operation ableiten"
+    },
+    {
+      "id": "era-22-k23",
+      "term": "Don't-care",
+      "kind": "concept",
+      "short": "A control signal may be treated as a don't-care if its selection does not affect a required state change.",
+      "explanation": "In the table, a don't-care is marked by `X`; for multiple signal bits, it can appear as `XX` or `XXX`. The signal may then take any value because its datapath has no effect on the instruction's observable result. For example, this applies to `ResultSrc` for `beq` when `RegWrite=0`.",
+      "example": "For `jal`, `ALUControl` is `XXX` in the datapath shown because the ALU result determines neither the jump target nor the link value.",
+      "pitfalls": [
+        "A signal is not automatically a don't-care just because its value is not explicitly stated in the instruction description.",
+        "The selection is irrelevant only if it does not affect a required register, memory, or PC change."
+      ],
+      "related": [
+        "Deriving control signals from the operation",
+        "Writeback and ResultSrc",
+        "PCSrc and PCNext"
+      ],
+      "heading": "Kontrollsignale aus der Operation ableiten"
+    },
+    {
+      "id": "era-22-k24",
+      "term": "Load (lw)",
+      "kind": "example",
+      "short": "`lw` reads a word from the effective address and writes the value read to `rd`.",
+      "explanation": "The ALU adds `RD1` and the sign-extended I-type immediate to compute the effective address. Data Memory supplies `ReadData` from that address, and `ResultSrc=01` selects this value for writeback. `RegWrite=1` enables the write to `rd`; the PC proceeds normally to `PC+4`.",
+      "example": "For `lw x5, 12(x6)`, the address is computed as the contents of `x6` plus 12; the word read is written to `x5`.",
+      "pitfalls": [
+        "For a load, the ALU result is the memory address; the memory contents go to `rd`.",
+        "`ALUSrc=1` selects the immediate as the second ALU operand for address calculation."
+      ],
+      "related": [
+        "Data Memory and MemWrite",
+        "ALUSrc",
+        "Writeback and ResultSrc",
+        "Immediate source ImmSrc"
+      ],
+      "heading": "Aufgabe 8a · Vier Befehle"
+    },
+    {
+      "id": "era-22-k25",
+      "term": "Store (sw)",
+      "kind": "example",
+      "short": "`sw` writes the contents of `rs2` to the address computed from `rs1` and the immediate.",
+      "explanation": "The ALU computes the effective address from `RD1` and the sign-extended S-type immediate. The data to be stored comes from `RD2`, and `MemWrite=1` enables the write to Data Memory. Since `sw` does not write a destination register, `RegWrite=0`.",
+      "example": "For `sw x5, 12(x6)`, the contents of `x5` are written to address `x6+12`.",
+      "pitfalls": [
+        "The immediate contributes to the address; the value to be stored comes from `rs2`."
+      ],
+      "related": [
+        "Data Memory and MemWrite",
+        "Register fields rs1, rs2, and rd",
+        "RISC-V instruction formats"
+      ],
+      "heading": "Kontrollsignale aus der Operation ableiten"
+    },
+    {
+      "id": "era-22-k26",
+      "term": "BEQ",
+      "kind": "example",
+      "short": "`beq` branches to the PC-relative target if the two register values are equal.",
+      "explanation": "For `beq`, the ALU computes `RD1−RD2`; `Zero=1` means the operands are equal. `Branch=1` selects the PC target path when they are equal; otherwise `PC+4` is used. `beq` writes neither a register nor Data Memory, so `RegWrite=0` and `MemWrite=0`.",
+      "example": "For `beq x5, x6, label`, `label` is selected as the PC-relative target when the contents of `x5` and `x6` match.",
+      "pitfalls": [
+        "The branch is taken only when both `Branch=1` and `Zero=1`.",
+        "The `ResultSrc` value is irrelevant for `beq` as long as register writeback is not enabled."
+      ],
+      "related": [
+        "ALU",
+        "PCSrc and PCNext",
+        "Immediate source ImmSrc",
+        "Don't-care"
+      ],
+      "heading": "Aufgabe 8a · Vier Befehle"
+    },
+    {
+      "id": "era-22-k27",
+      "term": "JAL",
+      "kind": "example",
+      "short": "`jal` jumps to the PC-relative target and writes `PC+4` as the return address to `rd`.",
+      "explanation": "`Jump=1` enables the jump independently of `Branch` and `Zero`. `PCTarget` supplies the PC target, while `ResultSrc=10` selects the separately computed value `PCPlus4` for writeback. `RegWrite=1` writes this link value to `rd`.",
+      "example": "For `jal x1, label`, execution jumps to the target and the address of the next sequential instruction is stored in `x1`.",
+      "pitfalls": [
+        "`PCPlus4` is the return address, not the jump target.",
+        "The PC target is selected through the PC path, not through the result MUX."
+      ],
+      "related": [
+        "PCPlus4 and PCTarget",
+        "PCSrc and PCNext",
+        "Writeback and ResultSrc",
+        "Immediate source ImmSrc"
+      ],
+      "heading": "Aufgabe 8a · Vier Befehle"
+    },
+    {
+      "id": "era-22-k28",
+      "term": "ANDI",
+      "kind": "example",
+      "short": "`andi` performs a bitwise AND between `rs1` and a sign-extended immediate, then writes the result to `rd`.",
+      "explanation": "The ALU receives `RD1` as its first operand and, with `ALUSrc=1`, the I-type immediate as its second operand. `ALUControl` selects AND, and `ResultSrc=00` returns `ALUResult` to the Register File. `RegWrite=1` enables the write; the PC proceeds to `PC+4`.",
+      "example": "`andi x5, x6, 12` writes `x6 AND 12` to `x5`, with 12 sign-extended as an I-type immediate.",
+      "pitfalls": [
+        "For this instruction, the immediate is sign-extended, not automatically zero-padded."
+      ],
+      "related": [
+        "ALU",
+        "ALUControl",
+        "ALUSrc",
+        "Writeback and ResultSrc"
+      ],
+      "heading": "Aufgabe 8a · Vier Befehle"
+    },
+    {
+      "id": "era-22-k29",
+      "term": "ResultSrc fixed at 00 (ResultSrc dauerhaft auf 00)",
+      "kind": "example",
+      "short": "If `ResultSrc` is fixed at `00`, instructions that write back `ALUResult` get the correct value, but other writebacks do not.",
+      "explanation": "`addi` and `or` remain correct because they write the ALU result to `rd`. `lw` becomes incorrect because the computed address is selected instead of the memory contents; `jal` becomes incorrect because the ALU result would be written back instead of `PCPlus4`. For `sw` and `beq`, the result MUX is irrelevant as long as `RegWrite=0`.",
+      "example": "For `lw`, `ResultSrc=01` is required; a fixed `00` therefore sends the wrong value to the destination register.",
+      "pitfalls": [
+        "A signal irrelevant for instructions without register writeback may be critical for loads or jumps."
+      ],
+      "related": [
+        "Writeback and ResultSrc",
+        "Don't-care",
+        "Load (lw)",
+        "JAL"
+      ],
+      "heading": "Aufgabe 8b · ResultSrc dauerhaft auf 00"
+    },
+    {
+      "id": "era-22-k30",
+      "term": "AUIPC",
+      "kind": "definition",
+      "short": "`auipc` adds the U-type immediate shifted left by twelve bits to the current PC and writes the sum to `rd`.",
+      "explanation": "For `auipc rd, upimm`, `rd←PC+UpperImm`; the computation uses the current PC. At the same time, the PC advances sequentially with `PCNext=PC+4`. The U-type immediate is formed from the upper 20 instruction bits followed by twelve zeros.",
+      "example": "With a current PC of `0x1000` and `UpperImm=0x00012000`, `auipc` writes `0x00013000` to `rd` and sets the PC to `0x1004`.",
+      "pitfalls": [
+        "For `rd`, the current PC is used, not `PC+4`.",
+        "The sum for `rd` is not the new PC target."
+      ],
+      "related": [
+        "UpperImm",
+        "Datapath extension for AUIPC",
+        "PCPlus4 and PCTarget",
+        "RISC-V instruction formats"
+      ],
+      "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+    },
+    {
+      "id": "era-22-k31",
+      "term": "UpperImm",
+      "kind": "notation",
+      "short": "`UpperImm` is formed by using `Instr[31:12]` as the upper 20 bits and appending twelve zeros.",
+      "explanation": "The notation is $\\mathrm{UpperImm}=\\mathrm{Instr}[31:12]\\mathbin{\\|}0^{12}$. The symbol `∥` denotes concatenation of bit sequences. The resulting value is the U-type immediate, which `auipc` adds to the current PC.",
+      "example": "If `Instr[31:12]=0x00012`, then `UpperImm=0x00012000`.",
+      "pitfalls": [
+        "The twelve zeros are appended on the right, not on the left."
+      ],
+      "related": [
+        "AUIPC",
+        "RISC-V instruction formats",
+        "Immediate and sign extension"
+      ],
+      "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+    },
+    {
+      "id": "era-22-k32",
+      "term": "Datapath extension for AUIPC (AUIPC-Erweiterung des Datenpfads)",
+      "kind": "method",
+      "short": "For `auipc`, a MUX can switch the second input of the existing PCTarget adder between `ImmExt` and `UpperImm`.",
+      "explanation": "The given Extend Unit remains unchanged and does not generate a U-type immediate. Therefore, `UpperImm` is formed separately from the upper instruction bits and twelve zeros. A new MUX before the second input of the PCTarget adder selects the existing `ImmExt` with `U=0` or `UpperImm` with `U=1`; `PCTarget` is also connected to input `11` of the result MUX.\n\n1. Form `UpperImm` from `Instr[31:12]` and twelve low-order zeros.\n2. Use signal `U` to select the source for the second input of the PCTarget adder.\n3. For `auipc`, select `ResultSrc=11`, `RegWrite=1`, and continue to select `PCNext=PC+4`.\n4. For `beq` and `jal`, set `U=0` so their target calculation continues to use `ImmExt`.",
+      "example": "For `auipc`, the reused adder computes `PCTarget=PC+UpperImm`; the result MUX routes this value to `rd`.",
+      "pitfalls": [
+        "The new MUX does not change PC selection for `auipc`: the PC still receives `PCPlus4`.",
+        "For `beq` and `jal`, `U=0` must be set to preserve the existing target calculation."
+      ],
+      "related": [
+        "AUIPC",
+        "UpperImm",
+        "PCPlus4 and PCTarget",
+        "Writeback and ResultSrc"
+      ],
+      "heading": "Aufgabe 8c · AUIPC durch Wiederverwendung des Zieladdierers"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-07T23:48:24.188Z"
+  }
+}
