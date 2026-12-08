@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-24",
+  "module": "ERA",
+  "unitNumber": 24,
+  "unitTitle": "Multicycle-RISC-V: Steuerwerk und Ablauf",
+  "sourceSha": "ff6f19e0941d7ad4437d9a1196aec23f45c12632b0cc28b946ce53a07be3e8fe",
+  "overview": "Die Unit behandelt einen Multicycle-RISC-V-Prozessor, der Instruktionen in Teilschritte über mehrere Takte zerlegt. Eine Main FSM steuert die Zustandsfolgen und die Auswahl- und Schreibsignale; Zwischenregister halten Werte zwischen den Takten fest. Gemeinsame Hardware spart Ressourcen, beeinflusst aber Taktzahl, Laufzeit und die Möglichkeit zum Pipelining.",
+  "entries": [
+    {
+      "id": "era-24-k01",
+      "term": "Multicycle-RISC-V",
+      "kind": "concept",
+      "short": "Ein Multicycle-RISC-V-Prozessor führt eine Instruktion in mehreren Takten mit jeweils einem Teilschritt aus.",
+      "explanation": "Jeder Takt bearbeitet einen Teil der Instruktion, etwa Fetch, Dekodierung, Adressberechnung, Speicherzugriff oder Writeback. Zwischenregister halten Ergebnisse fest, bis spätere Teilschritte sie benötigen. Nach dem Dekodieren durchlaufen unterschiedliche Instruktionsklassen unterschiedliche Zustandsfolgen.",
+      "example": "`lw` benötigt fünf Takte, `sw` vier und `beq` drei Takte.",
+      "pitfalls": [
+        "Mehrere Takte pro Instruktion bedeuten nicht automatisch, dass jeder Takt so lang wie beim Single-Cycle-Prozessor ist.",
+        "Die Zahl der Takte hängt vom Instruktionsablauf ab."
+      ],
+      "related": [
+        "Single-Cycle- und Multicycle-Aufwand",
+        "Zwischenregister",
+        "Main FSM"
+      ],
+      "heading": "Multicycle-RISC-V"
+    },
+    {
+      "id": "era-24-k02",
+      "term": "Single-Cycle- und Multicycle-Aufwand",
+      "kind": "concept",
+      "short": "Der Single-Cycle-Datenpfad richtet die Taktperiode nach dem längsten Instruktionspfad aus, während Multicycle die Arbeit auf kürzere Teilschritte verteilt.",
+      "explanation": "Im Single-Cycle-Modell muss eine Instruktion wie `lw` Fetch, Adressberechnung, Speicherzugriff und Writeback innerhalb eines Takts abschließen; dieser lange Pfad bestimmt daher die Länge jedes Takts. Instruktions- und Datenspeicher müssen getrennt sein, weil der Load in einem Takt auf beide zugreift; zusätzlich gibt es neben der ALU zwei Addierer für den PC-Pfad. Im Multicycle-Modell können kürzere Teilschritte eine kürzere Taktperiode ermöglichen, während Fetch und Datenzugriff in verschiedenen Takten stattfinden und ein gemeinsamer Speicher genügt.",
+      "example": "Ein Multicycle-`lw` kann fünf kürzere Takte benötigen, statt alle Schritte in einem langen Takt auszuführen.",
+      "pitfalls": [
+        "Eine kürzere Taktperiode allein beweist nicht, dass die gesamte Instruktionslaufzeit kürzer ist.",
+        "Der längste Pfad bestimmt die Taktperiode des Single-Cycle-Modells, nicht die mittlere Instruktionslaufzeit."
+      ],
+      "related": [
+        "Single-Cycle-Prozessor",
+        "Kritischer Pfad",
+        "Gemeinsame ALU und gemeinsamer Speicher"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k03",
+      "term": "Architectural State",
+      "kind": "definition",
+      "short": "Architectural State ist der Zustand, den das ausgeführte Programm über die Architektur beobachten kann.",
+      "explanation": "Im hier betrachteten Modell gehören der PC, das Register File mit 32 Registern und der Speicher zum Architectural State. Änderungen daran beeinflussen die weitere Programmausführung oder die vom Programm lesbaren Werte. Der Speicher enthält in diesem Modell sowohl Instruktionen als auch Daten.",
+      "example": "Nach `addi x5, x0, 7` enthält das architektonisch sichtbare Register `x5` den Wert 7.",
+      "pitfalls": [
+        "Nicht jedes interne Register des Prozessors ist Teil des Architectural State.",
+        "Der PC wird in diesem Modell ausdrücklich als Teil dieses Zustands behandelt."
+      ],
+      "related": [
+        "Nonarchitectural State",
+        "Register File",
+        "Program Counter und Instruction Memory"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k04",
+      "term": "Nonarchitectural State",
+      "kind": "definition",
+      "short": "Nonarchitectural State umfasst interne Prozessorwerte, die das Programm nicht direkt als Register- oder Speicherzustand sieht.",
+      "explanation": "Dazu gehören im Multicycle-Modell die Zwischenregister `Instr`, `OldPC`, `A`, `WriteData`, `ALUOut` und `Data` sowie der Zustand der Main FSM. Diese Werte halten Informationen zwischen Takten fest oder steuern den Ablauf. Sie sind Implementierungsdetails und können in einer anderen Mikroarchitektur anders angeordnet sein.",
+      "example": "`ALUOut` kann ein berechnetes Sprungziel bis zum späteren PC-Update puffern.",
+      "pitfalls": [
+        "Nonarchitectural bedeutet nicht, dass ein Wert für die Ausführung unwichtig ist.",
+        "`PC`, Register File und Speicher zählen in diesem Modell zum Architectural State."
+      ],
+      "related": [
+        "Architectural State",
+        "Zwischenregister",
+        "Main FSM"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k05",
+      "term": "Zwischenregister",
+      "kind": "concept",
+      "short": "Zwischenregister speichern Ergebnisse oder Operanden, die ein späterer Takt derselben Instruktion benötigt.",
+      "explanation": "`Instr` hält das im Fetch gelesene Maschinenwort für Dekodierung und Folgetakte. `OldPC` speichert die Adresse der aktuellen Instruktion, bevor Fetch den PC erhöht; `A` und `WriteData` halten die gelesenen Werte von `rs1` und `rs2`. `ALUOut` puffert ein ALU-Ergebnis und `Data` ein gelesenes Speicherwort bis zum Writeback. An einer Taktflanke kann ein alter gepufferter Wert noch verwendet und zugleich ein neues ALU-Ergebnis in `ALUOut` übernommen werden.",
+      "example": "Bei `lw` wird die berechnete Adresse in `ALUOut` gehalten, bis der Speicherzugriff im folgenden Zustand stattfindet.",
+      "pitfalls": [
+        "`OldPC` ist die Adresse der aktuellen Instruktion und nicht der bereits um vier erhöhte PC.",
+        "Ein Puffer wie `Data` hält den Wert fest; er führt selbst keinen Speicherzugriff aus."
+      ],
+      "related": [
+        "Nonarchitectural State",
+        "Taktflanke",
+        "Register"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k06",
+      "term": "Main FSM",
+      "kind": "definition",
+      "short": "Die Main FSM speichert den aktuellen Teilschritt als Zustand und erzeugt dazu passende Steuersignale.",
+      "explanation": "Die Main FSM erhält den Opcode und bestimmt abhängig von Instruktion und aktuellem Zustand den nächsten Zustand. Sie erzeugt taktabhängige Select-Signale und Schreibfreigaben, etwa für Register, Speicher oder PC. Dadurch wird derselbe Datenpfad je nach Teilschritt für unterschiedliche Operationen konfiguriert.",
+      "example": "Nach Decode verzweigt die FSM für `lw` in die Adressberechnung und für `beq` in den Vergleich.",
+      "pitfalls": [
+        "Die Main FSM ist das Steuerwerk; sie ist nicht mit der ALU oder dem Datenpfad gleichzusetzen.",
+        "Der Zustand der FSM gehört zum Nonarchitectural State."
+      ],
+      "related": [
+        "Endlicher Automat",
+        "Zustandsübergang",
+        "Nonarchitectural State"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k07",
+      "term": "ALUSrcA und ALUSrcB",
+      "kind": "notation",
+      "short": "`ALUSrcA` und `ALUSrcB` wählen die beiden Eingangsquellen der gemeinsamen ALU aus.",
+      "explanation": "`ALUSrcA` wählt mit `00` den PC, mit `01` `OldPC` und mit `10` den gepufferten Registerwert `A`. `ALUSrcB` wählt mit `00` `WriteData`, mit `01` `ImmExt` und mit `10` die Konstante 4. Die Codes bestimmen so, ob die ALU beispielsweise PC+4, eine effektive Adresse, ein Sprungziel oder ein Registerergebnis berechnet.",
+      "example": "Für `A + ImmExt` bei der Adressberechnung von `lw` gelten `ALUSrcA=10` und `ALUSrcB=01`.",
+      "pitfalls": [
+        "`WriteData` ist der gepufferte Wert von `rs2`, nicht der Inhalt des Speicherworts.",
+        "Die Auswahlwerte beschreiben die ALU-Eingänge und nicht die Quelle des Result-Busses."
+      ],
+      "related": [
+        "AdrSrc und ResultSrc",
+        "Zwischenregister",
+        "ALU"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k08",
+      "term": "AdrSrc und ResultSrc",
+      "kind": "notation",
+      "short": "`AdrSrc` wählt die Speicheradresse und `ResultSrc` die Quelle des Result-Busses.",
+      "explanation": "`AdrSrc=0` legt den PC an den Speicheradresseneingang; `AdrSrc=1` legt den Result-Bus dort an. `ResultSrc=00` wählt das gepufferte `ALUOut`, `01` das gepufferte Speicherwort `Data` und `10` das direkte `ALUResult`. Der Result-Bus kann den nächsten PC-Wert, die Speicheradresse oder Schreibdaten für das Register File liefern.",
+      "example": "In S3 MemRead wählt `AdrSrc=1` den Result-Bus als Speicheradresse; mit `ResultSrc=00` liefert er das in `ALUOut` gepufferte Load-Ziel.",
+      "pitfalls": [
+        "`AdrSrc` und `ResultSrc` steuern verschiedene Auswahlstellen.",
+        "`ALUOut` ist ein gespeichertes Ergebnis, während `ALUResult` direkt aus der aktuellen ALU-Berechnung kommt."
+      ],
+      "related": [
+        "ALUSrcA und ALUSrcB",
+        "Zwischenregister",
+        "Writeback und ResultSrc"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k09",
+      "term": "PCUpdate und PCWrite",
+      "kind": "notation",
+      "short": "`PCUpdate` fordert ein unbedingtes PC-Update an, während `PCWrite` die tatsächliche Schreibfreigabe des PC ist.",
+      "explanation": "Die tatsächliche Freigabe ergibt sich aus der Gleichung $\\mathrm{PCWrite}=\\mathrm{PCUpdate}\\lor(\\mathrm{Branch}\\land\\mathrm{Zero})$. `PCUpdate` ermöglicht beispielsweise das Fortschalten auf PC+4 oder das Laden eines Sprungziels. Bei einem Branch darf der PC nur geschrieben werden, wenn `Branch` aktiv und `Zero` gleich 1 ist.",
+      "example": "In S10 BEQ ist `Branch=1`; bei gleichen Operanden ist `Zero=1` und damit `PCWrite=1`.",
+      "pitfalls": [
+        "`Branch=1` allein reicht nicht für ein PC-Update, wenn `Zero=0` ist.",
+        "Bei einem nicht genommenen Branch bleibt der in Fetch auf PC+4 gesetzte PC unverändert."
+      ],
+      "related": [
+        "Steuerzustände S0–S10",
+        "Instruktionsablauf für BEQ",
+        "PCSrc und Zustandsübergang"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k10",
+      "term": "IRWrite, RegWrite und MemWrite",
+      "kind": "notation",
+      "short": "Diese Enable-Signale geben das Schreiben in Instruktionsregister, Register File beziehungsweise Speicher frei.",
+      "explanation": "`IRWrite` sichert beim Fetch das gelesene Maschinenwort in `Instr` und die aktuelle PC-Adresse in `OldPC`. `RegWrite` gibt das Schreiben eines Ergebnisses in das Register File frei; `MemWrite` gibt einen Speicher-Schreibzugriff frei. In Zuständen, in denen eine Freigabe nicht gebraucht wird, ist sie 0.",
+      "example": "Bei `sw` wird `MemWrite` im Zustand S5 aktiviert; der Speicher erhält den zuvor gepufferten Wert von `rs2` als Schreibdaten.",
+      "pitfalls": [
+        "Für `sw` stammen die Schreibdaten aus `WriteData`, also aus `rs2`, nicht aus `rd`.",
+        "Ein ausgewählter Datenwert wird erst durch das passende Enable tatsächlich gespeichert."
+      ],
+      "related": [
+        "Zwischenregister",
+        "Instruktionsablauf für SW",
+        "Register File"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k11",
+      "term": "Instruktionsdecoder, ImmSrc und Extend",
+      "kind": "method",
+      "short": "Der Instruktionsdecoder wählt das Immediate-Format, und Extend setzt daraus das vorzeichenerweiterte Immediate zusammen.",
+      "explanation": "Der kombinatorische Instruktionsdecoder bestimmt `ImmSrc`: `00` für I-Format, `01` für S-Format, `10` für B-Format und `11` für J-Format; bei R-Format ist der Wert `XX`, weil kein Immediate gebraucht wird. Extend setzt die zum gewählten Format gehörenden Immediate-Bits zusammen und erweitert das Vorzeichen auf die Datenbreite. Bei B- und J-Immediates wird vor der Vorzeichenerweiterung ein niederwertiges Nullbit ergänzt.",
+      "example": "Für `beq` wählt `ImmSrc=10`; Extend bildet daraus das B-Immediate einschließlich des niederwertigen Nullbits.",
+      "pitfalls": [
+        "`XX` bei R-Format kennzeichnet einen nicht benötigten Wert, kein bestimmtes Immediate-Format.",
+        "Das Nullbit für B und J wird vor der Vorzeichenerweiterung eingefügt."
+      ],
+      "related": [
+        "RISC-V-Instruktionsformate",
+        "Immediate Generator und Sign Extension",
+        "Instruktionsablauf für BEQ"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k12",
+      "term": "ALU-Decoder und ALUControl",
+      "kind": "method",
+      "short": "Der ALU-Decoder bildet `ALUOp` und Funktionsbits auf den Steuercode `ALUControl` ab.",
+      "explanation": "Bei `ALUOp=00` wählt die ALU Addition (`ALUControl=000`), bei `ALUOp=01` Subtraktion (`001`) und bei `ALUOp=10` entscheidet die Funktionsdekodierung. Für `funct3=000` ist die Operation ADD, außer wenn `op[5]=1` und `funct7[5]=1` sind; dann wird SUB gewählt. `funct3=010`, `110` und `111` wählen jeweils SLT (`101`), OR (`011`) und AND (`010`). Bei I-ALU-Instruktionen verhindert `op[5]=0`, dass ein Immediate-Bit an Position 30 fälschlich als SUB-Kennung wirkt.",
+      "example": "Bei einer R-Typ-Subtraktion mit `funct3=000`, `op[5]=1` und `funct7[5]=1` wählt der Decoder SUB.",
+      "pitfalls": [
+        "`ALUOp` ist eine grobe Vorgabe; `ALUControl` bestimmt die konkrete ALU-Operation.",
+        "Bei I-ALU-Instruktionen gehören Bits der oberen Instruktionshälfte zum Immediate."
+      ],
+      "related": [
+        "ALU",
+        "ALU und ALUControl",
+        "RISC-V-Instruktionsformate"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k13",
+      "term": "Steuerzustände S0–S10",
+      "kind": "notation",
+      "short": "`S0` bis `S10` bezeichnen die Teilschritte des Multicycle-Datenpfads und ihre zugehörigen Steuersignale.",
+      "explanation": "Die ALU-Tupel geben die Werte in der Reihenfolge `(ALUSrcA, ALUSrcB, ALUOp)` an. Die Tabelle zeigt die wesentlichen Datenbewegungen und Signale der Zustände. Nicht aufgeführte Freigaben sind 0; nicht aufgeführte Select-Werte sind Don't-cares.",
+      "example": "| Zustand | Aktion und wichtige Signale |\n|---|---|\n| S0 Fetch | `Instr ← Mem[PC]`, `OldPC ← PC`, `PC ← PC+4`; Tupel `(00,10,00)`, `AdrSrc=0`, `ResultSrc=10`, `IRWrite`, `PCUpdate` |\n| S1 Decode | `A ← rs1`, `WriteData ← rs2`, `ALUOut ← OldPC+ImmExt`; Tupel `(01,01,00)` |\n| S2 MemAdr | `ALUOut ← A+ImmExt`; Tupel `(10,01,00)` |\n| S3 MemRead | `Data ← Mem[ALUOut]`; `AdrSrc=1`, `ResultSrc=00` |\n| S4 MemWB | `rd ← Data`; `ResultSrc=01`, `RegWrite` |\n| S5 MemWrite | `Mem[ALUOut] ← WriteData`; `AdrSrc=1`, `ResultSrc=00`, `MemWrite` |\n| S6 ExecuteR | `ALUOut ← A op WriteData`; Tupel `(10,00,10)` |\n| S7 ALUWB | `rd ← ALUOut`; `ResultSrc=00`, `RegWrite` |\n| S8 ExecuteI | `ALUOut ← A op ImmExt`; Tupel `(10,01,10)` |\n| S9 JAL | PC verwendet das alte `ALUOut`; zugleich `ALUOut ← OldPC+4`; Tupel `(01,10,00)`, `ResultSrc=00`, `PCUpdate` |\n| S10 BEQ | ALU vergleicht `A` und `WriteData`; Tupel `(10,00,01)`, `ResultSrc=00`, `Branch` |",
+      "pitfalls": [
+        "Nicht aufgeführte Freigaben wie `RegWrite`, `MemWrite`, `IRWrite`, `PCUpdate` und `Branch` sind 0.",
+        "In S9 verwendet der PC das alte `ALUOut`, während an derselben Taktflanke das neue ALU-Ergebnis in `ALUOut` gespeichert wird."
+      ],
+      "related": [
+        "Main FSM",
+        "ALUSrcA und ALUSrcB",
+        "Instruktionsablauf für LW",
+        "Instruktionsablauf für JAL"
+      ],
+      "heading": "Vollständiger Zustandsautomat"
+    },
+    {
+      "id": "era-24-k14",
+      "term": "Instruktionsablauf für LW",
+      "kind": "method",
+      "short": "Ein `lw` durchläuft Fetch, Decode, Adressberechnung, Lesen und Register-Writeback in fünf Takten.",
+      "explanation": "Der Ablauf ist S0 → S1 → S2 → S3 → S4. Adressberechnung, Speicherzugriff und Writeback finden in getrennten Teilschritten statt. Die effektive Adresse und das gelesene Wort werden über Taktgrenzen gepuffert.",
+      "example": "Für `lw x5, 12(x6)` berechnet S2 die Adresse `x6+12` und speichert sie in `ALUOut`; S3 liest das Wort in `Data`; S4 schreibt es nach `x5`.",
+      "pitfalls": [
+        "Der Speicherzugriff verwendet die in `ALUOut` gepufferte Adresse.",
+        "Im Writeback wird das in `Data` gepufferte Speicherwort in `rd` geschrieben."
+      ],
+      "related": [
+        "Steuerzustände S0–S10",
+        "Zwischenregister",
+        "AdrSrc und ResultSrc"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k15",
+      "term": "Instruktionsablauf für SW",
+      "kind": "method",
+      "short": "Ein `sw` berechnet die effektive Adresse und schreibt den gepufferten Wert von `rs2` in vier Takten in den Speicher.",
+      "explanation": "Der Ablauf ist S0 → S1 → S2 → S5. Er verwendet dieselbe Adressberechnung wie `lw`, benötigt aber weder einen separaten Lesetakt noch einen Register-Writeback. Der Speicher erhält `WriteData`, das den zuvor gelesenen und gepufferten Inhalt von `rs2` enthält.",
+      "example": "Für `sw x5, 12(x6)` berechnet S2 die Adresse `x6+12`; S5 schreibt den gepufferten Inhalt von `x5` an diese Adresse.",
+      "pitfalls": [
+        "Das Store-Datenwort kommt aus `rs2`, nicht aus `rd`.",
+        "Die Speicheradresse wird vor dem Schreibzustand berechnet und in `ALUOut` gehalten."
+      ],
+      "related": [
+        "Steuerzustände S0–S10",
+        "Zwischenregister",
+        "IRWrite, RegWrite und MemWrite"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k16",
+      "term": "Instruktionsablauf für R-ALU und I-ALU",
+      "kind": "method",
+      "short": "R-ALU- und I-ALU-Instruktionen benötigen vier Takte und unterscheiden sich im zweiten Operanden der ALU.",
+      "explanation": "Beide Abläufe beginnen mit Fetch und Decode und enden mit dem Schreiben des Ergebnisses nach `rd`. R-ALU verwendet S6 für `A op WriteData`; I-ALU verwendet stattdessen S8 für `A op ImmExt`. Das Writeback erfolgt jeweils in S7.",
+      "example": "Der Ablauf ist S0 → S1 → S6 → S7 für R-ALU und S0 → S1 → S8 → S7 für I-ALU; Beispiele für I-ALU sind `addi`, `andi`, `ori` und `slti`.",
+      "pitfalls": [
+        "R-ALU verwendet zwei Registeroperanden; I-ALU verwendet ein Immediate als zweiten Operanden.",
+        "Die Immediate-Operation wird in S8 und nicht in S6 ausgeführt."
+      ],
+      "related": [
+        "Steuerzustände S0–S10",
+        "ALUSrcA und ALUSrcB",
+        "ALU-Decoder und ALUControl"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k17",
+      "term": "Instruktionsablauf für BEQ",
+      "kind": "method",
+      "short": "`beq` berechnet das Branch-Ziel während Decode und übernimmt es bei gleichen Operanden im dritten Takt in den PC.",
+      "explanation": "Der Ablauf ist S0 → S1 → S10. Im Fetch wird der PC zunächst auf die Folgeinstruktion erhöht. Decode berechnet bereits `OldPC+ImmExt` und puffert das Ziel in `ALUOut`; im Vergleichstakt subtrahiert die ALU die Registerwerte und setzt `Zero`, wenn sie gleich sind.",
+      "example": "In S10 lädt der PC bei `Zero=1` das Ziel aus `ALUOut`; bei `Zero=0` bleibt er auf der in Fetch gesetzten Folgeadresse.",
+      "pitfalls": [
+        "Im Vergleichstakt berechnet die ALU den Vergleich, während `ALUOut` das zuvor berechnete Ziel bereithält.",
+        "Ein nicht genommener Branch setzt den PC nicht auf die Adresse der Branch-Instruktion zurück."
+      ],
+      "related": [
+        "PCUpdate und PCWrite",
+        "Steuerzustände S0–S10",
+        "Instruktionsdecoder, ImmSrc und Extend"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k18",
+      "term": "Instruktionsablauf für JAL",
+      "kind": "method",
+      "short": "`jal` berechnet das Sprungziel in Decode, lädt es in S9 in den PC und schreibt danach die Linkadresse nach `rd`.",
+      "explanation": "Der Ablauf ist S0 → S1 → S9 → S7. `OldPC` hält die Adresse der JAL-Instruktion fest, sodass sowohl das PC-relative Ziel als auch die Rücksprungadresse auf diese Adresse bezogen sind. In S9 konsumiert der PC das alte, in `ALUOut` gepufferte Ziel, während die ALU gleichzeitig `OldPC+4` berechnet und an der Taktflanke in `ALUOut` speichert.",
+      "example": "S1 puffert `OldPC+ImmExt` als Ziel in `ALUOut`; S9 lädt dieses Ziel in den PC und puffert `OldPC+4`; S7 schreibt die Linkadresse nach `rd`.",
+      "pitfalls": [
+        "In S9 wird für den PC das alte `ALUOut` verwendet, während ein neues ALU-Ergebnis in `ALUOut` gespeichert wird.",
+        "Das Sprungziel und die Linkadresse sind zwei verschiedene Werte."
+      ],
+      "related": [
+        "JAL-Linkadresse",
+        "Zwischenregister",
+        "PCUpdate und PCWrite"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k19",
+      "term": "JAL-Linkadresse",
+      "kind": "definition",
+      "short": "Die Linkadresse von `jal` ist `OldPC+4` und wird in `rd` gespeichert, damit das Programm dorthin zurückkehren kann.",
+      "explanation": "`OldPC` hält die Adresse der JAL-Instruktion fest, obwohl Fetch den PC bereits erhöht hat. Die Rücksprungadresse wird im Zustand S9 berechnet und in `ALUOut` gepuffert. Anschließend schreibt S7 diesen Wert in `rd`.",
+      "example": "Steht `jal x1, ziel` an Adresse `0x100`, wird `0x104` als Linkadresse nach `x1` geschrieben.",
+      "pitfalls": [
+        "Die Linkadresse ist nicht das Sprungziel.",
+        "Für die Berechnung wird `OldPC` der JAL-Instruktion verwendet."
+      ],
+      "related": [
+        "Instruktionsablauf für JAL",
+        "Zwischenregister",
+        "Rücksprungadresse"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k20",
+      "term": "Gemeinsame ALU und gemeinsamer Speicher",
+      "kind": "concept",
+      "short": "Der Multicycle-Datenpfad verwendet dieselbe ALU und denselben Speicher in unterschiedlichen Takten für verschiedene Aufgaben.",
+      "explanation": "Die ALU berechnet unter anderem PC+4, Branch- und JAL-Ziele, effektive Speicheradressen, arithmetische Ergebnisse und Vergleiche. Fetch und Datenzugriff liegen in verschiedenen Takten, sodass im Modell ein Speicher sowohl Instruktionen als auch Daten aufnehmen kann. Die gemeinsame Nutzung spart gegenüber getrennten Einheiten Hardware.",
+      "example": "In einem Takt kann die ALU PC+4 berechnen und in einem späteren Takt eine Load-Adresse.",
+      "pitfalls": [
+        "Gemeinsam genutzte Hardware kann nicht im selben Takt gleichzeitig zwei voneinander unabhängige Aufgaben ausführen.",
+        "Die gemeinsame ALU erfordert Steuersignale zur Auswahl ihrer Operanden und Ergebnisse."
+      ],
+      "related": [
+        "Multicycle-RISC-V",
+        "ALUSrcA und ALUSrcB",
+        "AdrSrc und ResultSrc",
+        "Von-Neumann-Konzept"
+      ],
+      "heading": "Zeit und Hardware abwägen"
+    },
+    {
+      "id": "era-24-k21",
+      "term": "Taktzahl, Taktperiode und Laufzeit",
+      "kind": "concept",
+      "short": "Die Laufzeit hängt sowohl von der mittleren Zahl der Takte pro Instruktion als auch von der Taktperiode ab.",
+      "explanation": "Für ein Programm mit $N$ Instruktionen, mittlerer Taktzahl $\\overline{C}$ pro Instruktion und Taktperiode $T_{clk}$ gilt $T=N\\cdot\\overline{C}\\cdot T_{clk}$. Multicycle kann eine kürzere Taktperiode ermöglichen, erhöht aber die Taktzahl pro Instruktion gegenüber einem Ein-Takt-Modell. Für die Laufzeit müssen daher beide Faktoren zusammen betrachtet werden.",
+      "example": "Eine Instruktion, die fünf Takte bei jeweils 2 ns benötigt, hat eine Ausführungszeit von 10 ns.",
+      "pitfalls": [
+        "Eine kleinere Taktperiode bedeutet nicht automatisch eine kürzere Instruktionslaufzeit.",
+        "Die Taktzahl kann zwischen Instruktionsklassen variieren."
+      ],
+      "related": [
+        "Multicycle-RISC-V",
+        "Single-Cycle- und Multicycle-Aufwand",
+        "Kritischer Pfad"
+      ],
+      "heading": "Zeit und Hardware abwägen"
+    },
+    {
+      "id": "era-24-k22",
+      "term": "Ressourcenkonflikte und Pipelining",
+      "kind": "concept",
+      "short": "Die gemeinsame Nutzung von Hardware spart Einheiten, erschwert aber die gleichzeitige Ausführung verschiedener Instruktionen in einer Pipeline.",
+      "explanation": "Pipelining überlappt Teilschritte mehrerer Instruktionen. Wenn diese Schritte im selben Takt dieselbe ALU oder denselben Speicher benötigen, entsteht ein Ressourcenkonflikt, weil eine gemeinsam genutzte Einheit die konkurrierenden Operationen nicht gleichzeitig ausführt. In der beschriebenen Struktur ist Pipelining deshalb nicht oder nur schwierig möglich; getrennte Ressourcen könnten Konflikte verringern, würden aber mehr Hardware erfordern.",
+      "example": "Ein Fetch und ein Datenzugriff können in einem gemeinsamen Speicher nicht gleichzeitig stattfinden.",
+      "pitfalls": [
+        "Ein Ressourcenkonflikt entsteht durch konkurrierende Nutzung derselben Hardware im selben Takt.",
+        "Wie gut sich Multicycle und Pipelining verbinden lassen, hängt von der konkreten Ressourcenstruktur ab."
+      ],
+      "related": [
+        "Gemeinsame ALU und gemeinsamer Speicher",
+        "Multicycle-RISC-V",
+        "Single-Cycle- und Multicycle-Aufwand"
+      ],
+      "heading": "Zeit und Hardware abwägen"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-08T00:56:05.617Z"
+  }
+}
