@@ -1,0 +1,2002 @@
+{
+  "schemaVersion": 1,
+  "id": "era-24",
+  "module": "ERA",
+  "number": 24,
+  "slug": "multicycle-risc-v-steuerwerk-ablauf",
+  "title": "Multicycle-RISC-V: Steuerwerk und Ablauf",
+  "summary": "Der Multicycle-Prozessor zerlegt Befehle in mehrere Takte und speichert Zwischenergebnisse in zusätzlichen Registern. Eine Main FSM steuert die Teilschritte und nutzt gemeinsame Hardware für verschiedene Aufgaben. Die Unit behandelt die Signalwahl sowie die Abläufe für Loads, Stores, ALU-Befehle, Branches und Jumps.",
+  "concepts": [
+    "Multicycle-RISC-V",
+    "Main FSM",
+    "Architectural State",
+    "Nonarchitectural State",
+    "Zwischenregister",
+    "ALUSrcA und ALUSrcB",
+    "AdrSrc und ResultSrc",
+    "PCUpdate und PCWrite",
+    "ImmSrc und Extend",
+    "ALU-Decoder",
+    "Instruktionsabläufe",
+    "JAL-Linkadresse",
+    "gemeinsame ALU und Speicher",
+    "Taktperiode und Laufzeit",
+    "Ressourcenkonflikte und Pipelining"
+  ],
+  "keyFacts": [
+    "Eine Multicycle-Instruktion wird in mehrere Takte mit jeweils einem Teilschritt zerlegt.",
+    "Die Main FSM speichert den aktuellen Teilschritt als Zustand und steuert taktabhängige Select- und Enable-Signale.",
+    "PC, Register File und Speicher bilden im Modell den für das Programm sichtbaren Architectural State.",
+    "Instr, OldPC, A, WriteData, ALUOut, Data und der FSM-Zustand sind zusätzlicher Nonarchitectural State.",
+    "OldPC sichert die Adresse der aktuellen Instruktion, bevor Fetch den PC erhöht.",
+    "Instr hält das geholte Maschinenwort für Dekodierung und Folgetakte.",
+    "AdrSrc wählt PC oder Result als Speicheradresse; ResultSrc wählt ALUOut, Data oder ALUResult als Result-Bus-Quelle.",
+    "PCWrite = PCUpdate ∨ (Branch ∧ Zero).",
+    "ImmSrc wählt I-, S-, B- oder J-Format; bei B- und J-Immediates wird vor der Vorzeichenerweiterung ein Nullbit ergänzt.",
+    "Der Instruktionsdecoder bestimmt ImmSrc; der ALU-Decoder erzeugt ALUControl aus ALUOp und Funktionsbits.",
+    "LW durchläuft S0, S1, S2, S3 und S4 und benötigt fünf Takte.",
+    "SW durchläuft S0, S1, S2 und S5 und benötigt vier Takte.",
+    "R-ALU und I-ALU benötigen vier Takte; I-ALU verwendet ImmExt als zweiten Operanden.",
+    "BEQ benötigt drei Takte. Decode berechnet bereits das Branch-Ziel; im Vergleichstakt wird es bei Zero=1 in den PC übernommen.",
+    "JAL benötigt vier Takte. S9 lädt das Ziel aus ALUOut in den PC und puffert gleichzeitig OldPC+4 als Linkadresse.",
+    "Beim Multicycle-Prozessor liegen Fetch und Datenzugriff in verschiedenen Takten; dadurch genügt im Modell ein gemeinsamer Instruktions- und Datenspeicher.",
+    "Die Laufzeit hängt sowohl von der mittleren Taktzahl pro Instruktion als auch von der Taktperiode ab.",
+    "Die gemeinsame Nutzung von Ressourcen spart Hardware, macht Pipelining in dieser konkreten Struktur aber schwierig."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+    "sha256": "ff6f19e0941d7ad4437d9a1196aec23f45c12632b0cc28b946ce53a07be3e8fe",
+    "commit": "76781296c4643925e5a8ab8eadd6ca0b2d358576"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-08T00:41:45.689Z",
+    "review": {
+      "checked": 43,
+      "fixed": 2,
+      "removed": 0,
+      "notes": "Geprüft: 43 Fragen. Korrigiert: Branch-Ziel bei OldPC=200 ist 216 (Option b), nicht 220; die Boss-Frage zum FSM-Übergang erhielt die nötigen Übergangsdaten im Kontext."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-24-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "era-24-l1-q01",
+          "type": "single",
+          "prompt": "Was kennzeichnet den Multicycle-Prozessor?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der PC wird nur am Ende eines Programms aktualisiert."
+            },
+            {
+              "id": "b",
+              "text": "Jeder Befehl wird parallel auf einer eigenen ALU ausgeführt."
+            },
+            {
+              "id": "c",
+              "text": "Jede Instruktion wird in genau einem Takt vollständig ausgeführt."
+            },
+            {
+              "id": "d",
+              "text": "Eine Instruktion wird in mehrere Takte mit jeweils einem Teilschritt zerlegt."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Im Multicycle-Prozessor verteilt sich eine Instruktion auf mehrere Takte. Die Main FSM hält fest, welcher Teilschritt gerade ausgeführt wird.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Multicycle-RISC-V"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Multicycle-RISC-V",
+            "Main FSM"
+          ]
+        },
+        {
+          "id": "era-24-l1-q02",
+          "type": "multi",
+          "prompt": "Welche Elemente gehören zum Architectural State, also zum für das ausgeführte Programm sichtbaren Zustand? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Register File"
+            },
+            {
+              "id": "b",
+              "text": "Das Zwischenregister ALUOut"
+            },
+            {
+              "id": "c",
+              "text": "Der Speicher"
+            },
+            {
+              "id": "d",
+              "text": "Der PC"
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "PC, Register File und Speicher sind im Modell der sichtbare Programmzustand. ALUOut puffert nur ein Zwischenergebnis und gehört zum Nonarchitectural State.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Architectural State",
+            "Nonarchitectural State",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-24-l1-q03",
+          "type": "single",
+          "prompt": "Wofür wird `OldPC` im Multicycle-Datenpfad gespeichert?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Als Kopie des Registerinhalts von `rs1`"
+            },
+            {
+              "id": "b",
+              "text": "Als Adresse des zuletzt gelesenen Datenworts"
+            },
+            {
+              "id": "c",
+              "text": "Als Zähler für die Anzahl der Takte einer Instruktion"
+            },
+            {
+              "id": "d",
+              "text": "Als Adresse der aktuellen Instruktion, bevor Fetch den PC erhöht"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`OldPC` bewahrt die Instruktionsadresse vor dem Fetch-Inkrement. Sie dient unter anderem als Basis für Branch-, Sprung- und Linkberechnungen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Zwischenregister",
+            "Architectural State"
+          ]
+        },
+        {
+          "id": "era-24-l1-q04",
+          "type": "truefalse",
+          "prompt": "`IRWrite` sichert beim Fetch die Instruktion in `Instr` und die aktuelle Instruktionsadresse in `OldPC`.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`IRWrite` aktiviert beim Fetch das Sichern von `Instr` und `OldPC`, damit beide Werte in späteren Takten verfügbar bleiben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Zwischenregister",
+            "Main FSM"
+          ]
+        },
+        {
+          "id": "era-24-l1-q05",
+          "type": "cloze",
+          "prompt": "Bei `ResultSrc=01` liefert der Result-MUX das gepufferte Speicherwort aus ___ an den Result-Bus.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`ALUOut`"
+            },
+            {
+              "id": "b",
+              "text": "`Data`"
+            },
+            {
+              "id": "c",
+              "text": "`OldPC`"
+            },
+            {
+              "id": "d",
+              "text": "`ALUResult` direkt"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`ResultSrc=01` wählt `Data`, das gelesene Speicherwort. `ALUOut` ist die gepufferte ALU-Quelle bei `ResultSrc=00`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "AdrSrc und ResultSrc",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-24-l1-q06",
+          "type": "single",
+          "prompt": "Was wählt `AdrSrc=1` als Speicheradresse?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Den Result-Bus"
+            },
+            {
+              "id": "b",
+              "text": "Die konstante Adresse 4"
+            },
+            {
+              "id": "c",
+              "text": "Den PC"
+            },
+            {
+              "id": "d",
+              "text": "Den Inhalt von `rs2`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`AdrSrc` wählt zwischen PC (`0`) und Result (`1`). Für einen Datenzugriff kann der Result-Bus die gepufferte effektive Adresse aus `ALUOut` liefern.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "AdrSrc und ResultSrc"
+          ]
+        },
+        {
+          "id": "era-24-l1-q07",
+          "type": "multi",
+          "prompt": "Welche Zuordnungen beschreiben die Decoder-Aufgaben richtig? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Instruktionsdecoder führt die Speicherzugriffe aus."
+            },
+            {
+              "id": "b",
+              "text": "Der Instruktionsdecoder bestimmt `ImmSrc`."
+            },
+            {
+              "id": "c",
+              "text": "Der ALU-Decoder bildet Funktionsbits und `ALUOp` auf `ALUControl` ab."
+            },
+            {
+              "id": "d",
+              "text": "Die Main FSM verwendet den Opcode, um taktabhängige Select- und Enable-Signale zu erzeugen."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Die Main FSM steuert die zeitliche Folge, der Instruktionsdecoder wählt das Immediate-Format und der ALU-Decoder bestimmt die ALU-Operation. Der Instruktionsdecoder selbst liest oder schreibt keinen Speicher.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Main FSM",
+            "ImmSrc und Extend",
+            "ALU-Decoder"
+          ]
+        },
+        {
+          "id": "era-24-l1-q08",
+          "type": "truefalse",
+          "prompt": "Für einen bedingten Branch gilt `PCWrite = PCUpdate ∨ (Branch ∧ Zero)`.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`PCUpdate` ermöglicht ein unbedingtes PC-Update; bei einem Branch wird der PC geschrieben, wenn zusätzlich `Zero=1` ist.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "PCUpdate und PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l1-q09",
+          "type": "cloze",
+          "prompt": "Für ein B-Format-Instruktions-Immediate wählt der Instruktionsdecoder `ImmSrc=___`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`01`"
+            },
+            {
+              "id": "b",
+              "text": "`11`"
+            },
+            {
+              "id": "c",
+              "text": "`10`"
+            },
+            {
+              "id": "d",
+              "text": "`00`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Decoder verwendet `10` für B-Immediates. Vor der Vorzeichenerweiterung wird dabei ein niederwertiges Nullbit ergänzt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ImmSrc und Extend"
+          ]
+        },
+        {
+          "id": "era-24-l1-q10",
+          "type": "diagram",
+          "prompt": "Welche Zustandsfolge durchläuft ein `sw` in diesem Automaten?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n  [*] --> Fetch\n  Fetch --> Decode\n  Decode --> MemAdr: lw oder sw\n  MemAdr --> MemRead: lw\n  MemRead --> MemWB\n  MemWB --> Fetch\n  MemAdr --> Store: sw\n  Store --> Fetch\n  Decode --> ExecuteR: R-Typ\n  Decode --> ExecuteI: I-ALU\n  Decode --> Jump: jal\n  ExecuteR --> ALUWB\n  ExecuteI --> ALUWB\n  Jump --> ALUWB\n  ALUWB --> Fetch\n  Decode --> BEQ: beq\n  BEQ --> Fetch",
+            "caption": "Zustandsautomat des Multicycle-Prozessors"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Fetch → Decode → ExecuteI → ALUWB → Fetch"
+            },
+            {
+              "id": "b",
+              "text": "Fetch → Decode → MemAdr → MemRead → MemWB → Fetch"
+            },
+            {
+              "id": "c",
+              "text": "Fetch → Decode → MemAdr → Store → Fetch"
+            },
+            {
+              "id": "d",
+              "text": "Fetch → Decode → BEQ → Fetch"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Nach Fetch und Decode berechnet `MemAdr` die effektive Adresse. `Store` schreibt anschließend die gesicherten Daten in den Speicher.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsabläufe",
+            "gemeinsame ALU und Speicher"
+          ]
+        },
+        {
+          "id": "era-24-l1-q11",
+          "type": "single",
+          "prompt": "Warum genügt im Multicycle-Modell ein gemeinsamer Instruktions- und Datenspeicher?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Instruktions-Fetch und Datenzugriff liegen in verschiedenen Takten."
+            },
+            {
+              "id": "b",
+              "text": "Der Prozessor führt keine Load- oder Store-Befehle aus."
+            },
+            {
+              "id": "c",
+              "text": "Der Register File speichert alle Instruktionen."
+            },
+            {
+              "id": "d",
+              "text": "Die ALU übernimmt bei jedem Load die Rolle des Speichers."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Fetch und Zugriff auf die Daten eines Loads oder Stores finden in getrennten Takten statt. Daher braucht das Modell nicht beide Speicherzugriffe gleichzeitig.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multicycle-RISC-V",
+            "gemeinsame ALU und Speicher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-24-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "era-24-l2-q01",
+          "type": "calc",
+          "prompt": "Ein `lw` durchläuft die Zustände S0 → S1 → S2 → S3 → S4. Wie viele Takte benötigt es vom Fetch bis zum Writeback?",
+          "options": [
+            {
+              "id": "a",
+              "text": "5 Takte"
+            },
+            {
+              "id": "b",
+              "text": "4 Takte"
+            },
+            {
+              "id": "c",
+              "text": "6 Takte"
+            },
+            {
+              "id": "d",
+              "text": "3 Takte"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die fünf Zustände S0 bis S4 entsprechen fünf Takten. Lesen und Writeback geschehen dabei in getrennten Zuständen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l2-q02",
+          "type": "single",
+          "prompt": "Ein `sw` hat `rs2= x7`. In welchem Register liegt der zu speichernde Wert, wenn Zustand S5 den Speicher beschreibt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Im Register `Instr`"
+            },
+            {
+              "id": "b",
+              "text": "Im Register `OldPC`"
+            },
+            {
+              "id": "c",
+              "text": "Im Register `Data`, das den Speicherinhalt puffert"
+            },
+            {
+              "id": "d",
+              "text": "Im Register `WriteData`, das zuvor den Inhalt von `rs2` gesichert hat"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Decode sichert den Inhalt von `rs2` in `WriteData`. S5 verwendet diesen gepufferten Wert als Schreibdaten für den Speicher.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsabläufe",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-24-l2-q03",
+          "type": "single",
+          "prompt": "Ein I-ALU-Befehl befindet sich in Zustand S8. Welcher Wert ist dort der zweite ALU-Operand?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`ImmExt`"
+            },
+            {
+              "id": "b",
+              "text": "Das gepufferte Speicherwort `Data`"
+            },
+            {
+              "id": "c",
+              "text": "`WriteData` aus `rs2`"
+            },
+            {
+              "id": "d",
+              "text": "Der PC"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "S8 berechnet `ALUOut ← A op ImmExt`. I-ALU-Befehle verwenden das Immediate statt des zweiten Registeroperanden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsabläufe",
+            "ALUSrcA und ALUSrcB"
+          ]
+        },
+        {
+          "id": "era-24-l2-q04",
+          "type": "calc",
+          "prompt": "Eine Instruktion liegt bei Adresse `OldPC=100`; ihr bereits zusammengesetztes B-Immediate ist 12. Decode berechnet das Branch-Ziel als `OldPC+ImmExt`. Welche Adresse wird in `ALUOut` gepuffert?",
+          "options": [
+            {
+              "id": "a",
+              "text": "120"
+            },
+            {
+              "id": "b",
+              "text": "112"
+            },
+            {
+              "id": "c",
+              "text": "104"
+            },
+            {
+              "id": "d",
+              "text": "116"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Das Ziel wird aus der gesicherten Instruktionsadresse berechnet: 100 + 12 = 112. Das Fetch-Inkrement des PC ändert diese Basis nicht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Instruktionsabläufe",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-24-l2-q05",
+          "type": "calc",
+          "prompt": "Ein `jal` liegt bei `OldPC=100` und hat ein zusammengesetztes Immediate von 20. Decode hat bereits `ALUOut=OldPC+ImmExt` berechnet. In S9 lädt der Prozessor dieses Ziel in den PC und puffert gleichzeitig `OldPC+4` als Linkadresse; S7 schreibt die Linkadresse nach `rd`. Welches Wertepaar gilt danach in der Reihenfolge `(PC, rd)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "(124, 120)"
+            },
+            {
+              "id": "b",
+              "text": "(104, 120)"
+            },
+            {
+              "id": "c",
+              "text": "(120, 100)"
+            },
+            {
+              "id": "d",
+              "text": "(120, 104)"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Das Sprungziel ist 100 + 20 = 120. Die Linkadresse ist OldPC + 4 = 104 und wird erst im folgenden Writeback-Zustand nach `rd` geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "JAL-Linkadresse",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-24-l2-q06",
+          "type": "single",
+          "prompt": "Der ALU-Decoder erhält `ALUOp=10`, `funct3=000`, `op[5]=0` und `funct7[5]=1`. Welche Operation wird ausgewählt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "AND"
+            },
+            {
+              "id": "b",
+              "text": "SUB"
+            },
+            {
+              "id": "c",
+              "text": "SLT"
+            },
+            {
+              "id": "d",
+              "text": "ADD"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei `funct3=000` wäre SUB nur dann ausgewählt, wenn `op[5]` und `funct7[5]` beide 1 sind. Hier ist `op[5]=0`, also bleibt es bei ADD.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "ALU-Decoder"
+          ]
+        },
+        {
+          "id": "era-24-l2-q07",
+          "type": "calc",
+          "prompt": "Im Zustand eines Branches gelten `PCUpdate=0`, `Branch=1` und `Zero=0`. Nutze `PCWrite = PCUpdate ∨ (Branch ∧ Zero)`. Welchen Wert hat `PCWrite`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0"
+            },
+            {
+              "id": "b",
+              "text": "Der Wert ist nicht bestimmbar."
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "1"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Da `Zero=0` ist, wird `Branch ∧ Zero` zu 0. Auch `PCUpdate` ist 0, daher bleibt `PCWrite=0`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "PCUpdate und PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l2-q08",
+          "type": "diagram",
+          "prompt": "Die Instruktion ist `beq`. Welcher Pfad folgt der Automat?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n  [*] --> Fetch\n  Fetch --> Decode\n  Decode --> BEQ: beq\n  BEQ --> Fetch\n  Decode --> MemAdr: lw oder sw\n  MemAdr --> MemRead: lw\n  MemRead --> MemWB\n  MemWB --> Fetch\n  MemAdr --> Store: sw\n  Store --> Fetch\n  Decode --> ExecuteR: R-Typ\n  Decode --> ExecuteI: I-ALU\n  Decode --> Jump: jal\n  ExecuteR --> ALUWB\n  ExecuteI --> ALUWB\n  Jump --> ALUWB\n  ALUWB --> Fetch",
+            "caption": "Verzweigungen nach Decode"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Fetch → Decode → BEQ → Fetch"
+            },
+            {
+              "id": "b",
+              "text": "Fetch → Decode → MemAdr → Store → Fetch"
+            },
+            {
+              "id": "c",
+              "text": "Fetch → Decode → ExecuteR → ALUWB → Fetch"
+            },
+            {
+              "id": "d",
+              "text": "Fetch → Decode → Jump → ALUWB → Fetch"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der Opcode verzweigt nach Decode direkt in den Zustand BEQ. Danach kehrt der Automat zum Fetch zurück, unabhängig davon, ob der Branch genommen wird.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsabläufe",
+            "Main FSM"
+          ]
+        },
+        {
+          "id": "era-24-l2-q09",
+          "type": "single",
+          "prompt": "Im Zustand S3 wird ein Load ausgeführt. Welche Quelle wählt `ResultSrc=00` für den Result-Bus, der mit `AdrSrc=1` als Speicheradresse verwendet wird?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Linkadresse `OldPC+4`"
+            },
+            {
+              "id": "b",
+              "text": "Den aktuellen Wert von `rs2`"
+            },
+            {
+              "id": "c",
+              "text": "Das gerade gelesene Speicherwort in `Data`"
+            },
+            {
+              "id": "d",
+              "text": "Das gepufferte `ALUOut` mit der zuvor berechneten effektiven Adresse"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "S2 berechnet die effektive Adresse und puffert sie in `ALUOut`. In S3 wählt `ResultSrc=00` dieses gepufferte Ergebnis; `AdrSrc=1` leitet es als Speicheradresse weiter.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "AdrSrc und ResultSrc",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-24-l2-q10",
+          "type": "calc",
+          "prompt": "Ein R-ALU-Befehl durchläuft S0 → S1 → S6 → S7. Wie viele Takte benötigt er?",
+          "options": [
+            {
+              "id": "a",
+              "text": "5 Takte"
+            },
+            {
+              "id": "b",
+              "text": "4 Takte"
+            },
+            {
+              "id": "c",
+              "text": "3 Takte"
+            },
+            {
+              "id": "d",
+              "text": "2 Takte"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Zustandsfolge hat vier Zustände, also benötigt der Befehl vier Takte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l2-q11",
+          "type": "single",
+          "prompt": "Welche `ImmSrc`-Codierung wählt der Instruktionsdecoder für `jal` im J-Format?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`10`"
+            },
+            {
+              "id": "b",
+              "text": "`00`"
+            },
+            {
+              "id": "c",
+              "text": "`11`"
+            },
+            {
+              "id": "d",
+              "text": "`01`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die Codierung `11` bezeichnet das J-Format. Wie beim B-Format wird vor der Vorzeichenerweiterung ein niederwertiges Nullbit ergänzt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ImmSrc und Extend"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-24-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "era-24-l3-q01",
+          "type": "single",
+          "prompt": "Beim Fetch wird `PC` bereits um 4 erhöht. Warum verwenden Branch- und Sprungberechnungen trotzdem `OldPC` als Basis?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Immediate wird grundsätzlich zum Wert von `rs1` addiert."
+            },
+            {
+              "id": "b",
+              "text": "Der PC darf in Branch- und Sprungzuständen nicht gelesen werden."
+            },
+            {
+              "id": "c",
+              "text": "`OldPC` bewahrt die Adresse der aktuellen Instruktion vor dem Fetch-Inkrement."
+            },
+            {
+              "id": "d",
+              "text": "`OldPC` enthält immer die Adresse des nächsten freien Speicherworts."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Fetch stellt den PC bereits weiter, bevor die spätere Sprungberechnung erfolgt. `OldPC` hält die Instruktionsadresse fest, auf die sich das Immediate bezieht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Zwischenregister",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l3-q02",
+          "type": "truefalse",
+          "prompt": "In S9 eines `jal` kann der PC den alten Wert von `ALUOut` übernehmen, während an derselben Taktflanke `OldPC+4` als neues `ALUOut` gespeichert wird.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "S9 liest das bereits gepufferte Sprungziel aus `ALUOut` für den PC und speichert zugleich das neue ALU-Ergebnis `OldPC+4` in `ALUOut`. Die Linkadresse wird danach in S7 geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "JAL-Linkadresse",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-24-l3-q03",
+          "type": "single",
+          "prompt": "Ein `beq` hat ungleiche Registeroperanden. Fetch hat den PC bereits von `OldPC` auf `OldPC+4` erhöht. Was gilt nach dem Vergleich in S10?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der PC wird auf das in Decode berechnete Branch-Ziel gesetzt."
+            },
+            {
+              "id": "b",
+              "text": "Der PC wird um weitere 4 erhöht."
+            },
+            {
+              "id": "c",
+              "text": "Der PC bleibt bei `OldPC+4`."
+            },
+            {
+              "id": "d",
+              "text": "Der PC wird auf `OldPC` zurückgesetzt."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Bei ungleichen Operanden ist `Zero=0`, also wird der Branch nicht genommen. Der in Fetch weitergeschaltete PC bleibt deshalb unverändert bei `OldPC+4`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Instruktionsabläufe",
+            "PCUpdate und PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l3-q04",
+          "type": "multi",
+          "prompt": "Welche Aussagen erklären, warum ein Load Zwischenwerte über mehrere Takte benötigt? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Datenzugriff erfolgt in S3 über die gepufferte Adresse."
+            },
+            {
+              "id": "b",
+              "text": "Die effektive Adresse wird in S2 berechnet und in `ALUOut` gepuffert."
+            },
+            {
+              "id": "c",
+              "text": "Das gelesene Speicherwort wird bis zum Writeback in `Data` gehalten."
+            },
+            {
+              "id": "d",
+              "text": "Die Adresse und das Speicherwort werden immer gleichzeitig direkt in `rd` geschrieben."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "S2, S3 und S4 teilen Adressberechnung, Speicherlesen und Registerschreiben auf. `ALUOut` und `Data` halten die Werte jeweils bis zum nächsten benötigten Schritt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Zwischenregister",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l3-q05-r1",
+          "type": "single",
+          "prompt": "Eine Zustandstabelle listet nur die benötigten Signale auf. Laut der Tabellenkonvention sind nicht aufgeführte Freigaben wie `RegWrite`, `MemWrite` und `PCUpdate` gleich 0; nicht aufgeführte Selectwerte sind Don't-cares. `RegWrite` fehlt in einer Tabellenzeile. Welche Interpretation gilt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Zustand darf nicht ausgeführt werden."
+            },
+            {
+              "id": "b",
+              "text": "`RegWrite=0`."
+            },
+            {
+              "id": "c",
+              "text": "`RegWrite` übernimmt den Opcode."
+            },
+            {
+              "id": "d",
+              "text": "`RegWrite=1`."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`RegWrite` ist eine Freigabe. Laut der angegebenen Konvention sind nicht aufgeführte Freigaben 0.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Zustandstabelle",
+            "Steuersignale",
+            "Freigaben"
+          ]
+        },
+        {
+          "id": "era-24-l3-q06",
+          "type": "single",
+          "prompt": "Bei einem I-ALU-Befehl sind `funct3=000` und das Immediate-Bit an Position 30 gleich 1. Warum führt dieses Bit nicht fälschlich zu SUB?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Weil Immediate-Bits vor dem ALU-Decoder gelöscht werden."
+            },
+            {
+              "id": "b",
+              "text": "Weil I-ALU-Befehle immer `ALUOp=00` erhalten."
+            },
+            {
+              "id": "c",
+              "text": "Weil `op[5]=0` ist und damit die SUB-Bedingung nicht erfüllt wird."
+            },
+            {
+              "id": "d",
+              "text": "Weil `funct3=000` bei I-ALU grundsätzlich AND bedeutet."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Bei I-ALU gehört die obere Instruktionshälfte zum Immediate. `op[5]=0` verhindert, dass ein Immediate-Bit an Position 30 zusammen mit `funct7[5]` als SUB-Kennung interpretiert wird.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "ALU-Decoder",
+            "ImmSrc und Extend"
+          ]
+        },
+        {
+          "id": "era-24-l3-q07",
+          "type": "single",
+          "prompt": "Zwei Prozessoren führen dasselbe Programm aus. Prozessor A benötigt im Mittel 3 Takte pro Instruktion bei 2 ns pro Takt; Prozessor B benötigt 1 Takt pro Instruktion bei 7 ns pro Takt. Welche Laufzeit pro Instruktion folgt aus diesen Angaben?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A: 2 ns, B: 7 ns"
+            },
+            {
+              "id": "b",
+              "text": "A: 6 ns, B: 7 ns"
+            },
+            {
+              "id": "c",
+              "text": "A: 5 ns, B: 7 ns"
+            },
+            {
+              "id": "d",
+              "text": "A: 6 ns, B: 2 ns"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Laufzeit pro Instruktion ergibt sich aus der mittleren Taktzahl multipliziert mit der Taktperiode: A benötigt 3·2=6 ns, B 1·7=7 ns. Eine kürzere Taktperiode allein bestimmt den Vergleich also nicht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Taktperiode und Laufzeit"
+          ]
+        },
+        {
+          "id": "era-24-l3-q08",
+          "type": "single",
+          "prompt": "Warum genügt es beim Vergleich von Single-Cycle- und Multicycle-Prozessoren nicht, nur die Taktperiode zu betrachten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Weil ein Multicycle-Prozessor immer genau einen Takt pro Instruktion benötigt."
+            },
+            {
+              "id": "b",
+              "text": "Weil die Instruktionszahl unabhängig vom ausgeführten Programm ist."
+            },
+            {
+              "id": "c",
+              "text": "Weil auch die mittlere Anzahl der Takte pro Instruktion zur Laufzeit beiträgt."
+            },
+            {
+              "id": "d",
+              "text": "Weil die Taktperiode nur für Speicherzugriffe gilt."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Eine Multicycle-Instruktion kann zwar kürzere Teilschritte und damit eine kürzere Taktperiode haben, benötigt aber mehrere Takte. Für die Laufzeit zählen beide Größen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Taktperiode und Laufzeit",
+            "Multicycle-RISC-V"
+          ]
+        },
+        {
+          "id": "era-24-l3-q09",
+          "type": "diagram",
+          "prompt": "Der Automat ist nach S1 im Zustand Decode. Welcher nächste Zustand folgt bei `jal`, und was folgt danach?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n  [*] --> Fetch\n  Fetch --> Decode\n  Decode --> Jump: jal\n  Jump --> ALUWB\n  ALUWB --> Fetch\n  Decode --> BEQ: beq\n  BEQ --> Fetch\n  Decode --> ExecuteI: I-ALU\n  ExecuteI --> ALUWB",
+            "caption": "Ausschnitt der Zustandsübergänge nach Decode"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "ExecuteI, dann Fetch"
+            },
+            {
+              "id": "b",
+              "text": "MemAdr, dann Store"
+            },
+            {
+              "id": "c",
+              "text": "Jump, dann ALUWB"
+            },
+            {
+              "id": "d",
+              "text": "BEQ, dann Fetch"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Opcode `jal` verzweigt nach Decode in `Jump`. Von dort gelangt die Steuerung zu `ALUWB`, wo die Linkadresse ins Zielregister geschrieben wird.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Instruktionsabläufe",
+            "JAL-Linkadresse"
+          ]
+        },
+        {
+          "id": "era-24-l3-q10",
+          "type": "multi",
+          "prompt": "Welche Folgen hat die gemeinsame Nutzung von Ressourcen in diesem Multicycle-Modell? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die ALU kann in verschiedenen Takten für PC- und Zieladressen sowie für Nutzdaten, Speicheradressen und Vergleiche verwendet werden."
+            },
+            {
+              "id": "b",
+              "text": "Jeder Befehl benötigt dadurch eine eigene ALU."
+            },
+            {
+              "id": "c",
+              "text": "Das Steuerwerk muss die Ressourcennutzung über mehrere Zustände koordinieren."
+            },
+            {
+              "id": "d",
+              "text": "Fetch und Datenzugriff können in getrennten Takten denselben Speicher verwenden."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Die geteilte ALU und der gemeinsame Speicher sparen Hardware, weil verschiedene Aufgaben zeitlich getrennt stattfinden. Die Main FSM koordiniert diese Teilschritte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "gemeinsame ALU und Speicher",
+            "Main FSM",
+            "Ressourcenkonflikte und Pipelining"
+          ]
+        },
+        {
+          "id": "era-24-l3-q11",
+          "type": "single",
+          "prompt": "Warum ist Pipelining in der beschriebenen Multicycle-Struktur schwierig?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Mehrere Instruktionen könnten gleichzeitig dieselben gemeinsam genutzten Ressourcen benötigen."
+            },
+            {
+              "id": "b",
+              "text": "Die Instruktionen haben alle dieselbe Anzahl von Takten."
+            },
+            {
+              "id": "c",
+              "text": "Der Prozessor besitzt keine Zustandselemente."
+            },
+            {
+              "id": "d",
+              "text": "Der PC wird ausschließlich von der ALU geschrieben."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die konkrete Struktur teilt Ressourcen wie ALU und Speicher zwischen Teilschritten. Das erschwert Pipelining, weil mehrere Instruktionen um gemeinsam genutzte Ressourcen konkurrieren könnten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Ressourcenkonflikte und Pipelining",
+            "gemeinsame ALU und Speicher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-24-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-24-l4-q01",
+          "type": "single",
+          "prompt": "Ein endlicher Automat hat eine Übergangsfunktion `δ: S × I → S`, die aus aktuellem Zustand und Eingabe den nächsten Zustand bestimmt. Im Multicycle-Prozessor ist der aktuelle FSM-Zustand `Decode` und der Opcode bezeichnet `sw`. Welche Übergänge nach `Decode` gelten für die folgenden Befehle?",
+          "context": {
+            "type": "table",
+            "content": "| Zustand | Opcode | Folgezustand |\n|---|---|---|\n| Decode | lw oder sw | MemAdr |\n| MemAdr | lw | MemRead |\n| MemAdr | sw | Store |\n| MemRead | — | MemWB |\n| MemWB oder Store | — | Fetch |",
+            "caption": "Übergänge des Multicycle-Automaten"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Für `sw` nach `ALUWB`"
+            },
+            {
+              "id": "b",
+              "text": "Für `sw` nach `Store`"
+            },
+            {
+              "id": "c",
+              "text": "Für `sw` nach `MemAdr`"
+            },
+            {
+              "id": "d",
+              "text": "Für `sw` nach `MemRead`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Bei `sw` führt der Automat nach Decode zuerst nach `MemAdr`, wo die effektive Adresse berechnet wird. Anschließend folgt der Zustand `Store`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO23.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Main FSM",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l4-q02",
+          "type": "single",
+          "prompt": "Ein Single-Cycle-Datenpfad muss alle Schritte eines `lw` innerhalb eines Takts abschließen; dabei bestimmt der längste kombinatorische Pfad die Taktlänge. Ein Multicycle-Modell verteilt die Load-Schritte auf fünf Takte. Welche Folgerung passt zu diesen beiden Modellen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Im Multicycle-Modell kann `lw` ohne Registerschreiben enden."
+            },
+            {
+              "id": "b",
+              "text": "Im Multicycle-Modell wird der Datenzugriff aus dem `lw` entfernt."
+            },
+            {
+              "id": "c",
+              "text": "Im Multicycle-Modell muss nicht jeder einzelne Takt lang genug für den gesamten `lw`-Pfad sein."
+            },
+            {
+              "id": "d",
+              "text": "Im Single-Cycle-Modell benötigt `lw` mehrere Takte."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Multicycle-Prozessor teilt den langen Load-Ablauf in Teilschritte auf. Dadurch kann seine Taktperiode kürzer sein, auch wenn `lw` insgesamt mehrere Takte benötigt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Taktperiode und Laufzeit",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l4-q03",
+          "type": "single",
+          "prompt": "Ein Flip-Flop übernimmt seinen Eingang an der aktiven Taktflanke und hält den Wert zwischen den Flanken. `Instr` wird beim Fetch beschrieben und muss in späteren Takten noch für die Dekodierung verfügbar sein. Welche Einordnung folgt daraus?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Instr` ist ein Zustandselement, das einen Wert über Takte hinweg speichert."
+            },
+            {
+              "id": "b",
+              "text": "`Instr` ist dasselbe Zustandselement wie der PC."
+            },
+            {
+              "id": "c",
+              "text": "`Instr` kann nur während eines Speicherzugriffs existieren."
+            },
+            {
+              "id": "d",
+              "text": "`Instr` ist ein rein kombinatorischer Ausgang ohne gespeicherten Wert."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Weil `Instr` den geholten Befehl über die Fetch-Flanke hinaus hält, ist es ein Zustandselement. Es speichert zusätzlichen, nicht architektonisch sichtbaren Zwischenzustand.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Zwischenregister",
+            "Nonarchitectural State"
+          ]
+        },
+        {
+          "id": "era-24-l4-q04",
+          "type": "calc",
+          "prompt": "Ein `lw` liegt bei `PC=40`, verwendet `rs1=100` und das Immediate `12`. Im Speicher steht an Adresse 112 der Wert 42; `rd=x5`. Nach Fetch, Decode, Adressberechnung, Lesen und Writeback: Welches Wertepaar gilt in der Reihenfolge `(PC, x5)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "(44, 42)"
+            },
+            {
+              "id": "b",
+              "text": "(52, 42)"
+            },
+            {
+              "id": "c",
+              "text": "(44, 112)"
+            },
+            {
+              "id": "d",
+              "text": "(40, 42)"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Fetch erhöht den PC auf 44. Die effektive Adresse ist 100+12=112; dort wird 42 gelesen und in S4 nach `x5` geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Instruktionsabläufe",
+            "Zwischenregister",
+            "gemeinsame ALU und Speicher"
+          ]
+        },
+        {
+          "id": "era-24-l4-q05",
+          "type": "calc",
+          "prompt": "Ein `beq` liegt bei `OldPC=200`, sein zusammengesetztes B-Immediate ist 16, und die verglichenen Register sind gleich. Fetch hat den PC auf 204 erhöht. Decode puffert `OldPC+ImmExt` als Ziel in `ALUOut`; S10 setzt bei `Zero=1` den PC auf dieses Ziel. Welche Adresse enthält der PC danach?",
+          "options": [
+            {
+              "id": "a",
+              "text": "220"
+            },
+            {
+              "id": "b",
+              "text": "204"
+            },
+            {
+              "id": "c",
+              "text": "216"
+            },
+            {
+              "id": "d",
+              "text": "224"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Decode berechnet das Branch-Ziel mit der Instruktionsadresse: 200+16=216. Da die Register gleich sind, wird der PC in S10 auf 216 gesetzt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Instruktionsabläufe",
+            "Zwischenregister",
+            "PCUpdate und PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l4-q06-r1",
+          "type": "multi",
+          "prompt": "Eine `jal`-Instruktion befindet sich in Zustand S9. Zu Beginn des Zustands gelten `OldPC=0x100`, `ImmExt=0x24` und `ALUOut=0x124`. Wähle alle Aussagen, die aus den S9-Operationen in der Tabelle folgen.",
+          "context": {
+            "type": "table",
+            "content": "| Signal oder Zustandselement | Operation in S9 |\n|---|---|\n| PC | Übernimmt an der Taktflanke den vor der Flanke gepufferten Wert aus `ALUOut`. `PCUpdate=1`. |\n| ALU | Berechnet `OldPC+4`. |\n| ALUOut | Übernimmt an der Taktflanke das neue ALU-Ergebnis. |\n| Register File | `RegWrite=0` in S9; im Folgezustand S7 wird `ALUOut` nach `rd` geschrieben. |",
+            "caption": "S9: gleichzeitige Verwendung des alten und Übernahme des neuen ALUOut-Werts"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Nach der Taktflanke enthält `ALUOut` den neuen Wert `0x104` statt des vorherigen Werts `0x124`."
+            },
+            {
+              "id": "b",
+              "text": "Die ALU berechnet in S9 `OldPC+4=0x104` als Rücksprungadresse."
+            },
+            {
+              "id": "c",
+              "text": "`rd` erhält in S9 direkt die Rücksprungadresse `0x104`."
+            },
+            {
+              "id": "d",
+              "text": "Der PC wird an der Taktflanke auf das zu Beginn in `ALUOut` stehende Ziel `0x124` gesetzt."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "Der PC verwendet in S9 den bereits gepufferten Wert `ALUOut=0x124`. Gleichzeitig berechnet die ALU `OldPC+4=0x104`, das an der Flanke in `ALUOut` gespeichert wird. `RegWrite` ist in S9 0; erst im Folgezustand S7 wird der gepufferte Wert nach `rd` geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "JAL",
+            "ALUOut",
+            "Taktflanke",
+            "Registerschreiben"
+          ]
+        },
+        {
+          "id": "era-24-l4-q07",
+          "type": "calc",
+          "prompt": "Für eine Instruktion seien `PCUpdate=0`, `Branch=1` und die Register im Vergleich gleich, also `Zero=1`. Berechne `PCWrite = PCUpdate ∨ (Branch ∧ Zero)`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Nicht bestimmbar"
+            },
+            {
+              "id": "b",
+              "text": "1"
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "0"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`Branch ∧ Zero = 1∧1 = 1`. Damit ist `PCWrite = 0∨1 = 1`, also wird der PC geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "PCUpdate und PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l4-q08",
+          "type": "diagram",
+          "prompt": "Eine `lw`-Instruktion wurde aus Fetch geholt. Welcher vollständige Pfad führt im Automaten bis zum Register-Writeback?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n  [*] --> Fetch\n  Fetch --> Decode\n  Decode --> MemAdr: lw oder sw\n  MemAdr --> MemRead: lw\n  MemRead --> MemWB\n  MemWB --> Fetch\n  MemAdr --> Store: sw\n  Store --> Fetch\n  Decode --> ExecuteR: R-Typ\n  Decode --> ExecuteI: I-ALU\n  ExecuteR --> ALUWB\n  ExecuteI --> ALUWB\n  ALUWB --> Fetch",
+            "caption": "Load- und ALU-Pfade im Zustandsautomaten"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Fetch → Decode → MemAdr → Store → Fetch"
+            },
+            {
+              "id": "b",
+              "text": "Fetch → Decode → BEQ → Fetch"
+            },
+            {
+              "id": "c",
+              "text": "Fetch → Decode → MemAdr → MemRead → MemWB → Fetch"
+            },
+            {
+              "id": "d",
+              "text": "Fetch → Decode → ExecuteR → ALUWB → Fetch"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Load berechnet zuerst die Adresse, liest dann in `MemRead` und schreibt das gepufferte Datenwort in `MemWB` ins Zielregister.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Instruktionsabläufe",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-24-l4-q09",
+          "type": "single",
+          "prompt": "Ein Multicycle-Prozessor hat eine kürzere Taktperiode als ein Single-Cycle-Prozessor. Welche zusätzliche Angabe brauchst du, um die Laufzeit pro Instruktion zu vergleichen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Anzahl der ALU-Decoder-Ausgänge"
+            },
+            {
+              "id": "b",
+              "text": "Die mittlere Anzahl der Takte pro Instruktion"
+            },
+            {
+              "id": "c",
+              "text": "Die Anzahl der Register im Register File"
+            },
+            {
+              "id": "d",
+              "text": "Die Breite des Immediate-Felds"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Laufzeit hängt von Taktperiode und mittlerer Taktzahl pro Instruktion ab. Eine kurze Periode kann durch mehr benötigte Takte teilweise oder vollständig aufgewogen werden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Taktperiode und Laufzeit"
+          ]
+        },
+        {
+          "id": "era-24-l4-q10",
+          "type": "multi",
+          "prompt": "Welche Aussagen unterscheiden den Zustand der Main FSM von den für das Programm sichtbaren Werten? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der PC gehört zum Architectural State."
+            },
+            {
+              "id": "b",
+              "text": "`ALUOut` ist ein zusätzliches Zwischenregister und gehört zum Nonarchitectural State."
+            },
+            {
+              "id": "c",
+              "text": "Der FSM-Zustand kodiert den aktuellen Teilschritt einer Instruktion."
+            },
+            {
+              "id": "d",
+              "text": "Der FSM-Zustand enthält immer den Wert des gerade gelesenen Speicherworts."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Die FSM kodiert den aktuellen Arbeitsschritt, während `ALUOut` Werte zwischen Teilschritten puffert. Beide sind zusätzliche Steuer- beziehungsweise Zwischenzustände; der PC gehört zum sichtbaren Programmzustand.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Main FSM",
+            "Architectural State",
+            "Nonarchitectural State"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-24-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Prozessor im Alltag",
+      "questions": [
+        {
+          "id": "era-24-l5-q01",
+          "type": "single",
+          "prompt": "Du entwirfst einen kleinen Sensor-Controller: Fläche ist knapp. Befehlsabruf und Datenzugriff sollen in getrennten Takten laufen, und dieselbe ALU soll abwechselnd Adressen und Rechenergebnisse bilden. Welcher Entwurf passt dazu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein reiner Cache ohne Prozessorsteuerwerk"
+            },
+            {
+              "id": "b",
+              "text": "Ein Single-Cycle-Prozessor, der jeden Befehl in genau einem Takt beendet"
+            },
+            {
+              "id": "c",
+              "text": "Ein Multicycle-Prozessor"
+            },
+            {
+              "id": "d",
+              "text": "Ein Prozessor, der für jede Rechenoperation eine eigene ALU braucht"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Multicycle-Ansatz teilt Befehle in Teilschritte auf und nutzt Hardware in verschiedenen Takten erneut. So können ein gemeinsamer Speicher und eine gemeinsame ALU genügen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multicycle-RISC-V",
+            "gemeinsame ALU und Speicher"
+          ]
+        },
+        {
+          "id": "era-24-l5-q02",
+          "type": "multi",
+          "prompt": "Für diesen Simulator gehören zum Architectural State der PC, die Register File und der Speicher. Zwischenregister und der FSM-Zustand sind interne Ausführungszustände. Welche Werte gehören zum Architectural State? Wähle alle passenden Werte.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Speicherinhalte"
+            },
+            {
+              "id": "b",
+              "text": "Der Program Counter (PC)"
+            },
+            {
+              "id": "c",
+              "text": "Die Register File mit ihren Registern"
+            },
+            {
+              "id": "d",
+              "text": "Der aktuelle Zustand der Main FSM"
+            },
+            {
+              "id": "e",
+              "text": "Die Zwischenregister `Instr`, `OldPC` und `ALUOut`"
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "PC, Register File und Speicher bilden hier den Architectural State. Zwischenregister und FSM-Zustand sind zusätzlicher Nonarchitectural State für die interne Ausführung.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Architectural State",
+            "Nonarchitectural State"
+          ]
+        },
+        {
+          "id": "era-24-l5-q03",
+          "type": "estimate",
+          "prompt": "Ein Programm führt 8 `lw` mit je 5 Takten, 4 `sw` mit je 4 Takten, 6 ALU-Befehle mit je 4 Takten, 2 `beq` mit je 3 Takten und 1 `jal` mit 4 Takten aus. Wie viele Takte braucht es insgesamt?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 40,
+            "max": 120,
+            "step": 1,
+            "answer": 90,
+            "tolerance": 0,
+            "unit": "Takte",
+            "scale": "linear"
+          },
+          "explanation": "Addiere die Takte aller Befehle: `8 × 5 + 4 × 4 + 6 × 4 + 2 × 3 + 1 × 4 = 90`. Die Laufzeit hängt unter anderem von der mittleren Taktzahl pro Instruktion ab.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsabläufe",
+            "Taktperiode und Laufzeit"
+          ]
+        },
+        {
+          "id": "era-24-l5-q04",
+          "type": "single",
+          "prompt": "Du prüfst einen `jal`-Aufruf an Adresse `0x100`; das Sprungziel liegt bei `0x180`. In diesem Modell sind Instruktionen 4 Byte lang. `jal` springt zum Ziel und speichert die Adresse der nächsten Instruktion in `rd`. Welche Adresse landet in `rd`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x100`"
+            },
+            {
+              "id": "b",
+              "text": "`0x180`"
+            },
+            {
+              "id": "c",
+              "text": "`0x184`"
+            },
+            {
+              "id": "d",
+              "text": "`0x104`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Linkadresse ist die Adresse der Folgeinstruktion: `0x100 + 4 = 0x104`. Beim JAL-Ablauf wird das Sprungziel in den PC geladen und die Linkadresse für `rd` gepuffert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "JAL-Linkadresse",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l5-q05",
+          "type": "single",
+          "prompt": "Du prüfst einen `lw`-Befehl im Simulator. Die zuvor berechnete Speicheradresse liegt in `ALUOut`; das gelesene Speicherwort wurde in `Data` gepuffert. `ResultSrc` kann zwischen `ALUOut`, `Data`, dem direkten `ALUResult` und dem `PC` wählen. Welche Quelle muss zum Register-Schreibbus durchgeschaltet werden?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PC`"
+            },
+            {
+              "id": "b",
+              "text": "`ALUResult`"
+            },
+            {
+              "id": "c",
+              "text": "`ALUOut`"
+            },
+            {
+              "id": "d",
+              "text": "`Data`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Beim Load liegt der gelesene Wert bis zum Writeback im Zwischenregister `Data`. `ResultSrc` muss daher `Data` auswählen, nicht die gepufferte Adresse aus `ALUOut`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ResultSrc",
+            "Zwischenregister",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l5-q06",
+          "type": "estimate",
+          "prompt": "Ein Programm hat 50 Instruktionen und benötigt im Mittel 4 Takte pro Instruktion. Die Taktperiode beträgt `0,5 ns`. Wie lange dauert die Ausführung in diesem Modell?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 20,
+            "max": 140,
+            "step": 1,
+            "answer": 100,
+            "tolerance": 0,
+            "unit": "ns",
+            "scale": "linear"
+          },
+          "explanation": "`50 × 4 = 200` Takte; `200 × 0,5 ns = 100 ns`. Die Laufzeit ergibt sich aus der mittleren Taktzahl und der Taktperiode.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Taktperiode und Laufzeit",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l5-q07",
+          "type": "truefalse",
+          "prompt": "Du untersuchst einen bedingten Sprung. Es gilt `PCWrite = PCUpdate ∨ (Branch ∧ Zero)`. Für diesen Takt sind `PCUpdate = 0`, `Branch = 1` und `Zero = 0`. Stimmt die Aussage: `PCWrite` wird 1 und das Sprungziel wird übernommen?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`Branch ∧ Zero` ist hier `1 ∧ 0 = 0`; zusammen mit `PCUpdate = 0` ergibt sich `PCWrite = 0`. Der Branch ist nicht genommen, also wird das Ziel nicht in den PC geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "PCUpdate und PCWrite",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l5-q08",
+          "type": "estimate",
+          "prompt": "Die Main FSM eines Prozessors hat 11 mögliche Zustände, von `S0` bis `S10`. Bei binärer Codierung kann ein Zustand mit `b` Bits einen von `2^b` Codes erhalten. Wie viele Bits braucht man mindestens, um alle Zustände zu codieren?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 1,
+            "max": 9,
+            "step": 1,
+            "answer": 4,
+            "tolerance": 0,
+            "unit": "Bit",
+            "scale": "linear"
+          },
+          "explanation": "Drei Bits reichen für `2³ = 8` Zustände nicht aus; vier Bits codieren `2⁴ = 16` Zustände. Die FSM-Zustände gehören zum Nonarchitectural State des Prozessors.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Main FSM",
+            "Nonarchitectural State"
+          ]
+        },
+        {
+          "id": "era-24-l5-q09",
+          "type": "single",
+          "prompt": "Ein Compiler übersetzt `x = x + 7` in eine I-ALU-Operation. Im Execute-Takt enthält `A` den alten Wert von `x`, `ImmExt` die Konstante `7` und `WriteData` den Wert eines anderen Registers. Der zweite ALU-Eingang kann `WriteData`, `ImmExt` oder die Konstante `4` erhalten. Welche Quelle wählst du?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`WriteData`"
+            },
+            {
+              "id": "b",
+              "text": "`Data`"
+            },
+            {
+              "id": "c",
+              "text": "Die Konstante `4`"
+            },
+            {
+              "id": "d",
+              "text": "`ImmExt`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die I-ALU-Operation addiert zum Registerwert die Immediate-Konstante. Deshalb liefert `ImmExt` den zweiten Operanden; `WriteData` wäre ein Wert aus einem Register.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ALUSrcA und ALUSrcB",
+            "ImmSrc und Extend",
+            "Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-24-l5-q10",
+          "type": "single",
+          "prompt": "Ein Team will die Teilschritte mehrerer Befehle überlappen lassen, um Pipelining zu nutzen. Im entworfenen Multicycle-Prozessor verwenden Befehlsabruf und Datenzugriff denselben Speicher; außerdem teilen sich Adressberechnung und Rechenoperationen eine ALU. Was erschwert das Überlappen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein gemeinsamer Speicher löscht den Befehl nach dem Fetch."
+            },
+            {
+              "id": "b",
+              "text": "Eine ALU kann keine Registerwerte vergleichen."
+            },
+            {
+              "id": "c",
+              "text": "Die Main FSM kann sich keinen aktuellen Teilschritt merken."
+            },
+            {
+              "id": "d",
+              "text": "Mehrere gleichzeitig laufende Befehle können dieselbe Hardware im selben Takt benötigen."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die gemeinsame Nutzung von Speicher und ALU spart Hardware, erzeugt beim gleichzeitigen Ausführen mehrerer Instruktionen aber Ressourcenkonflikte. Deshalb ist Pipelining in dieser konkreten Struktur schwierig.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Ressourcenkonflikte und Pipelining",
+            "gemeinsame ALU und Speicher"
+          ]
+        }
+      ]
+    }
+  ]
+}
