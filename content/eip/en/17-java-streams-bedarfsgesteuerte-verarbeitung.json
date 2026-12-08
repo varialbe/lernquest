@@ -1,0 +1,2018 @@
+{
+  "schemaVersion": 1,
+  "id": "eip-17",
+  "module": "EIP",
+  "number": 17,
+  "slug": "java-streams-bedarfsgesteuerte-verarbeitung",
+  "title": "Java streams (Java-Streams) and demand-driven processing (bedarfsgesteuerte Verarbeitung)",
+  "summary": "A stream pipeline (Stream-Pipeline) processes elements incrementally: intermediate operations (Zwischenoperationen) build a pipeline, and a terminal operation (Terminaloperation) requests results. This unit covers pull processing (Pull-Verarbeitung), stream operations and iterators, as well as reduction (Reduktion) and collecting mutable results. It also explains the rules for parallel processing.",
+  "concepts": [
+    "Java streams",
+    "Pipeline and demand",
+    "Pull model (Pull-Modell)",
+    "Optional",
+    "Consumer",
+    "map",
+    "filter",
+    "concat and flatMap",
+    "Iterator",
+    "reduce",
+    "Associativity (Assoziativität)",
+    "Parallel reduction (parallele Reduktion)",
+    "collect",
+    "Supplier, accumulator (Akkumulator), and combiner (Combiner)"
+  ],
+  "keyFacts": [
+    "A stream pipeline consists of a source, intermediate operations, and a terminal operation.",
+    "Intermediate operations such as map, filter, and flatMap return another stream.",
+    "Only a terminal operation requests results and starts processing.",
+    "A library stream is consumed by a terminal operation; to make another request to the same list, create a new stream.",
+    "In the pull model, eval() returns a pair consisting of a value and the remaining stream, or null if no pair is available.",
+    "findFirst returns an Optional containing the first result, or Optional.empty() if there is no result.",
+    "Calling get() on an empty Optional throws NoSuchElementException; orElse returns a fallback value instead.",
+    "Consumer<T> has the method void accept(T value); andThen runs the existing action first and the additional action afterward.",
+    "filter preserves the element type and may request multiple source values until it finds a match.",
+    "map processes one source pair per result and can change the element type from T to R.",
+    "The library may skip a map operation if count can determine the known stream size directly.",
+    "concat returns elements from the first source first, followed by elements from the second source.",
+    "flatMap maps elements to inner streams and flattens them into a single stream.",
+    "In the teaching model, the iterator loads its first pair when it is created; hasNext only checks the current pair, and next loads the next one.",
+    "A one-argument reduce uses the first element as its starting value; empty input produces Optional.empty().",
+    "Parallel reduction requires an associative operation; addition and maximum are associative, but subtraction is not.",
+    "In the three-argument reduction, Identity initializes each partial result, the accumulator processes an element, and the combiner joins partial results.",
+    "collect creates containers with a Supplier, modifies them with an accumulator, and combines them with a combiner."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "EIP/01_Vorlesungen/EIP VO17.md",
+    "sha256": "c0dc6be6dd2b726ce8917afa1d57a54607ce90519a74ffe9c804fd722c49e3eb",
+    "commit": "76781296c4643925e5a8ab8eadd6ca0b2d358576"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-07T22:47:31.518Z",
+    "review": {
+      "checked": 44,
+      "fixed": 3,
+      "removed": 0,
+      "notes": "Geprüft: alle 44 Fragen. Zwei Quellen verwiesen auf frühere Units bzw. hatten keinen gültigen VO17-Abschnitt; beide korrigiert. Für die Diagrammfrage mit konkreter Pull-Instanz ein berechnendes Verify-Skript ergänzt. Antworten, Distraktoren, Formulierungen und Rechnungen geprüft."
+    }
+  },
+  "levels": [
+    {
+      "id": "eip-17-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Foundations",
+      "questions": [
+        {
+          "id": "eip-17-l1-q01",
+          "type": "single",
+          "prompt": "What starts the evaluation of a stream pipeline and requests results?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Creating a source"
+            },
+            {
+              "id": "b",
+              "text": "Declaring a stream variable"
+            },
+            {
+              "id": "c",
+              "text": "An intermediate operation such as map"
+            },
+            {
+              "id": "d",
+              "text": "A terminal operation such as findFirst"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Intermediate operations build the pipeline. Only a terminal operation requests values and triggers processing.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Pipeline und Bedarf"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Pipeline and demand"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q02",
+          "type": "cloze",
+          "prompt": "A Collection `hours` provides its stream with `___`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Arrays.stream(hours)`"
+            },
+            {
+              "id": "b",
+              "text": "`hours.iterator().stream()`"
+            },
+            {
+              "id": "c",
+              "text": "`hours.stream()`"
+            },
+            {
+              "id": "d",
+              "text": "`Stream.range(hours)`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "For a Collection such as a list, call `stream()` on the Collection. `Arrays.stream(...)` is the appropriate source for an array.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Pipeline und Bedarf"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Java streams",
+            "Pipeline and demand"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q03",
+          "type": "truefalse",
+          "prompt": "A `map` operation can convert values of type `T` into values of another type, `R`.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`map` applies a function to each element. The function's return type may differ from the original element type.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "map"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q04",
+          "type": "multi",
+          "prompt": "Select all correct statements. More than one may be correct. Which statements apply to `Consumer` and `Consumer.andThen`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "If the first action throws an exception, the second action is skipped."
+            },
+            {
+              "id": "b",
+              "text": "`andThen` runs the existing action first and then the action that was appended."
+            },
+            {
+              "id": "c",
+              "text": "`accept` accepts a value and returns no value."
+            },
+            {
+              "id": "d",
+              "text": "`andThen` runs the appended action first."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "`Consumer.accept` has the return type `void`. `andThen` preserves the order of the actions; an exception in the first prevents the second from being called.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Terminaloperationen · Optional und Consumer"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Consumer"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q05",
+          "type": "diagram",
+          "prompt": "The filter accepts values greater than 1; then `map` computes `h - 1` for each value. What value does the result of `findFirst` contain?",
+          "context": {
+            "type": "mermaid",
+            "content": "sequenceDiagram\n    participant F as findFirst\n    participant M as map\n    participant P as filter\n    participant Q as Quelle\n    F->>M: Ergebnis anfordern\n    M->>P: Treffer anfordern\n    P->>Q: Element anfordern\n    Q-->>P: 1\n    P->>Q: Naechstes Element\n    Q-->>P: 3\n    P-->>M: Treffer 3\n    M-->>F: Wert 2",
+            "caption": "Demand-driven search for the first match"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`Optional.of(3)`"
+            },
+            {
+              "id": "b",
+              "text": "`Optional.of(1)`"
+            },
+            {
+              "id": "c",
+              "text": "`Optional.empty()`"
+            },
+            {
+              "id": "d",
+              "text": "`Optional.of(2)`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The first value, 1, is discarded. The next value, 3, passes the filter and is mapped to 2; therefore, `findFirst` returns `Optional.of(2)`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Durchgehendes Beispiel · Parkgebühren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Pipeline and demand",
+            "filter",
+            "Optional"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q06",
+          "type": "single",
+          "prompt": "What does `get()` return for `Optional.empty()`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The type's default value"
+            },
+            {
+              "id": "b",
+              "text": "A `NoSuchElementException`"
+            },
+            {
+              "id": "c",
+              "text": "An empty list"
+            },
+            {
+              "id": "d",
+              "text": "`null`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`get()` assumes that a value is present. For an empty Optional, it throws a `NoSuchElementException`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Terminaloperationen · Optional und Consumer"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Optional"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q07",
+          "type": "code_output",
+          "prompt": "What value is in `result` at the end?\n\n```java\nint result = java.util.stream.Stream.of(\"a\", \"to\", \"car\")\n    .map(String::length)\n    .reduce(0, Integer::sum);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`5`"
+            },
+            {
+              "id": "b",
+              "text": "`3`"
+            },
+            {
+              "id": "c",
+              "text": "`4`"
+            },
+            {
+              "id": "d",
+              "text": "`6`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The lengths are 1, 2, and 3. The reduction adds them, starting at 0, and gives 6.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Ein Argument · BinaryOperator"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "map",
+            "reduce"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q08",
+          "type": "single",
+          "prompt": "Which values does `IntStream.range(1, 5)` return?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`1, 2, 3, 4`"
+            },
+            {
+              "id": "b",
+              "text": "`0, 1, 2, 3, 4`"
+            },
+            {
+              "id": "c",
+              "text": "`2, 3, 4, 5`"
+            },
+            {
+              "id": "d",
+              "text": "`1, 2, 3, 4, 5`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The starting value is included, while the upper bound 5 is excluded. The sequence therefore runs from 1 to 4.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Pipeline und Bedarf"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Java streams"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q09",
+          "type": "truefalse",
+          "prompt": "After a terminal operation, the same library stream can be reused for another request.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "A terminal operation consumes the library stream. For a new request to the same list, call `hours.stream()` again.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Pipeline und Bedarf"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Java streams",
+            "Pipeline and demand"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q10",
+          "type": "multi",
+          "prompt": "Select all correct statements. More than one may be correct. Which statements correctly describe `map` and `filter`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`filter` can change the element type from `T` to `R`."
+            },
+            {
+              "id": "b",
+              "text": "`map` requires an existing source pair for every result."
+            },
+            {
+              "id": "c",
+              "text": "`filter` may request multiple source values until it finds a matching value."
+            },
+            {
+              "id": "d",
+              "text": "`map` can change the element type."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "`map` maps one source pair to a result and may change its type. `filter` preserves the type but may discard values before returning a match.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "map",
+            "filter"
+          ]
+        },
+        {
+          "id": "eip-17-l1-q11",
+          "type": "single",
+          "prompt": "Which source creates a stream from an array `hoursArray`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`IntStream.range(hoursArray)`"
+            },
+            {
+              "id": "b",
+              "text": "`hoursArray.stream()`"
+            },
+            {
+              "id": "c",
+              "text": "`Stream.of(hoursArray.length)`"
+            },
+            {
+              "id": "d",
+              "text": "`Arrays.stream(hoursArray)`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Use `Arrays.stream(array)` for an array. `stream()` is the call shown here for Collections.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Pipeline und Bedarf"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Java streams"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-17-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Application",
+      "questions": [
+        {
+          "id": "eip-17-l2-q01",
+          "type": "code_output",
+          "prompt": "A parking lot charges €2 for each hour parked; the first hour is free. Which sequence of fees is in `fees` at the end?\n\n```java\nint[] hours = {1, 3, 2, 5, 1};\nint[] fees = java.util.Arrays.stream(hours)\n    .map(h -> 2 * (h - 1))\n    .toArray();\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`[2, 6, 4, 10, 2]`"
+            },
+            {
+              "id": "b",
+              "text": "`[0, 2, 1, 4, 0]`"
+            },
+            {
+              "id": "c",
+              "text": "`[0, 4, 2, 10, 0]`"
+            },
+            {
+              "id": "d",
+              "text": "`[0, 4, 2, 8, 0]`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "For each duration, the free hour is subtracted first, then the result is multiplied by 2. This gives 0, 4, 2, 8, and 0 euros.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Durchgehendes Beispiel · Parkgebühren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "map"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q02",
+          "type": "code_output",
+          "prompt": "What value does `first` contain after execution?\n\n```java\njava.util.Optional<Integer> first = java.util.stream.Stream.of(1, 3, 2, 5, 1)\n    .filter(h -> h > 1)\n    .map(h -> h - 1)\n    .findFirst();\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Optional.of(2)`"
+            },
+            {
+              "id": "b",
+              "text": "`Optional.of(1)`"
+            },
+            {
+              "id": "c",
+              "text": "`Optional.of(4)`"
+            },
+            {
+              "id": "d",
+              "text": "`Optional.empty()`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The filter first discards 1, then accepts 3. `map` maps it to 2; `findFirst` does not need any later source values.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Durchgehendes Beispiel · Parkgebühren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "filter",
+            "map",
+            "Optional"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q03",
+          "type": "single",
+          "prompt": "A function `trim` removes whitespace at the ends of a string; `parse` converts a cleaned numeric string to an integer. Which pipeline is equivalent to `map(trim).map(parse)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`filter(trim).map(parse)`"
+            },
+            {
+              "id": "b",
+              "text": "`map(trim).filter(parse)`"
+            },
+            {
+              "id": "c",
+              "text": "`map(parse.andThen(trim))`"
+            },
+            {
+              "id": "d",
+              "text": "`map(trim.andThen(parse))`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`andThen` runs `trim` first and then `parse`. Thus, the function composition corresponds to the two consecutive `map` operations.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Stufen zusammensetzen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "map"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q04",
+          "type": "truefalse",
+          "prompt": "`findFirst` ends the search as soon as it finds the first element that passes the filter.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`findFirst` requests values only until a match is found. Later source elements may then remain unread.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Durchgehendes Beispiel · Parkgebühren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Pipeline and demand",
+            "filter",
+            "Optional"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q05",
+          "type": "multi",
+          "prompt": "Select all correct statements. More than one may be correct. What is true of `concat(first, after)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "If `first` returns an element, its remainder is joined with `after`."
+            },
+            {
+              "id": "b",
+              "text": "`concat` sorts both sources before output."
+            },
+            {
+              "id": "c",
+              "text": "If `first` is exhausted, `after` can return the next element."
+            },
+            {
+              "id": "d",
+              "text": "Elements from `first` come before elements from `after`."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "`concat` preserves the order: first the first source and its remainder, then the second. Sorting is not part of this operation.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Quellen verketten und verschachtelte Streams abflachen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "concat and flatMap"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q06",
+          "type": "calc",
+          "prompt": "A stream contains the parking durations `[1, 3, 2, 5, 1]`. What result do `map(h -> h - 1)`, `filter(billable -> billable > 0)`, and `reduce(Math::max)` produce?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Optional.of(2)`"
+            },
+            {
+              "id": "b",
+              "text": "`Optional.of(3)`"
+            },
+            {
+              "id": "c",
+              "text": "`Optional.empty()`"
+            },
+            {
+              "id": "d",
+              "text": "`Optional.of(4)`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "After subtracting the free hour and applying the filter, 2, 1, and 4 remain. The maximum is 4.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Durchgehendes Beispiel · Parkgebühren"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "map",
+            "filter",
+            "reduce"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q07",
+          "type": "single",
+          "prompt": "The first action of a `Consumer` in a chain created with `andThen` throws an exception. What happens to the appended action?",
+          "options": [
+            {
+              "id": "a",
+              "text": "It is skipped for this element."
+            },
+            {
+              "id": "b",
+              "text": "The exception is automatically converted to `Optional.empty()`."
+            },
+            {
+              "id": "c",
+              "text": "It still runs, but without an argument."
+            },
+            {
+              "id": "d",
+              "text": "It runs before the first action."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "If the first action throws, execution is interrupted. As a result, the chain never reaches the second action.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Terminaloperationen · Optional und Consumer"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Consumer"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q08",
+          "type": "cloze",
+          "prompt": "`flatMap` maps each element to an inner stream and then ___ those streams into a result stream.",
+          "options": [
+            {
+              "id": "a",
+              "text": "sorts"
+            },
+            {
+              "id": "b",
+              "text": "duplicates"
+            },
+            {
+              "id": "c",
+              "text": "flattens"
+            },
+            {
+              "id": "d",
+              "text": "consumes in reverse"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`flatMap` combines mapping to streams with flattening the inner streams into a sequence.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Quellen verketten und verschachtelte Streams abflachen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "concat and flatMap"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q09",
+          "type": "truefalse",
+          "prompt": "`IntStream` provides the terminal operation `sum()` to sum primitive integer values directly.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Primitive streams such as `IntStream` have specialized operations; `sum()` can be used directly to calculate a sum.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Ein Argument · BinaryOperator"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "reduce"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q10-r1",
+          "type": "multi",
+          "prompt": "Select all correct statements about `map` and `filter` in the following stream model. An `eval()` returns an available source pair or indicates that no pair remains. For each output element it produces, `map` pulls exactly one source pair and maps its value. `filter` pulls source pairs until a value satisfies the condition; that value is output.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`map` can change the element type."
+            },
+            {
+              "id": "b",
+              "text": "`filter` can pull multiple source values before producing an output element."
+            },
+            {
+              "id": "c",
+              "text": "`map` requires exactly one available source pair for each output element it produces."
+            },
+            {
+              "id": "d",
+              "text": "`filter` changes the element type."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "`map` maps exactly one source value to each output value and may change the type. `filter` can skip discarded source values but preserves the element type.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Java streams",
+            "map",
+            "filter",
+            "Demand-driven processing"
+          ]
+        },
+        {
+          "id": "eip-17-l2-q11",
+          "type": "code_output",
+          "prompt": "What value does `sum` contain after execution?\n\n```java\njava.util.Optional<Integer> sum = java.util.stream.Stream.of(1, 2, 3, 4)\n    .filter(x -> x % 2 == 0)\n    .filter(x -> x % 4 == 2)\n    .map(x -> x * 10)\n    .reduce(Integer::sum);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Optional.of(10)`"
+            },
+            {
+              "id": "b",
+              "text": "`Optional.of(20)`"
+            },
+            {
+              "id": "c",
+              "text": "`Optional.of(40)`"
+            },
+            {
+              "id": "d",
+              "text": "`Optional.empty()`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Both filters let only 2 through: it is even, and its remainder when divided by 4 is 2. The mapping turns it into 20.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Stufen zusammensetzen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "filter",
+            "map",
+            "reduce"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-17-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Advanced",
+      "questions": [
+        {
+          "id": "eip-17-l3-q01",
+          "type": "multi",
+          "prompt": "Select all correct statements. More than one may be correct. A list has a known size; `map` preserves that size. What may happen with `map(...).count()`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Therefore, a side effect in `map` may not occur in the execution shown."
+            },
+            {
+              "id": "b",
+              "text": "A terminal operation can request processing."
+            },
+            {
+              "id": "c",
+              "text": "The library can use the known size directly for `count`."
+            },
+            {
+              "id": "d",
+              "text": "The mapping is guaranteed to run for every element."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Because `map` does not change the count, `count` can use the known size and skip the mapping. A terminal operation requests results in general, but it does not have to execute every intermediate operation.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Pipeline and demand",
+            "map"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q02-r1",
+          "type": "single",
+          "prompt": "When is the first stream pair evaluated in this iterator implementation? `eval()` returns the next pair `(Wert, Reststream)` or `null` if no value remains.",
+          "context": {
+            "type": "code",
+            "content": "interface Stream<T> {\n    Pair<T> eval(); // liefert das nächste Paar oder null\n}\n\nfinal class StreamIterator<T> {\n    private Pair<T> pair;\n\n    StreamIterator(Stream<T> stream) {\n        this.pair = stream.eval();\n    }\n}",
+            "language": "java",
+            "caption": "Simplified iterator constructor in the teaching model"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "When the iterator is created."
+            },
+            {
+              "id": "b",
+              "text": "Only after traversal is complete."
+            },
+            {
+              "id": "c",
+              "text": "Only after the first call to `next()`."
+            },
+            {
+              "id": "d",
+              "text": "Only on the first call to `hasNext()`."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The constructor calls `stream.eval()`, so it reads the first pair as soon as the iterator is created.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Iterator und Reduktion"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Java iterator",
+            "Stream pair",
+            "Initialization"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q03-r1",
+          "type": "truefalse",
+          "prompt": "`pair` is the currently stored element together with the remaining stream. Statement: If `pair` is not `null`, calling `hasNext()` leaves the field `pair` unchanged. Only `next()` loads the next pair. Is the statement true or false?",
+          "context": {
+            "type": "code",
+            "content": "boolean hasNext() {\n    return pair != null;\n}\n\nT next() {\n    if (pair == null) throw new NoSuchElementException();\n    T value = pair.value;\n    pair = pair.rest.eval();\n    return value;\n}",
+            "language": "java",
+            "caption": "Simplified iterator methods; `pair` contains the current pair."
+          },
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`hasNext()` only checks whether `pair` is not equal to `null`. It does not assign a new value to the field. Only `next()` sets `pair` to `pair.rest.eval()` and advances.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Iterator und Reduktion"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Iterator",
+            "hasNext",
+            "Cursor movement"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q04",
+          "type": "single",
+          "prompt": "What does `reduce(Integer::sum)` return on an empty stream?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Optional.empty()`"
+            },
+            {
+              "id": "b",
+              "text": "A `NoSuchElementException`"
+            },
+            {
+              "id": "c",
+              "text": "`null` as the result value"
+            },
+            {
+              "id": "d",
+              "text": "`Optional.of(0)`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The one-argument reduction has no starting value. Therefore, for empty input it returns `Optional.empty()`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Ein Argument · BinaryOperator"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "reduce",
+            "Optional"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q05",
+          "type": "calc",
+          "prompt": "Calculate the right grouping of the subtraction: `(8 - 3) - (2 - 1)`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`6`"
+            },
+            {
+              "id": "b",
+              "text": "`4`"
+            },
+            {
+              "id": "c",
+              "text": "`3`"
+            },
+            {
+              "id": "d",
+              "text": "`2`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The parenthesized expressions first evaluate to 5 and 1. Then `5 - 1 = 4`; a different grouping of the full sequence may give a different result.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Parallele Reduktion"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Associativity",
+            "Parallel reduction"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q06",
+          "type": "multi",
+          "prompt": "Select all correct statements. More than one may be correct. Which of these operations are associative?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Maximum"
+            },
+            {
+              "id": "b",
+              "text": "Integer addition"
+            },
+            {
+              "id": "c",
+              "text": "Subtraction"
+            },
+            {
+              "id": "d",
+              "text": "String concatenation"
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "Addition, maximum, and string concatenation give the same result with different groupings. Subtraction does not satisfy this rule.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Parallele Reduktion"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Associativity",
+            "Parallel reduction"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q07",
+          "type": "code_output",
+          "prompt": "What value does `length` receive?\n\n```java\nint length = java.util.stream.Stream.of(\"a\", \"to\", \"car\", \"park\")\n    .parallel()\n    .reduce(0, (total, word) -> total + word.length(), Integer::sum);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`11`"
+            },
+            {
+              "id": "b",
+              "text": "`10`"
+            },
+            {
+              "id": "c",
+              "text": "`9`"
+            },
+            {
+              "id": "d",
+              "text": "`8`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The four lengths are 1, 2, 3, and 4. The accumulator adds them; the combiner can join partial sums, giving a result of 10.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Drei Argumente · Ergebnistyp U"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "reduce",
+            "Parallel reduction"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q08",
+          "type": "single",
+          "prompt": "What condition must the Identity value of a three-argument reduction satisfy?",
+          "options": [
+            {
+              "id": "a",
+              "text": "It must create a new stream for each element."
+            },
+            {
+              "id": "b",
+              "text": "It may be used only with empty input."
+            },
+            {
+              "id": "c",
+              "text": "It must always have type `T` rather than `U`."
+            },
+            {
+              "id": "d",
+              "text": "It must be neutral for the combiner."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Identity initializes the partial results and must be neutral for the combiner, so that combining results does not change the outcome.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Drei Argumente · Ergebnistyp U"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "reduce",
+            "Parallel reduction"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q09",
+          "type": "diagram",
+          "prompt": "A pull follows the labeled arrows. Which component receives the request directly from `findFirst`?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    F[\"findFirst\"] -->|\"requests\"| M[\"map\"]\n    M -->|\"requests\"| P[\"filter\"]\n    P -->|\"requests\"| Q[\"Source\"]",
+            "caption": "Pull requests through the pipeline"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The iterator"
+            },
+            {
+              "id": "b",
+              "text": "`map`"
+            },
+            {
+              "id": "c",
+              "text": "The source"
+            },
+            {
+              "id": "d",
+              "text": "`filter`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`findFirst` first requests a result from the next pipeline stage, `map`. `map` in turn requests a match from the filter.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Pipeline und Bedarf"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Pipeline and demand",
+            "Pull model"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q10",
+          "type": "cloze",
+          "prompt": "In `reduce(identity, accumulator, combiner)`, the combiner has type `___`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`BinaryOperator<U>`"
+            },
+            {
+              "id": "b",
+              "text": "`BiConsumer<U, T>`"
+            },
+            {
+              "id": "c",
+              "text": "`Predicate<T>`"
+            },
+            {
+              "id": "d",
+              "text": "`Supplier<U>`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The combiner receives two partial results of type `U` and combines them into a value of the same type.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Drei Argumente · Ergebnistyp U"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "reduce",
+            "Parallel reduction"
+          ]
+        },
+        {
+          "id": "eip-17-l3-q11",
+          "type": "single",
+          "prompt": "Which terminal operation is intended to produce explicitly ordered output during parallel processing?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`findFirst`"
+            },
+            {
+              "id": "b",
+              "text": "`count`"
+            },
+            {
+              "id": "c",
+              "text": "`forEachOrdered`"
+            },
+            {
+              "id": "d",
+              "text": "`reduce`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`forEachOrdered` is the intended operation when the output should explicitly follow encounter order.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Drei Argumente · Ergebnistyp U"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Pipeline and demand",
+            "Parallel reduction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-17-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "eip-17-l4-q01",
+          "type": "multi",
+          "prompt": "A stream is provided as `Iterable<Integer> values = stream::iterator` for an enhanced `for` loop. Select all correct statements. More than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`next()` returns an element and advances the cursor."
+            },
+            {
+              "id": "b",
+              "text": "`hasNext()` checks whether another element follows without moving the cursor."
+            },
+            {
+              "id": "c",
+              "text": "An enhanced `for` loop over an `Iterable` uses an iterator in effect."
+            },
+            {
+              "id": "d",
+              "text": "`hasNext()` consumes the next element itself."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "An iterator uses `hasNext()` only to check whether another value follows; `next()` returns and consumes the next value. An enhanced `for` loop over an `Iterable` uses these iterator operations in effect.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Iterator und Reduktion"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Iterator",
+            "Pipeline and demand"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q02",
+          "type": "single",
+          "prompt": "The function `trim` removes whitespace at the ends, and `parse` converts a cleaned numeric string to a number. What result does `trim.andThen(parse)` produce for `\" 42 \"`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The number `42`"
+            },
+            {
+              "id": "b",
+              "text": "An error, because `parse` runs first"
+            },
+            {
+              "id": "c",
+              "text": "The string `\"42\"`"
+            },
+            {
+              "id": "d",
+              "text": "The number `0`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`andThen` runs `trim` first and passes its result to `parse`. The cleaned text `42` becomes the number 42.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Stufen zusammensetzen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "map"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q03",
+          "type": "code_output",
+          "prompt": "What value does `result` contain?\n\n```java\njava.util.Optional<Integer> result = java.util.stream.Stream.of(1, 2, 3, 4)\n    .filter(x -> x % 2 == 0)\n    .map(x -> x * x)\n    .reduce(Integer::sum);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Optional.empty()`"
+            },
+            {
+              "id": "b",
+              "text": "`Optional.of(10)`"
+            },
+            {
+              "id": "c",
+              "text": "`Optional.of(30)`"
+            },
+            {
+              "id": "d",
+              "text": "`Optional.of(20)`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The filter lets 2 and 4 through. Their squares are 4 and 16; the reduction sums them to 20.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "filter",
+            "map",
+            "reduce"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q04",
+          "type": "code_output",
+          "prompt": "What value does `length` receive with this three-argument reduction?\n\n```java\nint length = java.util.stream.Stream.of(\"ab\", \"cde\")\n    .parallel()\n    .reduce(0, (total, word) -> total + word.length(), Integer::sum);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`6`"
+            },
+            {
+              "id": "b",
+              "text": "`4`"
+            },
+            {
+              "id": "c",
+              "text": "`5`"
+            },
+            {
+              "id": "d",
+              "text": "`3`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The mapping counts the characters in both words: 2 + 3 = 5. Splitting the work in parallel and combining the partial sums does not change the result.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Drei Argumente · Ergebnistyp U"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "reduce",
+            "Parallel reduction"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q05",
+          "type": "multi",
+          "prompt": "Select all correct statements. More than one may be correct. What roles do the three arguments of `collect` have?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The combiner joins two partial containers."
+            },
+            {
+              "id": "b",
+              "text": "The Supplier creates a container."
+            },
+            {
+              "id": "c",
+              "text": "The Supplier is called exactly once during parallel processing."
+            },
+            {
+              "id": "d",
+              "text": "The accumulator modifies a container with one element."
+            },
+            {
+              "id": "e",
+              "text": "The accumulator automatically sorts each container."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "The Supplier, accumulator, and combiner create, fill, and combine containers. During parallel processing, the Supplier can provide a fresh container for each partition.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "collect · Veränderbare Ergebnisse sammeln"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "collect",
+            "Supplier, accumulator, and combiner"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q06",
+          "type": "single",
+          "prompt": "Why is a single mutable Queue as the Identity problematic in a parallel `reduce`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The combiner can accept only primitive values."
+            },
+            {
+              "id": "b",
+              "text": "Multiple partial computations could modify the same Queue."
+            },
+            {
+              "id": "c",
+              "text": "A Queue cannot store elements of type `T`."
+            },
+            {
+              "id": "d",
+              "text": "A Queue can be processed only with `findFirst`."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "A shared mutable Identity could be shared and modified by multiple partial computations. `collect` instead creates separate containers for partitions using the Supplier.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "collect · Veränderbare Ergebnisse sammeln"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "reduce",
+            "collect",
+            "Parallel reduction"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q07",
+          "type": "truefalse",
+          "prompt": "For a stream with exactly one element, the one-argument `reduce` operation calls the accumulator zero times.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "The first element is used as the starting value. If there are no further elements, the accumulator is not called.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Ein Argument · BinaryOperator"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "reduce"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q08",
+          "type": "code_output",
+          "prompt": "Which list is in `result` at the end?\n\n```java\njava.util.List<Integer> result = java.util.stream.Stream.of(\n        java.util.stream.Stream.of(1, 2),\n        java.util.stream.Stream.<Integer>empty(),\n        java.util.stream.Stream.of(3))\n    .flatMap(inner -> inner)\n    .collect(java.util.stream.Collectors.toList());\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`[1, 2]`"
+            },
+            {
+              "id": "b",
+              "text": "`[3, 2, 1]`"
+            },
+            {
+              "id": "c",
+              "text": "`[[1, 2], [], [3]]`"
+            },
+            {
+              "id": "d",
+              "text": "`[1, 2, 3]`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`flatMap` first outputs the values of the first inner stream, skips the empty stream, and then appends the value 3.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Quellen verketten und verschachtelte Streams abflachen"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "concat and flatMap",
+            "collect"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q09",
+          "type": "multi",
+          "prompt": "Select all correct statements. More than one may be correct. What requirements apply to `reduce(identity, accumulator, combiner)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The combiner associatively joins two partial results of type `U`."
+            },
+            {
+              "id": "b",
+              "text": "Identity must always have the element type `T` rather than the result type `U`."
+            },
+            {
+              "id": "c",
+              "text": "The sequential run of the teaching model calls the combiner for every element."
+            },
+            {
+              "id": "d",
+              "text": "The accumulator receives a partial result of type `U` and an element of type `T`."
+            },
+            {
+              "id": "e",
+              "text": "Identity must be neutral for the combiner."
+            }
+          ],
+          "correct": [
+            "a",
+            "d",
+            "e"
+          ],
+          "explanation": "Identity and the combiner operate on partial results of type `U`; the accumulator extends such a result with an element of type `T`. In the sequential teaching implementation, only the accumulator is used.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Drei Argumente · Ergebnistyp U"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "reduce",
+            "Parallel reduction",
+            "Supplier, accumulator, and combiner"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q10",
+          "type": "calc",
+          "prompt": "`collect` processes the values `1, 2, 3, 4` using a FIFO Queue: the Supplier creates an empty Queue, the accumulator appends at the back, and the combiner appends the right Queue to the left in order. Which two values are returned by calling `dequeue()` twice?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`2, 1`"
+            },
+            {
+              "id": "b",
+              "text": "`1, 2`"
+            },
+            {
+              "id": "c",
+              "text": "`4, 3`"
+            },
+            {
+              "id": "d",
+              "text": "`1, 3`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Collecting preserves the order 1, 2, 3, 4. A FIFO Queue removes elements from the front, so 1 is returned first, then 2.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "collect · Veränderbare Ergebnisse sammeln"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "collect",
+            "Supplier, accumulator, and combiner"
+          ]
+        },
+        {
+          "id": "eip-17-l4-q11",
+          "type": "code_output",
+          "prompt": "What value does `total` receive?\n\n```java\nint total = java.util.stream.Stream.<Integer>empty()\n    .reduce(Integer::sum)\n    .orElse(0);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`1`"
+            },
+            {
+              "id": "b",
+              "text": "`null`"
+            },
+            {
+              "id": "c",
+              "text": "`0`"
+            },
+            {
+              "id": "d",
+              "text": "A `NoSuchElementException`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Reducing an empty stream produces `Optional.empty()`. `orElse(0)` supplies the fallback value 0.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Ein Argument · BinaryOperator"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "reduce",
+            "Optional"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-17-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Practice: Streams that think ahead",
+      "questions": [
+        {
+          "id": "eip-17-l5-q01",
+          "type": "single",
+          "prompt": "You are building a timetable search: departures are sorted by time. You want to consider only departures after 6 p.m. and display the first match. Which approach is appropriate?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`flatMap` turns every departure into a stream of delays."
+            },
+            {
+              "id": "b",
+              "text": "`filter` lets departures after 6 p.m. through; `findFirst` takes the first match."
+            },
+            {
+              "id": "c",
+              "text": "`reduce` folds all departures into a total."
+            },
+            {
+              "id": "d",
+              "text": "`map` turns every departure into a label; `forEach` displays all labels."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`filter` skips departures that do not match; `findFirst` requests results only until the first match is found. This uses the pull model and ends the search early.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Pipeline und Bedarf"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Java streams",
+            "filter",
+            "Pull model"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q02",
+          "type": "single",
+          "prompt": "You are developing a course planner. Each course has a list of rooms; for an overview, one stream should contain all the rooms from all courses. Which operation is appropriate?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`concat`: joins exactly two individual rooms."
+            },
+            {
+              "id": "b",
+              "text": "`flatMap`: maps each course to its room stream and flattens the streams into one stream."
+            },
+            {
+              "id": "c",
+              "text": "`filter`: removes courses that have more than one room."
+            },
+            {
+              "id": "d",
+              "text": "`map`: maps each course to its respective room stream; the result remains a stream of streams."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`flatMap` combines mapping to inner streams with flattening. This gives the course planner a single sequence of rooms instead of a sequence of room lists.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Quellen verketten und verschachtelte Streams abflachen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "flatMap",
+            "map"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q03",
+          "type": "estimate",
+          "prompt": "A sequential stream processes the list `[1, 3, 2, 5, 1]` with `filter(h > 1)`, then subtracts 1 from each value with `map`, and takes the first match with `findFirst`. `filter` discards values up to the first matching value; `findFirst` then ends the search. How many elements from the source list are requested?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 5,
+            "step": 1,
+            "answer": 2,
+            "tolerance": 0,
+            "unit": "Elements",
+            "scale": "linear"
+          },
+          "explanation": "The first value, `1`, fails the filter; the second value, `3`, passes it and is mapped to `2`. The first match is now known, so 2 source elements are requested.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Pipeline und Bedarf"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "filter",
+            "map",
+            "Pull model"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q04-r1",
+          "type": "single",
+          "prompt": "Which statement is valid for the following Java stream? `names` is a `List` with three elements and a known size. `map` maps each element to exactly one element; `count()` returns the number of elements. Java streams may skip intermediate operations if doing so does not affect the terminal operation's result.",
+          "context": {
+            "type": "code",
+            "content": "List<String> names = List.of(\"Ada\", \"Bela\", \"Cem\");\nlong count = names.stream()\n    .map(name -> {\n        log(name);\n        return name;\n    })\n    .count();",
+            "language": "java",
+            "caption": "A `map` with a side effect before `count()`"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The mapper must run for every element, so `log` is guaranteed to be called three times."
+            },
+            {
+              "id": "b",
+              "text": "`count()` cannot determine the count because the mapper has a side effect."
+            },
+            {
+              "id": "c",
+              "text": "If the mapper is skipped, `count()` must return 0."
+            },
+            {
+              "id": "d",
+              "text": "`count()` may return 3 without calling the mapper; therefore, calls to `log` are not guaranteed."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The list has a known size, and `map` preserves the number of elements. Therefore, `count()` can return 3 directly without running the mapper. Side effects in `log` are not guaranteed.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Zwischenoperationen · map, filter, concat und flatMap"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Java streams",
+            "count",
+            "Intermediate operation optimization",
+            "Side effects"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q05",
+          "type": "single",
+          "prompt": "You are processing packages. For each package, first print a shipping label, then log its storage in the warehouse. Both actions are `Consumer`. Which concept runs the two actions for each package in this order?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`map`: replaces the Consumer with a new package value."
+            },
+            {
+              "id": "b",
+              "text": "`andThen`: runs the existing Consumer and then the additional one."
+            },
+            {
+              "id": "c",
+              "text": "`filter`: runs the second Consumer only for matching packages."
+            },
+            {
+              "id": "d",
+              "text": "`concat`: joins the two actions as data sources."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`Consumer.andThen` links two actions for the same element: the existing action first, then the additional one. This puts label printing and warehouse logging in the desired order.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Terminaloperationen · Optional und Consumer"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Consumer"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q06",
+          "type": "estimate",
+          "prompt": "A music app flattens the track lists of several albums into one stream. The three albums contain 4, 0, and 3 tracks. How many tracks does the flattened stream contain?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 12,
+            "step": 1,
+            "answer": 7,
+            "tolerance": 0,
+            "unit": "Tracks",
+            "scale": "linear"
+          },
+          "explanation": "Flattening outputs all tracks from the inner streams one after another. The count is 4 + 0 + 3 = 7 tracks.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Quellen verketten und verschachtelte Streams abflachen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "flatMap"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q07",
+          "type": "single",
+          "prompt": "A server collects orders processed in parallel into a FIFO Queue. Each partition needs its own empty Queue; orders are appended at the back, and the partial Queues are then joined in order. Which approach is appropriate?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`map`, so that each order is converted into a new Queue."
+            },
+            {
+              "id": "b",
+              "text": "`collect` with a Supplier for new Queues, an accumulator to append items, and a combiner to join them."
+            },
+            {
+              "id": "c",
+              "text": "`findFirst`, so that the first order is placed in the Queue."
+            },
+            {
+              "id": "d",
+              "text": "`reduce` with a single mutable Queue as the shared starting value for all partitions."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`collect` creates separate containers with the Supplier, modifies them with the accumulator, and joins them with the combiner. A shared mutable starting value in `reduce` could be modified by multiple partial computations in parallel.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "collect · Veränderbare Ergebnisse sammeln"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "collect",
+            "Supplier",
+            "Combiner"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q08",
+          "type": "estimate",
+          "prompt": "A parallel `collect` run has created exactly 4 partial Queues. Each combiner call joins two still separate partial Queues and replaces them with one combined Queue. How many combiner calls are needed to leave one Queue?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 7,
+            "step": 1,
+            "answer": 3,
+            "tolerance": 0,
+            "unit": "Combiner calls",
+            "scale": "linear"
+          },
+          "explanation": "Each call reduces the number of separate Queues by 1. Going from 4 to 1 takes 4 − 1 = 3 combiner calls.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "collect · Veränderbare Ergebnisse sammeln"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "collect",
+            "Combiner"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q09",
+          "type": "single",
+          "prompt": "You are building a calendar feed from two streams of the same type: first all of today's events from calendar A, then all events from calendar B. Which operation appends the second source after the first?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`filter`: removes events that are not in calendar A."
+            },
+            {
+              "id": "b",
+              "text": "`flatMap`: maps each element to an inner stream and flattens it."
+            },
+            {
+              "id": "c",
+              "text": "`reduce`: uses the first event as the starting value for a combination."
+            },
+            {
+              "id": "d",
+              "text": "`concat`: returns the elements from the first source first, then those from the second."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`concat` returns the elements from the first source first, then those from the second. This preserves the desired order of the two calendars.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Quellen verketten und verschachtelte Streams abflachen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "concat"
+          ]
+        },
+        {
+          "id": "eip-17-l5-q10",
+          "type": "truefalse",
+          "prompt": "A seat search uses `findFirst()`, which returns an `Optional` containing the first match or an empty `Optional`. Is this correct: `findFirst().get()` is safe even when no seat is available, because `Optional` handles the absence?",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`get()` on an empty `Optional` throws `NoSuchElementException`. If no available seat is a meaningful outcome, `orElse` can provide a fallback value.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO17.md",
+            "heading": "Terminaloperationen · Optional und Consumer"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Optional"
+          ]
+        }
+      ]
+    }
+  ]
+}
