@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-24",
+  "module": "ERA",
+  "unitNumber": 24,
+  "unitTitle": "Multicycle RISC-V: Control Unit and Instruction Execution",
+  "sourceSha": "ff6f19e0941d7ad4437d9a1196aec23f45c12632b0cc28b946ce53a07be3e8fe",
+  "overview": "This unit covers a multicycle RISC-V processor that divides instructions into steps executed over several clock cycles. A main finite-state machine (Main FSM) controls the state sequences and the selection and write signals; intermediate registers (Zwischenregister) hold values between cycles. Shared hardware saves resources but affects cycle count, execution time, and the ability to use pipelining.",
+  "entries": [
+    {
+      "id": "era-24-k01",
+      "term": "Multicycle RISC-V",
+      "kind": "concept",
+      "short": "A multicycle RISC-V processor executes an instruction over several clock cycles, performing one step per cycle.",
+      "explanation": "Each cycle handles one part of the instruction, such as fetch, decoding, address calculation, memory access, or writeback. Intermediate registers hold results until later steps need them. After decoding, different instruction classes follow different state sequences.",
+      "example": "`lw` takes five cycles, `sw` takes four, and `beq` takes three cycles.",
+      "pitfalls": [
+        "Using multiple cycles per instruction does not mean that each cycle is automatically as long as a cycle in a single-cycle processor.",
+        "The number of cycles depends on the instruction’s execution sequence."
+      ],
+      "related": [
+        "Single-cycle and multicycle cost",
+        "Intermediate registers (Zwischenregister)",
+        "Main FSM"
+      ],
+      "heading": "Multicycle-RISC-V"
+    },
+    {
+      "id": "era-24-k02",
+      "term": "Single-cycle and multicycle cost (Single-Cycle- und Multicycle-Aufwand)",
+      "kind": "concept",
+      "short": "The single-cycle datapath sets the clock period according to the longest instruction path, while a multicycle datapath divides the work into shorter steps.",
+      "explanation": "In the single-cycle model, an instruction such as `lw` must complete fetch, address calculation, memory access, and writeback within one cycle; this long path therefore determines the duration of every cycle. Instruction and data memories must be separate because the load accesses both in one cycle; in addition to the ALU, two adders are used for the PC path. In the multicycle model, shorter steps can allow a shorter clock period, while fetch and data access occur in different cycles, so a shared memory is sufficient.",
+      "example": "A multicycle `lw` can take five shorter cycles instead of performing all steps in one long cycle.",
+      "pitfalls": [
+        "A shorter clock period alone does not prove that the total instruction execution time is shorter.",
+        "The longest path determines the clock period in the single-cycle model, not the average instruction execution time."
+      ],
+      "related": [
+        "Single-cycle processor",
+        "Critical path",
+        "Shared ALU and shared memory"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k03",
+      "term": "Architectural state",
+      "kind": "definition",
+      "short": "Architectural state is the state that the executing program can observe through the architecture.",
+      "explanation": "In the model considered here, the PC, the 32-register register file, and memory are part of the architectural state. Changes to them affect subsequent program execution or values readable by the program. In this model, memory contains both instructions and data.",
+      "example": "After `addi x5, x0, 7`, the architecturally visible register `x5` contains the value 7.",
+      "pitfalls": [
+        "Not every internal processor register is part of the architectural state.",
+        "In this model, the PC is explicitly treated as part of this state."
+      ],
+      "related": [
+        "Nonarchitectural state",
+        "Register file",
+        "Program counter and instruction memory"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k04",
+      "term": "Nonarchitectural state",
+      "kind": "definition",
+      "short": "Nonarchitectural state comprises internal processor values that the program does not directly see as register or memory state.",
+      "explanation": "In the multicycle model, this includes the intermediate registers `Instr`, `OldPC`, `A`, `WriteData`, `ALUOut`, and `Data`, as well as the state of the Main FSM. These values hold information between cycles or control the execution sequence. They are implementation details and may be arranged differently in another microarchitecture.",
+      "example": "`ALUOut` can buffer a calculated branch target until the later PC update.",
+      "pitfalls": [
+        "Nonarchitectural does not mean that a value is unimportant for execution.",
+        "`PC`, the register file, and memory count as architectural state in this model."
+      ],
+      "related": [
+        "Architectural state",
+        "Intermediate registers",
+        "Main FSM"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k05",
+      "term": "Intermediate registers (Zwischenregister)",
+      "kind": "concept",
+      "short": "Intermediate registers store results or operands needed by a later cycle of the same instruction.",
+      "explanation": "`Instr` holds the machine word read during fetch for decoding and subsequent cycles. `OldPC` stores the address of the current instruction before fetch increments the PC; `A` and `WriteData` hold the values read from `rs1` and `rs2`. `ALUOut` buffers an ALU result, and `Data` buffers a read memory word until writeback. At a clock edge, an old buffered value can still be used while a new ALU result is captured in `ALUOut`.",
+      "example": "For `lw`, the calculated address is held in `ALUOut` until the memory access occurs in the following state.",
+      "pitfalls": [
+        "`OldPC` is the address of the current instruction, not the PC already incremented by four.",
+        "A buffer such as `Data` holds the value; it does not perform a memory access itself."
+      ],
+      "related": [
+        "Nonarchitectural state",
+        "Clock edge",
+        "Register"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k06",
+      "term": "Main FSM",
+      "kind": "definition",
+      "short": "The Main FSM stores the current step as a state and generates the corresponding control signals.",
+      "explanation": "The Main FSM receives the opcode and determines the next state based on the instruction and current state. It generates cycle-dependent select signals and write enables, for example for registers, memory, or the PC. This configures the same datapath for different operations at each step.",
+      "example": "After decode, the FSM branches to address calculation for `lw` and to comparison for `beq`.",
+      "pitfalls": [
+        "The Main FSM is the control unit; it is not the same as the ALU or the datapath.",
+        "The FSM state is part of the nonarchitectural state."
+      ],
+      "related": [
+        "Finite-state machine (Endlicher Automat)",
+        "State transition (Zustandsübergang)",
+        "Nonarchitectural state"
+      ],
+      "heading": "Motivation und Zustandselemente"
+    },
+    {
+      "id": "era-24-k07",
+      "term": "ALUSrcA and ALUSrcB",
+      "kind": "notation",
+      "short": "`ALUSrcA` and `ALUSrcB` select the two input sources for the shared ALU.",
+      "explanation": "`ALUSrcA` selects the PC with `00`, `OldPC` with `01`, and the buffered register value `A` with `10`. `ALUSrcB` selects `WriteData` with `00`, `ImmExt` with `01`, and the constant 4 with `10`. These codes determine whether the ALU calculates, for example, PC+4, an effective address, a branch target, or a register result.",
+      "example": "For `A + ImmExt` when calculating the address for `lw`, the settings are `ALUSrcA=10` and `ALUSrcB=01`.",
+      "pitfalls": [
+        "`WriteData` is the buffered value of `rs2`, not the contents of the memory word.",
+        "The select values describe the ALU inputs, not the source of the Result bus."
+      ],
+      "related": [
+        "AdrSrc and ResultSrc",
+        "Intermediate registers",
+        "ALU"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k08",
+      "term": "AdrSrc and ResultSrc",
+      "kind": "notation",
+      "short": "`AdrSrc` selects the memory address, and `ResultSrc` selects the source of the Result bus.",
+      "explanation": "`AdrSrc=0` connects the PC to the memory address input; `AdrSrc=1` connects the Result bus to it. `ResultSrc=00` selects the buffered `ALUOut`, `01` selects the buffered memory word `Data`, and `10` selects the direct `ALUResult`. The Result bus can provide the next PC value, the memory address, or data to write to the register file.",
+      "example": "In S3 MemRead, `AdrSrc=1` selects the Result bus as the memory address; with `ResultSrc=00`, it supplies the load target buffered in `ALUOut`.",
+      "pitfalls": [
+        "`AdrSrc` and `ResultSrc` control different selection points.",
+        "`ALUOut` is a stored result, while `ALUResult` comes directly from the current ALU calculation."
+      ],
+      "related": [
+        "ALUSrcA and ALUSrcB",
+        "Intermediate registers",
+        "Writeback and ResultSrc"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k09",
+      "term": "PCUpdate and PCWrite",
+      "kind": "notation",
+      "short": "`PCUpdate` requests an unconditional PC update, while `PCWrite` is the PC’s actual write enable.",
+      "explanation": "The actual enable is given by the equation $\\mathrm{PCWrite}=\\mathrm{PCUpdate}\\lor(\\mathrm{Branch}\\land\\mathrm{Zero})$. `PCUpdate` enables, for example, advancing to PC+4 or loading a branch target. For a branch, the PC is written only if `Branch` is active and `Zero` equals 1.",
+      "example": "In S10 BEQ, `Branch=1`; when the operands are equal, `Zero=1` and therefore `PCWrite=1`.",
+      "pitfalls": [
+        "`Branch=1` alone is not enough to update the PC when `Zero=0`.",
+        "For a branch that is not taken, the PC set to PC+4 during fetch remains unchanged."
+      ],
+      "related": [
+        "Control states S0–S10",
+        "Instruction sequence for BEQ",
+        "PCSrc and state transition"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k10",
+      "term": "IRWrite, RegWrite, and MemWrite",
+      "kind": "notation",
+      "short": "These enable signals enable writes to the instruction register, register file, and memory, respectively.",
+      "explanation": "`IRWrite` stores the machine word read during fetch in `Instr` and the current PC address in `OldPC`. `RegWrite` enables writing a result to the register file; `MemWrite` enables a memory write. In states that do not need an enable, its value is 0.",
+      "example": "For `sw`, `MemWrite` is activated in state S5; the memory receives the previously buffered value of `rs2` as write data.",
+      "pitfalls": [
+        "For `sw`, the write data comes from `WriteData`, that is, from `rs2`, not from `rd`.",
+        "A selected data value is stored only when the corresponding enable is active."
+      ],
+      "related": [
+        "Intermediate registers",
+        "Instruction sequence for SW",
+        "Register file"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k11",
+      "term": "Instruction decoder, ImmSrc, and Extend",
+      "kind": "method",
+      "short": "The instruction decoder selects the immediate format, and Extend assembles the sign-extended immediate.",
+      "explanation": "The combinational instruction decoder determines `ImmSrc`: `00` for I-type, `01` for S-type, `10` for B-type, and `11` for J-type; for R-type, the value is `XX` because no immediate is needed. Extend assembles the immediate bits for the selected format and sign-extends the result to the data width. For B- and J-type immediates, a low-order zero bit is appended before sign extension.",
+      "example": "For `beq`, `ImmSrc=10` is selected; Extend forms the B-type immediate, including the low-order zero bit.",
+      "pitfalls": [
+        "`XX` for R-type marks a value as unused, not as a particular immediate format.",
+        "The zero bit for B- and J-type immediates is inserted before sign extension."
+      ],
+      "related": [
+        "RISC-V instruction formats",
+        "Immediate generator and sign extension",
+        "Instruction sequence for BEQ"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k12",
+      "term": "ALU decoder and ALUControl",
+      "kind": "method",
+      "short": "The ALU decoder maps `ALUOp` and function bits to the control code `ALUControl`.",
+      "explanation": "For `ALUOp=00`, the ALU selects addition (`ALUControl=000`); for `ALUOp=01`, it selects subtraction (`001`); and for `ALUOp=10`, the function bits determine the operation. For `funct3=000`, the operation is ADD unless `op[5]=1` and `funct7[5]=1`; in that case, SUB is selected. `funct3=010`, `110`, and `111` select SLT (`101`), OR (`011`), and AND (`010`), respectively. For I-ALU instructions, `op[5]=0` prevents an immediate bit at position 30 from being misinterpreted as the SUB indicator.",
+      "example": "For an R-type subtraction with `funct3=000`, `op[5]=1`, and `funct7[5]=1`, the decoder selects SUB.",
+      "pitfalls": [
+        "`ALUOp` provides a broad instruction; `ALUControl` determines the specific ALU operation.",
+        "For I-ALU instructions, bits in the upper half of the instruction belong to the immediate."
+      ],
+      "related": [
+        "ALU",
+        "ALU and ALUControl",
+        "RISC-V instruction formats"
+      ],
+      "heading": "Auswahl- und Schreibsignale"
+    },
+    {
+      "id": "era-24-k13",
+      "term": "Control states S0–S10 (Steuerzustände S0–S10)",
+      "kind": "notation",
+      "short": "`S0` through `S10` denote the steps of the multicycle datapath and their associated control signals.",
+      "explanation": "The ALU tuples give values in the order `(ALUSrcA, ALUSrcB, ALUOp)`. The table shows the main data movements and signals for each state. Enables not listed are 0; select values not listed are don't-cares.",
+      "example": "| State | Action and key signals |\n|---|---|\n| S0 Fetch | `Instr ← Mem[PC]`, `OldPC ← PC`, `PC ← PC+4`; tuple `(00,10,00)`, `AdrSrc=0`, `ResultSrc=10`, `IRWrite`, `PCUpdate` |\n| S1 Decode | `A ← rs1`, `WriteData ← rs2`, `ALUOut ← OldPC+ImmExt`; tuple `(01,01,00)` |\n| S2 MemAdr | `ALUOut ← A+ImmExt`; tuple `(10,01,00)` |\n| S3 MemRead | `Data ← Mem[ALUOut]`; `AdrSrc=1`, `ResultSrc=00` |\n| S4 MemWB | `rd ← Data`; `ResultSrc=01`, `RegWrite` |\n| S5 MemWrite | `Mem[ALUOut] ← WriteData`; `AdrSrc=1`, `ResultSrc=00`, `MemWrite` |\n| S6 ExecuteR | `ALUOut ← A op WriteData`; tuple `(10,00,10)` |\n| S7 ALUWB | `rd ← ALUOut`; `ResultSrc=00`, `RegWrite` |\n| S8 ExecuteI | `ALUOut ← A op ImmExt`; tuple `(10,01,10)` |\n| S9 JAL | PC uses the old `ALUOut`; at the same time `ALUOut ← OldPC+4`; tuple `(01,10,00)`, `ResultSrc=00`, `PCUpdate` |\n| S10 BEQ | ALU compares `A` and `WriteData`; tuple `(10,00,01)`, `ResultSrc=00`, `Branch` |",
+      "pitfalls": [
+        "Enables not listed, such as `RegWrite`, `MemWrite`, `IRWrite`, `PCUpdate`, and `Branch`, are 0.",
+        "In S9, the PC uses the old `ALUOut`, while the new ALU result is stored in `ALUOut` at the same clock edge."
+      ],
+      "related": [
+        "Main FSM",
+        "ALUSrcA and ALUSrcB",
+        "Instruction sequence for LW",
+        "Instruction sequence for JAL"
+      ],
+      "heading": "Vollständiger Zustandsautomat"
+    },
+    {
+      "id": "era-24-k14",
+      "term": "Instruction sequence for LW (Instruktionsablauf für LW)",
+      "kind": "method",
+      "short": "A `lw` goes through fetch, decode, address calculation, memory read, and register writeback in five cycles.",
+      "explanation": "The sequence is S0 → S1 → S2 → S3 → S4. Address calculation, memory access, and writeback occur in separate steps. The effective address and the read word are buffered across clock cycles.",
+      "example": "For `lw x5, 12(x6)`, S2 calculates the address `x6+12` and stores it in `ALUOut`; S3 reads the word into `Data`; S4 writes it to `x5`.",
+      "pitfalls": [
+        "The memory access uses the address buffered in `ALUOut`.",
+        "During writeback, the memory word buffered in `Data` is written to `rd`."
+      ],
+      "related": [
+        "Control states S0–S10",
+        "Intermediate registers",
+        "AdrSrc and ResultSrc"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k15",
+      "term": "Instruction sequence for SW (Instruktionsablauf für SW)",
+      "kind": "method",
+      "short": "A `sw` calculates the effective address and writes the buffered value of `rs2` to memory in four cycles.",
+      "explanation": "The sequence is S0 → S1 → S2 → S5. It uses the same address calculation as `lw`, but needs neither a separate read cycle nor register writeback. The memory receives `WriteData`, which contains the previously read and buffered contents of `rs2`.",
+      "example": "For `sw x5, 12(x6)`, S2 calculates the address `x6+12`; S5 writes the buffered contents of `x5` to that address.",
+      "pitfalls": [
+        "The store data word comes from `rs2`, not `rd`.",
+        "The memory address is calculated before the write state and held in `ALUOut`."
+      ],
+      "related": [
+        "Control states S0–S10",
+        "Intermediate registers",
+        "IRWrite, RegWrite, and MemWrite"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k16",
+      "term": "Instruction sequence for R-ALU and I-ALU",
+      "kind": "method",
+      "short": "R-ALU and I-ALU instructions take four cycles and differ in the ALU’s second operand.",
+      "explanation": "Both sequences begin with fetch and decode and end by writing the result to `rd`. R-ALU uses S6 for `A op WriteData`; I-ALU uses S8 instead for `A op ImmExt`. Writeback occurs in S7 in both cases.",
+      "example": "The sequence is S0 → S1 → S6 → S7 for R-ALU and S0 → S1 → S8 → S7 for I-ALU; examples of I-ALU instructions include `addi`, `andi`, `ori`, and `slti`.",
+      "pitfalls": [
+        "R-ALU uses two register operands; I-ALU uses an immediate as its second operand.",
+        "The immediate operation is performed in S8, not S6."
+      ],
+      "related": [
+        "Control states S0–S10",
+        "ALUSrcA and ALUSrcB",
+        "ALU decoder and ALUControl"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k17",
+      "term": "Instruction sequence for BEQ (Instruktionsablauf für BEQ)",
+      "kind": "method",
+      "short": "`beq` calculates the branch target during decode and loads it into the PC in the third cycle if the operands are equal.",
+      "explanation": "The sequence is S0 → S1 → S10. During fetch, the PC is first incremented to the next instruction. Decode already calculates `OldPC+ImmExt` and buffers the target in `ALUOut`; in the comparison cycle, the ALU subtracts the register values and sets `Zero` if they are equal.",
+      "example": "In S10, the PC loads the target from `ALUOut` when `Zero=1`; when `Zero=0`, it remains at the next-instruction address set during fetch.",
+      "pitfalls": [
+        "In the comparison cycle, the ALU performs the comparison while `ALUOut` holds the previously calculated target.",
+        "A branch that is not taken does not reset the PC to the address of the branch instruction."
+      ],
+      "related": [
+        "PCUpdate and PCWrite",
+        "Control states S0–S10",
+        "Instruction decoder, ImmSrc, and Extend"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k18",
+      "term": "Instruction sequence for JAL (Instruktionsablauf für JAL)",
+      "kind": "method",
+      "short": "`jal` calculates the jump target during decode, loads it into the PC in S9, and then writes the link address to `rd`.",
+      "explanation": "The sequence is S0 → S1 → S9 → S7. `OldPC` preserves the address of the JAL instruction, so both the PC-relative target and the return address are relative to that address. In S9, the PC consumes the old target buffered in `ALUOut`, while the ALU simultaneously calculates `OldPC+4` and stores it in `ALUOut` at the clock edge.",
+      "example": "S1 buffers `OldPC+ImmExt` as the target in `ALUOut`; S9 loads this target into the PC and buffers `OldPC+4`; S7 writes the link address to `rd`.",
+      "pitfalls": [
+        "In S9, the PC uses the old `ALUOut` while a new ALU result is stored in `ALUOut`.",
+        "The jump target and the link address are two different values."
+      ],
+      "related": [
+        "JAL link address",
+        "Intermediate registers",
+        "PCUpdate and PCWrite"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k19",
+      "term": "JAL link address (JAL-Linkadresse)",
+      "kind": "definition",
+      "short": "The link address for `jal` is `OldPC+4` and is stored in `rd` so that the program can return to it.",
+      "explanation": "`OldPC` preserves the address of the JAL instruction even though fetch has already incremented the PC. The return address is calculated in state S9 and buffered in `ALUOut`. S7 then writes this value to `rd`.",
+      "example": "If `jal x1, ziel` is at address `0x100`, `0x104` is written to `x1` as the link address.",
+      "pitfalls": [
+        "The link address is not the jump target.",
+        "The address of the JAL instruction, `OldPC`, is used for the calculation."
+      ],
+      "related": [
+        "Instruction sequence for JAL",
+        "Intermediate registers",
+        "Return address"
+      ],
+      "heading": "Schritte pro Befehl"
+    },
+    {
+      "id": "era-24-k20",
+      "term": "Shared ALU and shared memory (Gemeinsame ALU und gemeinsamer Speicher)",
+      "kind": "concept",
+      "short": "The multicycle datapath uses the same ALU and memory in different cycles for different tasks.",
+      "explanation": "The ALU calculates, among other things, PC+4, branch and JAL targets, effective memory addresses, arithmetic results, and comparisons. Fetch and data access occur in different cycles, so in this model one memory can hold both instructions and data. Sharing these components saves hardware compared with using separate units.",
+      "example": "The ALU can calculate PC+4 in one cycle and a load address in a later cycle.",
+      "pitfalls": [
+        "Shared hardware cannot perform two independent tasks simultaneously in the same cycle.",
+        "The shared ALU requires control signals to select its operands and results."
+      ],
+      "related": [
+        "Multicycle RISC-V",
+        "ALUSrcA and ALUSrcB",
+        "AdrSrc and ResultSrc",
+        "Von Neumann architecture"
+      ],
+      "heading": "Zeit und Hardware abwägen"
+    },
+    {
+      "id": "era-24-k21",
+      "term": "Cycle count, clock period, and execution time (Taktzahl, Taktperiode und Laufzeit)",
+      "kind": "concept",
+      "short": "Execution time depends on both the average number of cycles per instruction and the clock period.",
+      "explanation": "For a program with $N$ instructions, an average cycle count of $\\overline{C}$ per instruction, and a clock period of $T_{clk}$, $T=N\\cdot\\overline{C}\\cdot T_{clk}$. Multicycle can allow a shorter clock period, but it increases the number of cycles per instruction compared with a single-cycle model. Both factors must therefore be considered together when determining execution time.",
+      "example": "An instruction that takes five cycles of 2 ns each has an execution time of 10 ns.",
+      "pitfalls": [
+        "A shorter clock period does not automatically mean shorter instruction execution time.",
+        "The cycle count can vary between instruction classes."
+      ],
+      "related": [
+        "Multicycle RISC-V",
+        "Single-cycle and multicycle cost",
+        "Critical path"
+      ],
+      "heading": "Zeit und Hardware abwägen"
+    },
+    {
+      "id": "era-24-k22",
+      "term": "Resource conflicts and pipelining (Ressourcenkonflikte und Pipelining)",
+      "kind": "concept",
+      "short": "Sharing hardware saves units but makes it harder to execute different instructions simultaneously in a pipeline.",
+      "explanation": "Pipelining overlaps steps from multiple instructions. If those steps need the same ALU or memory in the same cycle, a resource conflict occurs because a shared unit cannot perform the competing operations simultaneously. Pipelining is therefore impossible or difficult in the described structure; separate resources could reduce conflicts but would require more hardware.",
+      "example": "A fetch and a data access cannot occur simultaneously in a shared memory.",
+      "pitfalls": [
+        "A resource conflict occurs when the same hardware is used by competing operations in the same cycle.",
+        "How well multicycle execution combines with pipelining depends on the specific resource structure."
+      ],
+      "related": [
+        "Shared ALU and shared memory",
+        "Multicycle RISC-V",
+        "Single-cycle and multicycle cost"
+      ],
+      "heading": "Zeit und Hardware abwägen"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-08T00:56:05.617Z"
+  }
+}

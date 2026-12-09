@@ -1,0 +1,2002 @@
+{
+  "schemaVersion": 1,
+  "id": "era-24",
+  "module": "ERA",
+  "number": 24,
+  "slug": "multicycle-risc-v-steuerwerk-ablauf",
+  "title": "Multicycle RISC-V: Control Unit and Execution",
+  "summary": "A multicycle processor (Multicycle-Prozessor) divides instructions across multiple cycles and stores intermediate results in additional registers. The main finite-state machine (Main FSM) controls the steps and shares hardware across different tasks. This unit covers signal selection and the execution sequences for loads, stores, ALU instructions, branches, and jumps.",
+  "concepts": [
+    "Multicycle RISC-V",
+    "Main FSM",
+    "Architectural State",
+    "Nonarchitectural State",
+    "Intermediate registers (Zwischenregister)",
+    "ALUSrcA and ALUSrcB",
+    "AdrSrc and ResultSrc",
+    "PCUpdate and PCWrite",
+    "ImmSrc and Extend",
+    "ALU decoder (ALU-Decoder)",
+    "Instruction sequences (Instruktionsabläufe)",
+    "JAL link address (JAL-Linkadresse)",
+    "Shared ALU and memory (gemeinsame ALU und Speicher)",
+    "Clock period and execution time (Taktperiode und Laufzeit)",
+    "Resource conflicts and pipelining (Ressourcenkonflikte und Pipelining)"
+  ],
+  "keyFacts": [
+    "A multicycle instruction is divided into several cycles, each with one step.",
+    "The Main FSM stores the current step as its state and controls cycle-dependent select and enable signals.",
+    "In the model, the PC, register file, and memory form the architectural state visible to the program.",
+    "Instr, OldPC, A, WriteData, ALUOut, Data, and the FSM state are additional nonarchitectural state.",
+    "OldPC saves the address of the current instruction before Fetch increments the PC.",
+    "Instr holds the fetched machine word for decoding and subsequent cycles.",
+    "AdrSrc selects the PC or Result as the memory address; ResultSrc selects ALUOut, Data, or ALUResult as the source for the Result bus.",
+    "PCWrite = PCUpdate ∨ (Branch ∧ Zero).",
+    "ImmSrc selects the I, S, B, or J format; for B- and J-format immediates, a zero bit is appended before sign extension.",
+    "The instruction decoder determines ImmSrc; the ALU decoder generates ALUControl from ALUOp and the function bits.",
+    "LW passes through S0, S1, S2, S3, and S4 and takes five cycles.",
+    "SW passes through S0, S1, S2, and S5 and takes four cycles.",
+    "R-ALU and I-ALU instructions take four cycles; I-ALU uses ImmExt as its second operand.",
+    "BEQ takes three cycles. Decode already calculates the branch target; during the comparison cycle, it is loaded into the PC if Zero=1.",
+    "JAL takes four cycles. S9 loads the target from ALUOut into the PC and simultaneously buffers OldPC+4 as the link address.",
+    "In the multicycle processor, Fetch and data access take place in different cycles, so the model needs only one shared instruction and data memory.",
+    "Execution time depends on both the average number of cycles per instruction and the clock period.",
+    "Sharing resources saves hardware, but makes pipelining difficult in this particular structure."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+    "sha256": "ff6f19e0941d7ad4437d9a1196aec23f45c12632b0cc28b946ce53a07be3e8fe",
+    "commit": "76781296c4643925e5a8ab8eadd6ca0b2d358576"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-08T00:41:45.689Z",
+    "review": {
+      "checked": 43,
+      "fixed": 2,
+      "removed": 0,
+      "notes": "Geprüft: 43 Fragen. Korrigiert: Branch-Ziel bei OldPC=200 ist 216 (Option b), nicht 220; die Boss-Frage zum FSM-Übergang erhielt die nötigen Übergangsdaten im Kontext."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-24-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Fundamentals",
+      "questions": [
+        {
+          "id": "era-24-l1-q01",
+          "type": "single",
+          "prompt": "What characterizes a multicycle processor?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The PC is updated only at the end of a program."
+            },
+            {
+              "id": "b",
+              "text": "Each instruction is executed in parallel on its own ALU."
+            },
+            {
+              "id": "c",
+              "text": "Each instruction is fully executed in exactly one cycle."
+            },
+            {
+              "id": "d",
+              "text": "An instruction is divided into several cycles, each with one step."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "In a multicycle processor, an instruction is spread across several cycles. The Main FSM keeps track of which step is currently being executed.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Multicycle-RISC-V"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Multicycle RISC-V",
+            "Main FSM"
+          ]
+        },
+        {
+          "id": "era-24-l1-q02",
+          "type": "multi",
+          "prompt": "Which elements belong to the architectural state, that is, the state visible to the executing program? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The register file"
+            },
+            {
+              "id": "b",
+              "text": "The ALUOut intermediate register"
+            },
+            {
+              "id": "c",
+              "text": "The memory"
+            },
+            {
+              "id": "d",
+              "text": "The PC"
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "In the model, the PC, register file, and memory are the visible program state. ALUOut only buffers an intermediate result and belongs to the nonarchitectural state.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Architectural State",
+            "Nonarchitectural State",
+            "Intermediate registers"
+          ]
+        },
+        {
+          "id": "era-24-l1-q03",
+          "type": "single",
+          "prompt": "What is `OldPC` stored for in the multicycle datapath?",
+          "options": [
+            {
+              "id": "a",
+              "text": "As a copy of the value in register `rs1`"
+            },
+            {
+              "id": "b",
+              "text": "As the address of the most recently read data word"
+            },
+            {
+              "id": "c",
+              "text": "As a counter for the number of cycles in an instruction"
+            },
+            {
+              "id": "d",
+              "text": "As the address of the current instruction before Fetch increments the PC"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`OldPC` preserves the instruction address before the Fetch increment. Among other things, it serves as the base for branch, jump, and link calculations.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Intermediate registers",
+            "Architectural State"
+          ]
+        },
+        {
+          "id": "era-24-l1-q04",
+          "type": "truefalse",
+          "prompt": "`IRWrite` saves the instruction in `Instr` and the current instruction address in `OldPC` during Fetch.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`IRWrite` enables saving `Instr` and `OldPC` during Fetch so that both values remain available in later cycles.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Intermediate registers",
+            "Main FSM"
+          ]
+        },
+        {
+          "id": "era-24-l1-q05",
+          "type": "cloze",
+          "prompt": "For `ResultSrc=01`, the Result mux sends the buffered memory word from ___ to the Result bus.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`ALUOut`"
+            },
+            {
+              "id": "b",
+              "text": "`Data`"
+            },
+            {
+              "id": "c",
+              "text": "`OldPC`"
+            },
+            {
+              "id": "d",
+              "text": "`ALUResult` directly"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`ResultSrc=01` selects `Data`, the memory word that was read. `ALUOut` is the buffered ALU source for `ResultSrc=00`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "AdrSrc and ResultSrc",
+            "Intermediate registers"
+          ]
+        },
+        {
+          "id": "era-24-l1-q06",
+          "type": "single",
+          "prompt": "What does `AdrSrc=1` select as the memory address?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The Result bus"
+            },
+            {
+              "id": "b",
+              "text": "The constant address 4"
+            },
+            {
+              "id": "c",
+              "text": "The PC"
+            },
+            {
+              "id": "d",
+              "text": "The contents of `rs2`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`AdrSrc` selects between the PC (`0`) and Result (`1`). For a data access, the Result bus can provide the buffered effective address from `ALUOut`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "AdrSrc and ResultSrc"
+          ]
+        },
+        {
+          "id": "era-24-l1-q07",
+          "type": "multi",
+          "prompt": "Which mappings correctly describe the decoder functions? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The instruction decoder performs memory accesses."
+            },
+            {
+              "id": "b",
+              "text": "The instruction decoder determines `ImmSrc`."
+            },
+            {
+              "id": "c",
+              "text": "The ALU decoder maps the function bits and `ALUOp` to `ALUControl`."
+            },
+            {
+              "id": "d",
+              "text": "The Main FSM uses the opcode to generate cycle-dependent select and enable signals."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "The Main FSM controls the sequence over time, the instruction decoder selects the immediate format, and the ALU decoder determines the ALU operation. The instruction decoder itself does not read or write memory.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Main FSM",
+            "ImmSrc and Extend",
+            "ALU decoder"
+          ]
+        },
+        {
+          "id": "era-24-l1-q08",
+          "type": "truefalse",
+          "prompt": "For a conditional branch, `PCWrite = PCUpdate ∨ (Branch ∧ Zero)` applies.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`PCUpdate` allows an unconditional PC update; for a branch, the PC is written if `Zero=1` as well.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "PCUpdate and PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l1-q09",
+          "type": "cloze",
+          "prompt": "For a B-format instruction immediate, the instruction decoder selects `ImmSrc=___`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`01`"
+            },
+            {
+              "id": "b",
+              "text": "`11`"
+            },
+            {
+              "id": "c",
+              "text": "`10`"
+            },
+            {
+              "id": "d",
+              "text": "`00`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The decoder uses `10` for B-format immediates. A low-order zero bit is appended before sign extension.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ImmSrc and Extend"
+          ]
+        },
+        {
+          "id": "era-24-l1-q10",
+          "type": "diagram",
+          "prompt": "Which sequence of states does a `sw` pass through in this state machine?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n  [*] --> Fetch\n  Fetch --> Decode\n  Decode --> MemAdr: lw oder sw\n  MemAdr --> MemRead: lw\n  MemRead --> MemWB\n  MemWB --> Fetch\n  MemAdr --> Store: sw\n  Store --> Fetch\n  Decode --> ExecuteR: R-Typ\n  Decode --> ExecuteI: I-ALU\n  Decode --> Jump: jal\n  ExecuteR --> ALUWB\n  ExecuteI --> ALUWB\n  Jump --> ALUWB\n  ALUWB --> Fetch\n  Decode --> BEQ: beq\n  BEQ --> Fetch",
+            "caption": "State machine of the multicycle processor"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Fetch → Decode → ExecuteI → ALUWB → Fetch"
+            },
+            {
+              "id": "b",
+              "text": "Fetch → Decode → MemAdr → MemRead → MemWB → Fetch"
+            },
+            {
+              "id": "c",
+              "text": "Fetch → Decode → MemAdr → Store → Fetch"
+            },
+            {
+              "id": "d",
+              "text": "Fetch → Decode → BEQ → Fetch"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "After Fetch and Decode, `MemAdr` calculates the effective address. `Store` then writes the saved data to memory.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction sequences",
+            "Shared ALU and memory"
+          ]
+        },
+        {
+          "id": "era-24-l1-q11",
+          "type": "single",
+          "prompt": "Why is one shared instruction and data memory sufficient in the multicycle model?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Instruction Fetch and data access occur in different cycles."
+            },
+            {
+              "id": "b",
+              "text": "The processor does not execute load or store instructions."
+            },
+            {
+              "id": "c",
+              "text": "The register file stores all instructions."
+            },
+            {
+              "id": "d",
+              "text": "For every load, the ALU acts as the memory."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Fetch and access to the data for a load or store occur in separate cycles. Therefore, the model does not need both memory accesses at the same time.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multicycle RISC-V",
+            "Shared ALU and memory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-24-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Apply",
+      "questions": [
+        {
+          "id": "era-24-l2-q01",
+          "type": "calc",
+          "prompt": "A `lw` passes through states S0 → S1 → S2 → S3 → S4. How many cycles does it take from Fetch through Writeback?",
+          "options": [
+            {
+              "id": "a",
+              "text": "5 cycles"
+            },
+            {
+              "id": "b",
+              "text": "4 cycles"
+            },
+            {
+              "id": "c",
+              "text": "6 cycles"
+            },
+            {
+              "id": "d",
+              "text": "3 cycles"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The five states S0 through S4 correspond to five cycles. The read and Writeback occur in separate states.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l2-q02",
+          "type": "single",
+          "prompt": "A `sw` has `rs2= x7`. In which register is the value to be stored when state S5 writes to memory?",
+          "options": [
+            {
+              "id": "a",
+              "text": "In register `Instr`"
+            },
+            {
+              "id": "b",
+              "text": "In register `OldPC`"
+            },
+            {
+              "id": "c",
+              "text": "In register `Data`, which buffers the memory contents"
+            },
+            {
+              "id": "d",
+              "text": "In register `WriteData`, which previously saved the contents of `rs2`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Decode saves the contents of `rs2` in `WriteData`. S5 uses this buffered value as the data to write to memory.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction sequences",
+            "Intermediate registers"
+          ]
+        },
+        {
+          "id": "era-24-l2-q03",
+          "type": "single",
+          "prompt": "An I-ALU instruction is in state S8. Which value is the second ALU operand in this state?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`ImmExt`"
+            },
+            {
+              "id": "b",
+              "text": "The buffered memory word `Data`"
+            },
+            {
+              "id": "c",
+              "text": "`WriteData` from `rs2`"
+            },
+            {
+              "id": "d",
+              "text": "The PC"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "S8 computes `ALUOut ← A op ImmExt`. I-ALU instructions use the immediate instead of the second register operand.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction sequences",
+            "ALUSrcA and ALUSrcB"
+          ]
+        },
+        {
+          "id": "era-24-l2-q04",
+          "type": "calc",
+          "prompt": "An instruction is at address `OldPC=100`; its already assembled B-immediate is 12. Decode calculates the branch target as `OldPC+ImmExt`. Which address is buffered in `ALUOut`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "120"
+            },
+            {
+              "id": "b",
+              "text": "112"
+            },
+            {
+              "id": "c",
+              "text": "104"
+            },
+            {
+              "id": "d",
+              "text": "116"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The target is calculated from the saved instruction address: 100 + 12 = 112. The PC increment during Fetch does not change this base address.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Instruction sequences",
+            "Intermediate registers"
+          ]
+        },
+        {
+          "id": "era-24-l2-q05",
+          "type": "calc",
+          "prompt": "A `jal` is at `OldPC=100` and has an assembled immediate of 20. Decode has already calculated `ALUOut=OldPC+ImmExt`. In S9, the processor loads this target into the PC and simultaneously buffers `OldPC+4` as the link address; S7 writes the link address to `rd`. Which value pair applies afterward, in the order `(PC, rd)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "(124, 120)"
+            },
+            {
+              "id": "b",
+              "text": "(104, 120)"
+            },
+            {
+              "id": "c",
+              "text": "(120, 100)"
+            },
+            {
+              "id": "d",
+              "text": "(120, 104)"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The jump target is 100 + 20 = 120. The link address is OldPC + 4 = 104 and is written to `rd` only in the following Writeback state.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "JAL link address",
+            "Intermediate registers"
+          ]
+        },
+        {
+          "id": "era-24-l2-q06",
+          "type": "single",
+          "prompt": "The ALU decoder receives `ALUOp=10`, `funct3=000`, `op[5]=0`, and `funct7[5]=1`. Which operation is selected?",
+          "options": [
+            {
+              "id": "a",
+              "text": "AND"
+            },
+            {
+              "id": "b",
+              "text": "SUB"
+            },
+            {
+              "id": "c",
+              "text": "SLT"
+            },
+            {
+              "id": "d",
+              "text": "ADD"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "For `funct3=000`, SUB would be selected only if both `op[5]` and `funct7[5]` were 1. Here, `op[5]=0`, so the operation remains ADD.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "ALU decoder"
+          ]
+        },
+        {
+          "id": "era-24-l2-q07",
+          "type": "calc",
+          "prompt": "In a branch state, `PCUpdate=0`, `Branch=1`, and `Zero=0` apply. Use `PCWrite = PCUpdate ∨ (Branch ∧ Zero)`. What is the value of `PCWrite`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0"
+            },
+            {
+              "id": "b",
+              "text": "The value cannot be determined."
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "1"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Since `Zero=0`, `Branch ∧ Zero` evaluates to 0. `PCUpdate` is also 0, so `PCWrite=0`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "PCUpdate and PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l2-q08",
+          "type": "diagram",
+          "prompt": "The instruction is `beq`. Which path does the state machine follow?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n  [*] --> Fetch\n  Fetch --> Decode\n  Decode --> BEQ: beq\n  BEQ --> Fetch\n  Decode --> MemAdr: lw oder sw\n  MemAdr --> MemRead: lw\n  MemRead --> MemWB\n  MemWB --> Fetch\n  MemAdr --> Store: sw\n  Store --> Fetch\n  Decode --> ExecuteR: R-Typ\n  Decode --> ExecuteI: I-ALU\n  Decode --> Jump: jal\n  ExecuteR --> ALUWB\n  ExecuteI --> ALUWB\n  Jump --> ALUWB\n  ALUWB --> Fetch",
+            "caption": "Branches after Decode"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Fetch → Decode → BEQ → Fetch"
+            },
+            {
+              "id": "b",
+              "text": "Fetch → Decode → MemAdr → Store → Fetch"
+            },
+            {
+              "id": "c",
+              "text": "Fetch → Decode → ExecuteR → ALUWB → Fetch"
+            },
+            {
+              "id": "d",
+              "text": "Fetch → Decode → Jump → ALUWB → Fetch"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "After Decode, the opcode branches directly to the BEQ state. The state machine then returns to Fetch, regardless of whether the branch is taken.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction sequences",
+            "Main FSM"
+          ]
+        },
+        {
+          "id": "era-24-l2-q09",
+          "type": "single",
+          "prompt": "A load is executed in state S3. Which source does `ResultSrc=00` select for the Result bus, which is used as the memory address by `AdrSrc=1`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The link address `OldPC+4`"
+            },
+            {
+              "id": "b",
+              "text": "The current value of `rs2`"
+            },
+            {
+              "id": "c",
+              "text": "The memory word just read into `Data`"
+            },
+            {
+              "id": "d",
+              "text": "The buffered `ALUOut` containing the previously calculated effective address"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "S2 calculates the effective address and buffers it in `ALUOut`. In S3, `ResultSrc=00` selects this buffered result; `AdrSrc=1` forwards it as the memory address.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "AdrSrc and ResultSrc",
+            "Intermediate registers"
+          ]
+        },
+        {
+          "id": "era-24-l2-q10",
+          "type": "calc",
+          "prompt": "An R-ALU instruction passes through S0 → S1 → S6 → S7. How many cycles does it take?",
+          "options": [
+            {
+              "id": "a",
+              "text": "5 cycles"
+            },
+            {
+              "id": "b",
+              "text": "4 cycles"
+            },
+            {
+              "id": "c",
+              "text": "3 cycles"
+            },
+            {
+              "id": "d",
+              "text": "2 cycles"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The sequence has four states, so the instruction takes four cycles.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l2-q11",
+          "type": "single",
+          "prompt": "Which `ImmSrc` encoding does the instruction decoder select for `jal` in J format?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`10`"
+            },
+            {
+              "id": "b",
+              "text": "`00`"
+            },
+            {
+              "id": "c",
+              "text": "`11`"
+            },
+            {
+              "id": "d",
+              "text": "`01`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The encoding `11` denotes J format. As with B format, a low-order zero bit is appended before sign extension.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ImmSrc and Extend"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-24-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Deepen Understanding",
+      "questions": [
+        {
+          "id": "era-24-l3-q01",
+          "type": "single",
+          "prompt": "During Fetch, `PC` is already incremented by 4. Why do branch and jump calculations still use `OldPC` as their base?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The immediate is always added to the value of `rs1`."
+            },
+            {
+              "id": "b",
+              "text": "The PC cannot be read in branch and jump states."
+            },
+            {
+              "id": "c",
+              "text": "`OldPC` preserves the current instruction address before the Fetch increment."
+            },
+            {
+              "id": "d",
+              "text": "`OldPC` always contains the address of the next free memory word."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Fetch advances the PC before the later jump calculation takes place. `OldPC` preserves the instruction address to which the immediate refers.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Intermediate registers",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l3-q02",
+          "type": "truefalse",
+          "prompt": "In state S9 of a `jal`, the PC can take the old value of `ALUOut` while, on the same clock edge, `OldPC+4` is stored as the new `ALUOut`.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "In S9, the PC reads the already buffered jump target from `ALUOut`, while the new ALU result `OldPC+4` is also stored in `ALUOut`. The link address is written in S7 afterward.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "JAL link address",
+            "Intermediate registers"
+          ]
+        },
+        {
+          "id": "era-24-l3-q03",
+          "type": "single",
+          "prompt": "A `beq` has unequal register operands. Fetch has already incremented the PC from `OldPC` to `OldPC+4`. What is true after the comparison in S10?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The PC is set to the branch target calculated in Decode."
+            },
+            {
+              "id": "b",
+              "text": "The PC is incremented by another 4."
+            },
+            {
+              "id": "c",
+              "text": "The PC remains at `OldPC+4`."
+            },
+            {
+              "id": "d",
+              "text": "The PC is reset to `OldPC`."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "With unequal operands, `Zero=0`, so the branch is not taken. Therefore, the PC advanced during Fetch remains unchanged at `OldPC+4`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Instruction sequences",
+            "PCUpdate and PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l3-q04",
+          "type": "multi",
+          "prompt": "Which statements explain why a load needs intermediate values across multiple cycles? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The data access in S3 uses the buffered address."
+            },
+            {
+              "id": "b",
+              "text": "The effective address is calculated in S2 and buffered in `ALUOut`."
+            },
+            {
+              "id": "c",
+              "text": "The memory word read is held in `Data` until Writeback."
+            },
+            {
+              "id": "d",
+              "text": "The address and memory word are always written directly to `rd` at the same time."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "S2, S3, and S4 divide address calculation, memory read, and register write into separate steps. `ALUOut` and `Data` each hold values until the next step that needs them.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Intermediate registers",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l3-q05-r1",
+          "type": "single",
+          "prompt": "A state table lists only the signals needed. By the table convention, enable signals not listed, such as `RegWrite`, `MemWrite`, and `PCUpdate`, are 0; select values not listed are don't-cares. `RegWrite` is missing from a row in the table. Which interpretation applies?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The state must not be executed."
+            },
+            {
+              "id": "b",
+              "text": "`RegWrite=0`."
+            },
+            {
+              "id": "c",
+              "text": "`RegWrite` takes the opcode as its value."
+            },
+            {
+              "id": "d",
+              "text": "`RegWrite=1`."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`RegWrite` is an enable signal. By the stated convention, enable signals not listed are 0.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "State table (Zustandstabelle)",
+            "Control signals (Steuersignale)",
+            "Enable signals (Freigaben)"
+          ]
+        },
+        {
+          "id": "era-24-l3-q06",
+          "type": "single",
+          "prompt": "For an I-ALU instruction, `funct3=000` and the immediate bit at position 30 are both 1. Why does this bit not incorrectly cause SUB?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Because immediate bits are cleared before reaching the ALU decoder."
+            },
+            {
+              "id": "b",
+              "text": "Because I-ALU instructions always receive `ALUOp=00`."
+            },
+            {
+              "id": "c",
+              "text": "Because `op[5]=0`, so the SUB condition is not met."
+            },
+            {
+              "id": "d",
+              "text": "Because `funct3=000` always means AND for I-ALU."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "For I-ALU, the upper part of the instruction is part of the immediate. `op[5]=0` prevents an immediate bit at position 30 from being interpreted together with `funct7[5]` as the SUB identifier.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "ALU decoder",
+            "ImmSrc and Extend"
+          ]
+        },
+        {
+          "id": "era-24-l3-q07",
+          "type": "single",
+          "prompt": "Two processors run the same program. Processor A averages 3 cycles per instruction at 2 ns per cycle; processor B averages 1 cycle per instruction at 7 ns per cycle. Based on these figures, what is the execution time per instruction?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A: 2 ns, B: 7 ns"
+            },
+            {
+              "id": "b",
+              "text": "A: 6 ns, B: 7 ns"
+            },
+            {
+              "id": "c",
+              "text": "A: 5 ns, B: 7 ns"
+            },
+            {
+              "id": "d",
+              "text": "A: 6 ns, B: 2 ns"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Execution time per instruction is the average number of cycles multiplied by the clock period: A takes 3·2=6 ns, and B takes 1·7=7 ns. A shorter clock period alone does not determine the comparison.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Clock period and execution time"
+          ]
+        },
+        {
+          "id": "era-24-l3-q08",
+          "type": "single",
+          "prompt": "Why is it not enough to consider only the clock period when comparing single-cycle and multicycle processors?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Because a multicycle processor always takes exactly one cycle per instruction."
+            },
+            {
+              "id": "b",
+              "text": "Because the number of instructions is independent of the program being run."
+            },
+            {
+              "id": "c",
+              "text": "Because the average number of cycles per instruction also contributes to execution time."
+            },
+            {
+              "id": "d",
+              "text": "Because the clock period applies only to memory accesses."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "A multicycle instruction may have shorter steps and therefore a shorter clock period, but it takes several cycles. Both quantities affect execution time.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Clock period and execution time",
+            "Multicycle RISC-V"
+          ]
+        },
+        {
+          "id": "era-24-l3-q09",
+          "type": "diagram",
+          "prompt": "After S1, the state machine is in the Decode state. Which state comes next for `jal`, and what follows it?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n  [*] --> Fetch\n  Fetch --> Decode\n  Decode --> Jump: jal\n  Jump --> ALUWB\n  ALUWB --> Fetch\n  Decode --> BEQ: beq\n  BEQ --> Fetch\n  Decode --> ExecuteI: I-ALU\n  ExecuteI --> ALUWB",
+            "caption": "Excerpt of state transitions after Decode"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "ExecuteI, then Fetch"
+            },
+            {
+              "id": "b",
+              "text": "MemAdr, then Store"
+            },
+            {
+              "id": "c",
+              "text": "Jump, then ALUWB"
+            },
+            {
+              "id": "d",
+              "text": "BEQ, then Fetch"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "After Decode, the opcode `jal` branches to `Jump`. From there, control proceeds to `ALUWB`, where the link address is written to the destination register.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Instruction sequences",
+            "JAL link address"
+          ]
+        },
+        {
+          "id": "era-24-l3-q10",
+          "type": "multi",
+          "prompt": "What are the effects of sharing resources in this multicycle model? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "In different cycles, the ALU can be used for PC and target addresses, as well as for data values, memory addresses, and comparisons."
+            },
+            {
+              "id": "b",
+              "text": "As a result, each instruction needs its own ALU."
+            },
+            {
+              "id": "c",
+              "text": "The control unit must coordinate resource use across multiple states."
+            },
+            {
+              "id": "d",
+              "text": "Fetch and data access can use the same memory in separate cycles."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "The shared ALU and memory save hardware because different tasks take place at different times. The Main FSM coordinates these steps.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Shared ALU and memory",
+            "Main FSM",
+            "Resource conflicts and pipelining"
+          ]
+        },
+        {
+          "id": "era-24-l3-q11",
+          "type": "single",
+          "prompt": "Why is pipelining difficult in the multicycle structure described?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Several instructions could need the same shared resources at the same time."
+            },
+            {
+              "id": "b",
+              "text": "All instructions take the same number of cycles."
+            },
+            {
+              "id": "c",
+              "text": "The processor has no state elements."
+            },
+            {
+              "id": "d",
+              "text": "The PC is written exclusively by the ALU."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "This particular structure shares resources such as the ALU and memory among steps. This makes pipelining difficult because several instructions could compete for the same resources.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Resource conflicts and pipelining",
+            "Shared ALU and memory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-24-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-24-l4-q01",
+          "type": "single",
+          "prompt": "A finite-state machine has a transition function `δ: S × I → S` that determines the next state from the current state and input. In the multicycle processor, the current FSM state is `Decode` and the opcode denotes `sw`. Which transitions after `Decode` apply to the following instructions?",
+          "context": {
+            "type": "table",
+            "content": "| State | Opcode | Next state |\n|---|---|---|\n| Decode | lw or sw | MemAdr |\n| MemAdr | lw | MemRead |\n| MemAdr | sw | Store |\n| MemRead | — | MemWB |\n| MemWB or Store | — | Fetch |",
+            "caption": "Transitions in the multicycle state machine"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "For `sw`, to `ALUWB`"
+            },
+            {
+              "id": "b",
+              "text": "For `sw`, to `Store`"
+            },
+            {
+              "id": "c",
+              "text": "For `sw`, to `MemAdr`"
+            },
+            {
+              "id": "d",
+              "text": "For `sw`, to `MemRead`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "For `sw`, after Decode the state machine first goes to `MemAdr`, where the effective address is calculated. The next state is `Store`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO23.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Main FSM",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l4-q02",
+          "type": "single",
+          "prompt": "A single-cycle datapath must complete all steps of a `lw` within one cycle; the longest combinational path determines the cycle length. A multicycle model splits the load steps across five cycles. Which conclusion fits these two models?",
+          "options": [
+            {
+              "id": "a",
+              "text": "In the multicycle model, `lw` can finish without writing a register."
+            },
+            {
+              "id": "b",
+              "text": "In the multicycle model, the data access is removed from `lw`."
+            },
+            {
+              "id": "c",
+              "text": "In the multicycle model, each cycle does not have to be long enough for the entire `lw` path."
+            },
+            {
+              "id": "d",
+              "text": "In the single-cycle model, `lw` takes several cycles."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The multicycle processor divides the long load sequence into steps. This can give it a shorter clock period, even though `lw` takes several cycles overall.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO22.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Clock period and execution time",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l4-q03",
+          "type": "single",
+          "prompt": "A flip-flop takes its input on the active clock edge and holds the value between edges. `Instr` is written during Fetch and must remain available for decoding in later cycles. What classification follows?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Instr` is a state element that stores a value across cycles."
+            },
+            {
+              "id": "b",
+              "text": "`Instr` is the same state element as the PC."
+            },
+            {
+              "id": "c",
+              "text": "`Instr` can exist only during a memory access."
+            },
+            {
+              "id": "d",
+              "text": "`Instr` is a purely combinational output with no stored value."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Because `Instr` holds the fetched instruction beyond the Fetch clock edge, it is a state element. It stores additional, architecturally invisible intermediate state.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO21.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Intermediate registers",
+            "Nonarchitectural State"
+          ]
+        },
+        {
+          "id": "era-24-l4-q04",
+          "type": "calc",
+          "prompt": "A `lw` is at `PC=40`, uses `rs1=100`, and has immediate `12`. The value 42 is stored in memory at address 112; `rd=x5`. After Fetch, Decode, address calculation, read, and Writeback, what value pair applies, in the order `(PC, x5)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "(44, 42)"
+            },
+            {
+              "id": "b",
+              "text": "(52, 42)"
+            },
+            {
+              "id": "c",
+              "text": "(44, 112)"
+            },
+            {
+              "id": "d",
+              "text": "(40, 42)"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Fetch increments the PC to 44. The effective address is 100+12=112; the value 42 is read from there and written to `x5` in S4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Instruction sequences",
+            "Intermediate registers",
+            "Shared ALU and memory"
+          ]
+        },
+        {
+          "id": "era-24-l4-q05",
+          "type": "calc",
+          "prompt": "A `beq` is at `OldPC=200`, its assembled B-immediate is 16, and the compared registers are equal. Fetch has advanced the PC to 204. Decode buffers `OldPC+ImmExt` as the target in `ALUOut`; in S10, if `Zero=1`, the PC is set to this target. What address does the PC contain afterward?",
+          "options": [
+            {
+              "id": "a",
+              "text": "220"
+            },
+            {
+              "id": "b",
+              "text": "204"
+            },
+            {
+              "id": "c",
+              "text": "216"
+            },
+            {
+              "id": "d",
+              "text": "224"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Decode calculates the branch target using the instruction address: 200+16=216. Since the registers are equal, the PC is set to 216 in S10.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Instruction sequences",
+            "Intermediate registers",
+            "PCUpdate and PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l4-q06-r1",
+          "type": "multi",
+          "prompt": "A `jal` instruction is in state S9. At the start of the state, `OldPC=0x100`, `ImmExt=0x24`, and `ALUOut=0x124` apply. Select all statements that follow from the S9 operations in the table.",
+          "context": {
+            "type": "table",
+            "content": "| Signal or state element | Operation in S9 |\n|---|---|\n| PC | Takes the value buffered before the clock edge from `ALUOut` at the edge. `PCUpdate=1`. |\n| ALU | Calculates `OldPC+4`. |\n| ALUOut | Takes the new ALU result at the clock edge. |\n| Register file | `RegWrite=0` in S9; in the next state, S7, `ALUOut` is written to `rd`. |",
+            "caption": "S9: using the old ALUOut value while loading the new one"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "After the clock edge, `ALUOut` contains the new value `0x104` instead of its previous value `0x124`."
+            },
+            {
+              "id": "b",
+              "text": "In S9, the ALU calculates `OldPC+4=0x104` as the return address."
+            },
+            {
+              "id": "c",
+              "text": "`rd` receives the return address `0x104` directly in S9."
+            },
+            {
+              "id": "d",
+              "text": "At the clock edge, the PC is set to the target `0x124` that was in `ALUOut` at the start."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "In S9, the PC uses the already buffered value `ALUOut=0x124`. At the same time, the ALU calculates `OldPC+4=0x104`, which is stored in `ALUOut` at the clock edge. `RegWrite` is 0 in S9; only in the next state, S7, is the buffered value written to `rd`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "JAL",
+            "ALUOut",
+            "Clock edge (Taktflanke)",
+            "Register write (Registerschreiben)"
+          ]
+        },
+        {
+          "id": "era-24-l4-q07",
+          "type": "calc",
+          "prompt": "For an instruction, let `PCUpdate=0`, `Branch=1`, and the compared registers be equal, so `Zero=1`. Calculate `PCWrite = PCUpdate ∨ (Branch ∧ Zero)`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Cannot be determined"
+            },
+            {
+              "id": "b",
+              "text": "1"
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "0"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`Branch ∧ Zero = 1∧1 = 1`. Therefore, `PCWrite = 0∨1 = 1`, so the PC is written.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "PCUpdate and PCWrite"
+          ]
+        },
+        {
+          "id": "era-24-l4-q08",
+          "type": "diagram",
+          "prompt": "A `lw` instruction has been fetched. Which complete path does the state machine follow through register Writeback?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n  [*] --> Fetch\n  Fetch --> Decode\n  Decode --> MemAdr: lw oder sw\n  MemAdr --> MemRead: lw\n  MemRead --> MemWB\n  MemWB --> Fetch\n  MemAdr --> Store: sw\n  Store --> Fetch\n  Decode --> ExecuteR: R-Typ\n  Decode --> ExecuteI: I-ALU\n  ExecuteR --> ALUWB\n  ExecuteI --> ALUWB\n  ALUWB --> Fetch",
+            "caption": "Load and ALU paths in the state machine"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Fetch → Decode → MemAdr → Store → Fetch"
+            },
+            {
+              "id": "b",
+              "text": "Fetch → Decode → BEQ → Fetch"
+            },
+            {
+              "id": "c",
+              "text": "Fetch → Decode → MemAdr → MemRead → MemWB → Fetch"
+            },
+            {
+              "id": "d",
+              "text": "Fetch → Decode → ExecuteR → ALUWB → Fetch"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The load first calculates the address, then reads in `MemRead`, and writes the buffered data word from `MemWB` to the destination register.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Instruction sequences",
+            "Intermediate registers"
+          ]
+        },
+        {
+          "id": "era-24-l4-q09",
+          "type": "single",
+          "prompt": "A multicycle processor has a shorter clock period than a single-cycle processor. What additional information do you need to compare their execution time per instruction?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The number of ALU decoder outputs"
+            },
+            {
+              "id": "b",
+              "text": "The average number of cycles per instruction"
+            },
+            {
+              "id": "c",
+              "text": "The number of registers in the register file"
+            },
+            {
+              "id": "d",
+              "text": "The width of the immediate field"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Execution time depends on the clock period and the average number of cycles per instruction. A shorter period may be partly or fully offset by needing more cycles.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Clock period and execution time"
+          ]
+        },
+        {
+          "id": "era-24-l4-q10",
+          "type": "multi",
+          "prompt": "Which statements distinguish the Main FSM state from values visible to the program? Select all correct statements; more than one may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The PC belongs to the Architectural State."
+            },
+            {
+              "id": "b",
+              "text": "`ALUOut` is an additional intermediate register and belongs to the Nonarchitectural State."
+            },
+            {
+              "id": "c",
+              "text": "The FSM state encodes the current step of an instruction."
+            },
+            {
+              "id": "d",
+              "text": "The FSM state always contains the value of the memory word just read."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "The FSM encodes the current step, while `ALUOut` buffers values between steps. Both are additional control or intermediate state; the PC belongs to the visible program state.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Main FSM",
+            "Architectural State",
+            "Nonarchitectural State"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-24-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Practice: Processors in Everyday Life",
+      "questions": [
+        {
+          "id": "era-24-l5-q01",
+          "type": "single",
+          "prompt": "You are designing a small sensor controller, where chip area is limited. Instruction fetch and data access should happen in separate cycles, and the same ALU should alternately calculate addresses and arithmetic results. Which design fits?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A cache alone, with no processor control unit"
+            },
+            {
+              "id": "b",
+              "text": "A single-cycle processor that completes every instruction in exactly one cycle"
+            },
+            {
+              "id": "c",
+              "text": "A multicycle processor"
+            },
+            {
+              "id": "d",
+              "text": "A processor that needs a separate ALU for every arithmetic operation"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The multicycle approach divides instructions into steps and reuses hardware across different cycles. This can make one shared memory and one shared ALU sufficient.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multicycle RISC-V",
+            "Shared ALU and memory"
+          ]
+        },
+        {
+          "id": "era-24-l5-q02",
+          "type": "multi",
+          "prompt": "For this simulator, the Architectural State consists of the PC, the register file, and memory. Intermediate registers and the FSM state are internal execution state. Which values belong to the Architectural State? Select all that apply.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The contents of memory"
+            },
+            {
+              "id": "b",
+              "text": "The program counter (PC)"
+            },
+            {
+              "id": "c",
+              "text": "The register file and its registers"
+            },
+            {
+              "id": "d",
+              "text": "The current state of the Main FSM"
+            },
+            {
+              "id": "e",
+              "text": "The intermediate registers `Instr`, `OldPC`, and `ALUOut`"
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Here, the PC, register file, and memory form the Architectural State. Intermediate registers and the FSM state are additional Nonarchitectural State used for internal execution.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Motivation und Zustandselemente"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Architectural State",
+            "Nonarchitectural State"
+          ]
+        },
+        {
+          "id": "era-24-l5-q03",
+          "type": "estimate",
+          "prompt": "A program executes 8 `lw` at 5 cycles each, 4 `sw` at 4 cycles each, 6 ALU instructions at 4 cycles each, 2 `beq` at 3 cycles each, and 1 `jal` at 4 cycles. How many cycles does it take in total?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 40,
+            "max": 120,
+            "step": 1,
+            "answer": 90,
+            "tolerance": 0,
+            "unit": "cycles",
+            "scale": "linear"
+          },
+          "explanation": "Add the cycles for all instructions: `8 × 5 + 4 × 4 + 6 × 4 + 2 × 3 + 1 × 4 = 90`. Execution time depends, among other things, on the average number of cycles per instruction.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruction sequences",
+            "Clock period and execution time"
+          ]
+        },
+        {
+          "id": "era-24-l5-q04",
+          "type": "single",
+          "prompt": "You are checking a `jal` call at address `0x100`; its jump target is `0x180`. In this model, instructions are 4 bytes long. `jal` jumps to the target and stores the address of the next instruction in `rd`. Which address is written to `rd`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x100`"
+            },
+            {
+              "id": "b",
+              "text": "`0x180`"
+            },
+            {
+              "id": "c",
+              "text": "`0x184`"
+            },
+            {
+              "id": "d",
+              "text": "`0x104`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The link address is the address of the next instruction: `0x100 + 4 = 0x104`. During the JAL sequence, the jump target is loaded into the PC and the link address is buffered for `rd`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "JAL link address",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l5-q05",
+          "type": "single",
+          "prompt": "You are checking a `lw` instruction in the simulator. The previously calculated memory address is in `ALUOut`; the memory word that was read has been buffered in `Data`. `ResultSrc` can select among `ALUOut`, `Data`, the direct `ALUResult`, and `PC`. Which source must be routed to the register write bus?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PC`"
+            },
+            {
+              "id": "b",
+              "text": "`ALUResult`"
+            },
+            {
+              "id": "c",
+              "text": "`ALUOut`"
+            },
+            {
+              "id": "d",
+              "text": "`Data`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "During a load, the value that was read remains in intermediate register `Data` until Writeback. Therefore, `ResultSrc` must select `Data`, not the buffered address from `ALUOut`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ResultSrc",
+            "Intermediate registers",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l5-q06",
+          "type": "estimate",
+          "prompt": "A program has 50 instructions and averages 4 cycles per instruction. The clock period is `0,5 ns`. How long does execution take in this model?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 20,
+            "max": 140,
+            "step": 1,
+            "answer": 100,
+            "tolerance": 0,
+            "unit": "ns",
+            "scale": "linear"
+          },
+          "explanation": "`50 × 4 = 200` cycles; `200 × 0,5 ns = 100 ns`. Execution time is determined by the average number of cycles and the clock period.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Clock period and execution time",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l5-q07",
+          "type": "truefalse",
+          "prompt": "You are examining a conditional branch. `PCWrite = PCUpdate ∨ (Branch ∧ Zero)` applies. For this cycle, `PCUpdate = 0`, `Branch = 1`, and `Zero = 0`. Is the statement correct: `PCWrite` becomes 1 and the branch target is loaded?",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Here, `Branch ∧ Zero` is `1 ∧ 0 = 0`; combined with `PCUpdate = 0`, this gives `PCWrite = 0`. The branch is not taken, so the target is not written to the PC.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Auswahl- und Schreibsignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "PCUpdate and PCWrite",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l5-q08",
+          "type": "estimate",
+          "prompt": "A processor's Main FSM has 11 possible states, from `S0` to `S10`. With binary encoding, a state can be represented using `b` bits, which provide `2^b` possible codes. What is the minimum number of bits needed to encode all the states?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 1,
+            "max": 9,
+            "step": 1,
+            "answer": 4,
+            "tolerance": 0,
+            "unit": "Bit",
+            "scale": "linear"
+          },
+          "explanation": "Three bits are not enough for `2³ = 8` states; four bits encode `2⁴ = 16` states. The FSM states belong to the processor's Nonarchitectural State.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Vollständiger Zustandsautomat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Main FSM",
+            "Nonarchitectural State"
+          ]
+        },
+        {
+          "id": "era-24-l5-q09",
+          "type": "single",
+          "prompt": "A compiler translates `x = x + 7` into an I-ALU operation. In the Execute cycle, `A` contains the old value of `x`, `ImmExt` contains the constant `7`, and `WriteData` contains the value of another register. The second ALU input can receive `WriteData`, `ImmExt`, or the constant `4`. Which source do you select?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`WriteData`"
+            },
+            {
+              "id": "b",
+              "text": "`Data`"
+            },
+            {
+              "id": "c",
+              "text": "The constant `4`"
+            },
+            {
+              "id": "d",
+              "text": "`ImmExt`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The I-ALU operation adds the immediate constant to the register value. Therefore, `ImmExt` provides the second operand; `WriteData` would be a value from a register.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Schritte pro Befehl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ALUSrcA and ALUSrcB",
+            "ImmSrc and Extend",
+            "Instruction sequences"
+          ]
+        },
+        {
+          "id": "era-24-l5-q10",
+          "type": "single",
+          "prompt": "A team wants to overlap the steps of several instructions to use pipelining. In the multicycle processor they designed, instruction fetch and data access use the same memory; address calculations and arithmetic operations also share an ALU. What makes this overlap difficult?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A shared memory erases the instruction after Fetch."
+            },
+            {
+              "id": "b",
+              "text": "An ALU cannot compare register values."
+            },
+            {
+              "id": "c",
+              "text": "The Main FSM cannot remember the current step."
+            },
+            {
+              "id": "d",
+              "text": "Several instructions running at the same time may need the same hardware in the same cycle."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Sharing memory and the ALU saves hardware, but creates resource conflicts when several instructions execute at the same time. This makes pipelining difficult in this particular structure.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO24.md",
+            "heading": "Zeit und Hardware abwägen"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Resource conflicts and pipelining",
+            "Shared ALU and memory"
+          ]
+        }
+      ]
+    }
+  ]
+}
