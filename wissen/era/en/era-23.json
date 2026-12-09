@@ -1,0 +1,441 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-23",
+  "module": "ERA",
+  "unitNumber": 23,
+  "unitTitle": "Finite-State Machines and Control Units",
+  "sourceSha": "5060f3bb3a70020905480de4c2a7269de1b83be472af61a085085d64b167d1a9",
+  "overview": "A finite-state machine (Endlicher Automat) describes a sequential circuit in terms of states, inputs, transitions, and outputs. The state registers take on the computed next state at the clock edge. Using an elevator as an example, the unit derives Moore outputs and one-hot and binary state encodings; a ROM can store transitions and control values as microinstructions.",
+  "entries": [
+    {
+      "id": "era-23-k01",
+      "term": "Finite-state machine (Endlicher Automat)",
+      "kind": "definition",
+      "short": "A finite-state machine describes a sequential circuit with a finite set of states.",
+      "explanation": "The stored state summarizes the history relevant to future behavior. Combinational logic computes the next state from the current state and inputs; a state register takes on that value at the clock edge.",
+      "example": "The elevator controller uses the states floor 1, moving up, floor 2, and moving down.",
+      "pitfalls": [
+        "A finite-state machine stores a state, so it is not merely a combinational input-output table."
+      ],
+      "related": [
+        "State",
+        "State transition",
+        "State register",
+        "Clock edge"
+      ],
+      "heading": "Endliche Automaten und ihre Umsetzung"
+    },
+    {
+      "id": "era-23-k02",
+      "term": "State (Zustand)",
+      "kind": "definition",
+      "short": "A state stores the relevant history that determines the machine's future behavior.",
+      "explanation": "At each step, the machine is in an element of its state set $S$. A circuit stores the state and uses it together with the current inputs to compute the next state.",
+      "example": "In the moving-up state, the elevator continues its travel sequence even after the request button has been released.",
+      "pitfalls": [
+        "The state must not be confused with the current input."
+      ],
+      "related": [
+        "Finite-state machine",
+        "State transition",
+        "State register"
+      ],
+      "heading": "Zustandsübergang und Ausgabe"
+    },
+    {
+      "id": "era-23-k03",
+      "term": "Machine specification A = (I, O, S, s₀, δ, λ) (Automatenbeschreibung)",
+      "kind": "notation",
+      "short": "The tuple specifies the inputs, outputs, states, initial state, transition function, and output function.",
+      "explanation": "$I$ is the input set, $O$ the output set, and $S$ the finite state set. $s_0\\in S$ is the initial state, $\\delta$ the state-transition function, and $\\lambda$ the output function.",
+      "example": "For the elevator, $S$ contains the states floor 1, moving up, floor 2, and moving down; $I$ contains the buttons and limit switches.",
+      "pitfalls": [
+        "$s_0$ is a single initial state from $S$, not the entire state set."
+      ],
+      "related": [
+        "Finite-state machine",
+        "State-transition function δ",
+        "Output function λ"
+      ],
+      "heading": "Zustandsübergang und Ausgabe"
+    },
+    {
+      "id": "era-23-k04",
+      "term": "State transition (Zustandsübergang)",
+      "kind": "concept",
+      "short": "A state transition specifies which state the machine moves to in response to an input.",
+      "explanation": "The transition is determined by the current state and the current input. In a clocked circuit, the computed next state is stored at the next active clock edge.",
+      "example": "For the elevator, the transition from floor 1 leads to the moving-up state when $E2=1$.",
+      "pitfalls": [
+        "While the machine is in a travel state, the stored state can continue the sequence even after the request button is no longer pressed."
+      ],
+      "related": [
+        "State",
+        "State-transition function δ",
+        "Clock edge"
+      ],
+      "heading": "Zustandsübergang und Ausgabe"
+    },
+    {
+      "id": "era-23-k05",
+      "term": "State-transition function δ (Zustandsübergangsfunktion)",
+      "kind": "notation",
+      "short": "The function $\\delta:S\\times I\\to S$ computes the next state from the current state and input.",
+      "explanation": "The expression $\\delta(s,\\sigma)$ denotes the state the machine moves to from state $s$ on input $\\sigma$. Here, $s\\in S$ and $\\sigma\\in I$.",
+      "example": "For the elevator, $\\delta(F_1,\\sigma)=F_H$ when the input $\\sigma$ satisfies the condition $E2=1$.",
+      "pitfalls": [
+        "An input $\\sigma$ belongs to $I$, while the current state belongs to $S$."
+      ],
+      "related": [
+        "State transition",
+        "State sequence zᵢ",
+        "Machine specification A = (I, O, S, s₀, δ, λ)"
+      ],
+      "heading": "Zustandsübergang und Ausgabe"
+    },
+    {
+      "id": "era-23-k06",
+      "term": "State sequence zᵢ (Zustandsfolge)",
+      "kind": "notation",
+      "short": "The sequence $z_i$ describes the machine's states over successive steps.",
+      "explanation": "It begins with $z_0=s_0$ and is continued for each input $\\sigma_i$ by $z_{i+1}=\\delta(z_i,\\sigma_i)$. Here, $\\sigma_i\\in I$.",
+      "example": "If $z_0=F_1$ and the input satisfies $E2=1$, then $z_1=F_H$.",
+      "pitfalls": [
+        "$z_i$ denotes the state at step $i$; $\\sigma_i$ denotes the input at that step."
+      ],
+      "related": [
+        "State",
+        "State-transition function δ",
+        "Clock edge"
+      ],
+      "heading": "Zustandsübergang und Ausgabe"
+    },
+    {
+      "id": "era-23-k07",
+      "term": "Output function λ (Ausgabefunktion)",
+      "kind": "notation",
+      "short": "The output function maps the state, or the state together with the input, to an output.",
+      "explanation": "For a Moore machine, its type is $\\lambda:S\\to O$. For a Mealy machine, its type is $\\lambda:S\\times I\\to O$.",
+      "example": "For the Moore elevator, the outputs are determined by the stored state: $U=F_H$ and $D=F_R$.",
+      "pitfalls": [
+        "The arguments of the output function depend on the type of machine."
+      ],
+      "related": [
+        "Moore machine",
+        "Mealy machine",
+        "Machine specification A = (I, O, S, s₀, δ, λ)"
+      ],
+      "heading": "Zustandsübergang und Ausgabe"
+    },
+    {
+      "id": "era-23-k08",
+      "term": "Moore machine (Moore-Automat)",
+      "kind": "definition",
+      "short": "In a Moore machine, the output depends only on the current state.",
+      "explanation": "The output function has type $\\lambda:S\\to O$. At step $i$, $\\pi_i=\\lambda(z_i)$, so the output can be shown at a state node in a state diagram.",
+      "example": "For the elevator, $U=F_H$ and $D=F_R$: the travel outputs depend on whether the stored state is moving up or moving down.",
+      "pitfalls": [
+        "An input can affect the next state and thus a later output, but it is not a direct argument of the Moore output function."
+      ],
+      "related": [
+        "Mealy machine",
+        "Output function λ",
+        "State"
+      ],
+      "heading": "Zustandsübergang und Ausgabe"
+    },
+    {
+      "id": "era-23-k09",
+      "term": "Mealy machine (Mealy-Automat)",
+      "kind": "definition",
+      "short": "In a Mealy machine, the output can depend on both the current state and the current input.",
+      "explanation": "The output function has type $\\lambda:S\\times I\\to O$. At step $i$, $\\pi_i=\\lambda(z_i,\\sigma_i)$, so a different input can change the output while the state remains unchanged.",
+      "example": null,
+      "pitfalls": [
+        "In a Moore machine, the output depends only on the state."
+      ],
+      "related": [
+        "Moore machine",
+        "Output function λ"
+      ],
+      "heading": "Zustandsübergang und Ausgabe"
+    },
+    {
+      "id": "era-23-k10",
+      "term": "State register (Zustandsregister)",
+      "kind": "definition",
+      "short": "A state register stores the current state of a machine.",
+      "explanation": "Combinational logic computes the next state from the stored state and the inputs. At the active clock edge, the register takes on this value and then provides it as the current state.",
+      "example": "With binary encoding, two flip-flops store the elevator state as $Z_1Z_0$.",
+      "pitfalls": [
+        "Before the clock edge, the next state may already have been computed, but it is not yet the stored current state."
+      ],
+      "related": [
+        "Finite-state machine",
+        "D flip-flop",
+        "Clock edge",
+        "Binary state encoding"
+      ],
+      "heading": "Endliche Automaten und ihre Umsetzung"
+    },
+    {
+      "id": "era-23-k11",
+      "term": "Clock edge (Taktflanke)",
+      "kind": "definition",
+      "short": "At a clock edge, clocked storage elements take on the previously computed next state.",
+      "explanation": "Combinational logic computes the next state from the current state and inputs. The state register stores this value at the active edge of the shared clock.",
+      "example": "After the edge at which the elevator changes from $F_1$ to $F_H$, $F_H$ remains stored until $End2=1$ triggers the next transition.",
+      "pitfalls": [
+        "Logic can compute the next state before the edge; it is stored only at the edge."
+      ],
+      "related": [
+        "Finite-state machine",
+        "D flip-flop",
+        "State transition"
+      ],
+      "heading": "Endliche Automaten und ihre Umsetzung"
+    },
+    {
+      "id": "era-23-k12",
+      "term": "Elevator control (Steuerung eines Aufzugs)",
+      "kind": "example",
+      "short": "The elevator example uses four states for floors, travel, and the transitions between them.",
+      "explanation": "The inputs are the request buttons $E1/E2$ and the limit switches $End1/End2$; the outputs $U$ and $D$ enable upward and downward travel, respectively. The machine starts on floor 1 and moves to the moving-up state when $E2=1$; it stays there while $End2=0$ and reaches floor 2 when $End2=1$. From there, $E1=1$ lead to the moving-down state and finally $End1=1$ returns it to floor 1.",
+      "example": "$F_1\\xrightarrow{E2}F_H\\xrightarrow{End2}F_2$ shows the outward trip, with the first transition occurring when $E2=1$ and the second when $End2=1$.",
+      "pitfalls": [
+        "During travel, the corresponding limit switch determines the state change; the request button pressed earlier does not need to remain pressed."
+      ],
+      "related": [
+        "Moore machine",
+        "One-hot encoding",
+        "Binary state encoding"
+      ],
+      "heading": "Beispiel · Steuerung eines Aufzugs"
+    },
+    {
+      "id": "era-23-k13",
+      "term": "One-hot encoding (One-Hot-Kodierung)",
+      "kind": "concept",
+      "short": "In one-hot encoding, each state has its own state bit, and exactly one bit is active.",
+      "explanation": "Four states require four flip-flops. The state bit for the current state is one; all other state bits are zero.",
+      "example": "The assignment $(F_1,F_H,F_2,F_R)=(0,1,0,0)$ encodes the moving-up state.",
+      "pitfalls": [
+        "One-hot encoding uses one flip-flop per state, so it requires more flip-flops than a minimal binary encoding."
+      ],
+      "related": [
+        "D flip-flop",
+        "One-hot next-state equations",
+        "One-hot invariant"
+      ],
+      "heading": "One-Hot-Kodierung"
+    },
+    {
+      "id": "era-23-k14",
+      "term": "D flip-flop (D-Flipflop)",
+      "kind": "definition",
+      "short": "A D flip-flop takes on the value at its D input at the active clock edge.",
+      "explanation": "The Q output provides the stored current value. In a machine, a D flip-flop serves as a state bit, and its combinational input circuit computes the value for the next state.",
+      "example": "With one-hot encoding, each D flip-flop stores one of the state bits $F_1$, $F_H$, $F_2$, or $F_R$.",
+      "pitfalls": [
+        "The D input holds the intended next value; the Q output holds the currently stored value."
+      ],
+      "related": [
+        "Clock edge",
+        "One-hot encoding",
+        "Binary state encoding",
+        "State register"
+      ],
+      "heading": "One-Hot-Kodierung"
+    },
+    {
+      "id": "era-23-k15",
+      "term": "One-hot next-state equations (One-Hot-Folgegleichungen)",
+      "kind": "method",
+      "short": "For each state bit, the conditions on all incoming transitions form a sum of products.",
+      "explanation": "Each incoming transition contributes a product of the source state bit and the edge condition to the equation for the target bit. Self-loops must also be included. Collect the incoming edges, form one product term per edge, and combine the terms with OR; the result is the D input of the target flip-flop.",
+      "example": "For the elevator, $F_H'=(F_1\\land E_2)\\lor(F_H\\land\\neg End_2)$: the machine starts moving on a request and remains in the travel state as long as $End2=0$.",
+      "pitfalls": [
+        "Do not omit self-loops when forming a next-state equation."
+      ],
+      "related": [
+        "One-hot encoding",
+        "D flip-flop",
+        "State transition"
+      ],
+      "heading": "One-Hot-Kodierung"
+    },
+    {
+      "id": "era-23-k16",
+      "term": "One-hot invariant (One-Hot-Invariante)",
+      "kind": "theorem",
+      "short": "A one-hot assignment remains exactly-one if initialized that way and the transitions are fully and uniquely specified.",
+      "explanation": "Initializing with exactly one 1 selects a state. Complete, unambiguous transition conditions ensure that exactly one next state is active for every input. Thus, the assignment remains one-hot after every step.",
+      "example": "If the elevator starts with $F_1=1$ and all other state bits set to zero, each step again produces exactly one active state bit when the transitions are complete and unambiguous.",
+      "pitfalls": [
+        "Missing transition conditions can leave no state bit active; overlapping conditions can activate multiple bits."
+      ],
+      "related": [
+        "One-hot encoding",
+        "One-hot next-state equations",
+        "State transition"
+      ],
+      "heading": "One-Hot-Kodierung"
+    },
+    {
+      "id": "era-23-k17",
+      "term": "Prime notation for the next state (Apostroph-Notation für den Folgezustand)",
+      "kind": "notation",
+      "short": "A prime on a state bit denotes its value for the next state, or the D input.",
+      "explanation": "$F_H'$ denotes the value that is to be stored as $F_H$ after the next clock edge. The flip-flop Q outputs provide the current state bits without primes.",
+      "example": "$F_1'=(F_1\\land\\neg E_2)\\lor(F_R\\land End_1)$ specifies when the flip-flop for $F_1$ will be set at the next clock edge.",
+      "pitfalls": [
+        "$F_1'$ is not the current Q output $F_1$."
+      ],
+      "related": [
+        "D flip-flop",
+        "One-hot next-state equations",
+        "State-transition function δ"
+      ],
+      "heading": "One-Hot-Kodierung"
+    },
+    {
+      "id": "era-23-k18",
+      "term": "Binary state encoding (Binäre Zustandskodierung)",
+      "kind": "concept",
+      "short": "In binary state encoding, states are represented by bit strings.",
+      "explanation": "For $N$ states, $\\lceil\\log_2N\\rceil$ state bits suffice. For the elevator, $F_1=00$, $F_H=01$, $F_2=10$, and $F_R=11$ are the assignments for the state bits $Z_1Z_0$; the Moore outputs $D=Z_1\\land Z_0$ and $U=\\neg Z_1\\land Z_0$ follow.",
+      "example": "Four states require two state bits with binary encoding, instead of four flip-flops with one-hot encoding.",
+      "pitfalls": [
+        "The state assignment alone does not automatically produce efficient logic for the next-state equations."
+      ],
+      "related": [
+        "One-hot encoding",
+        "Truth-table synthesis",
+        "D flip-flop"
+      ],
+      "heading": "Binäre Kodierung und Synthese"
+    },
+    {
+      "id": "era-23-k19",
+      "term": "Don't-care input X (Don't-care-Eingang X)",
+      "kind": "notation",
+      "short": "An X marks an input whose value can be arbitrary for the given table row.",
+      "explanation": "The row applies to both input value zero and input value one, provided the other conditions are met. When forming a product term, omit this variable.",
+      "example": "In a transition row constrained by $Z_1Z_0=01$ and $End2=0$, $E1$ can be marked as $X$ and is then omitted from the term.",
+      "pitfalls": [
+        "Here, X is not an additional signal value and does not mean that the input is stored as unknown."
+      ],
+      "related": [
+        "Truth-table synthesis",
+        "Binary state encoding"
+      ],
+      "heading": "Binäre Kodierung und Synthese"
+    },
+    {
+      "id": "era-23-k20",
+      "term": "Truth-table synthesis (Wahrheitstabellensynthese)",
+      "kind": "method",
+      "short": "Truth-table synthesis derives a Boolean next-state equation from the rows in which the next-state bit is one.",
+      "explanation": "Consider each next-state bit separately when deriving the machine's combinational logic. Select the rows where the bit is one, form a product term from the concrete input conditions and state bits for each row, omit X inputs, and combine the terms with OR. The equation can then be simplified.",
+      "example": "For $Z_1'$, from state $10$ both $E1=0$ and $E1=1$ set the next-state bit; after combining them, $E1$ drops out of the term $Z_1\\land\\neg Z_0$.",
+      "pitfalls": [
+        "Do not confuse next-state bits with the currently stored state bits."
+      ],
+      "related": [
+        "Binary state encoding",
+        "Don't-care input X",
+        "D flip-flop"
+      ],
+      "heading": "Binäre Kodierung und Synthese"
+    },
+    {
+      "id": "era-23-k21",
+      "term": "Small truth-table synthesis example (Kleines Synthesebeispiel aus der Wahrheitstabelle)",
+      "kind": "example",
+      "short": "Three rows with output one define a Boolean function that can be simplified to $c\\land(a\\lor b)$.",
+      "explanation": "The function is one for the input combinations $011$, $101$, and $111$. Its canonical sum-of-products form is $y=(\\neg a\\land b\\land c)\\lor(a\\land\\neg b\\land c)\\lor(a\\land b\\land c)$. Factoring out $c$ and simplifying gives $y=c\\land(a\\lor b)$.",
+      "example": "For $(a,b,c)=(1,0,1)$, $y=1$; for $(0,0,1)$, $y=0$.",
+      "pitfalls": [
+        "The simplified expression must identify exactly the same input combinations with output one."
+      ],
+      "related": [
+        "Truth-table synthesis"
+      ],
+      "heading": "Kleines Synthesebeispiel aus der Wahrheitstabelle"
+    },
+    {
+      "id": "era-23-k22",
+      "term": "Microprogrammed control unit (Mikroprogrammiertes Steuerwerk)",
+      "kind": "definition",
+      "short": "A microprogrammed control unit stores next states and control values as microinstructions in a ROM.",
+      "explanation": "The ROM address consists of the current state and the status bits. The output microinstruction contains the next state and control values; after the clock edge, the next-state bits become part of the address again.",
+      "example": "For the elevator, depending on the state and the limit-switch and button signals, the ROM can provide the next state and the control values $U$ and $D$.",
+      "pitfalls": [
+        "The ROM output specifies next-state bits and control values; the state bits are taken on at the clock edge."
+      ],
+      "related": [
+        "Microinstruction",
+        "ROM storage requirements",
+        "State transition",
+        "Clock edge"
+      ],
+      "heading": "Mikroprogrammiertes Steuerwerk"
+    },
+    {
+      "id": "era-23-k23",
+      "term": "Microinstruction (Mikroinstruktion)",
+      "kind": "definition",
+      "short": "A microinstruction contains the bits for the next state and the control signals in a ROM entry.",
+      "explanation": "With $q$ state bits and $n$ control bits, a microinstruction is $q+n$ bits wide. The ROM output thus provides the next state and the intended control values.",
+      "example": "With $q=2$ and $n=2$, each ROM word consists of two next-state bits and two control bits.",
+      "pitfalls": [
+        "The $q$ next-state bits and the $n$ control bits are separate fields of the ROM word."
+      ],
+      "related": [
+        "Microprogrammed control unit",
+        "ROM storage requirements"
+      ],
+      "heading": "Mikroprogrammiertes Steuerwerk"
+    },
+    {
+      "id": "era-23-k24",
+      "term": "ROM storage requirements (ROM-Speicherbedarf)",
+      "kind": "method",
+      "short": "With $q$ state bits, $m$ status bits, and $n$ control bits, the ROM requires $2^{q+m}(q+n)$ bits.",
+      "explanation": "The address consists of $q+m$ bits and therefore permits $2^{q+m}$ addresses. Each word contains $q$ next-state bits and $n$ control bits, so the word width is multiplied by the number of addresses.",
+      "example": "For the elevator with $q=2$, $m=4$, and $n=2$, there are $2^6=64$ addresses of $4$ bits each, for a total of $256$ bits.",
+      "pitfalls": [
+        "The number of state bits contributes to both the address width and the word width."
+      ],
+      "related": [
+        "Microprogrammed control unit",
+        "Microinstruction",
+        "Encoders and decoders for status and control bits"
+      ],
+      "heading": "Mikroprogrammiertes Steuerwerk"
+    },
+    {
+      "id": "era-23-k25",
+      "term": "Encoders and decoders for status and control bits (Encoder und Decoder für Status- und Steuerbits)",
+      "kind": "concept",
+      "short": "Encoders and decoders can represent correlated inputs or outputs using fewer ROM bits.",
+      "explanation": "An encoder can map the $m$ status bits to $m'<m$ bits, provided the possible combinations remain distinguishable. A decoder can fan out $n'<n$ stored control bits to the required $n$ lines. This can reduce the ROM's number of addresses or word width, provided the possible combinations can be represented with the shorter codes.",
+      "example": "If only certain combinations of several status lines can occur, a compact status code can encode these cases before it becomes part of the ROM address.",
+      "pitfalls": [
+        "Reduction is possible only if the codes can still represent all required status and control combinations."
+      ],
+      "related": [
+        "Microprogrammed control unit",
+        "ROM storage requirements",
+        "Microinstruction"
+      ],
+      "heading": "Mikroprogrammiertes Steuerwerk"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-08T00:19:08.039Z"
+  }
+}
