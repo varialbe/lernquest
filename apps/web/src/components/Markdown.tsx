@@ -77,7 +77,7 @@ export const Markdown = memo(function Markdown({ text, gap, className = '', inli
             if (raw === GAP) return <>{gap}</>;
             if (lang === 'mermaid') {
               return (
-                <Suspense fallback={<div className="my-2 h-40 animate-pulse rounded-2xl bg-surface-2" />}>
+                <Suspense fallback={<div className="my-2 h-40 animate-pulse rounded-[14px] border border-line bg-surface-2 motion-reduce:animate-none" />}>
                   <Mermaid code={raw.replace(/\n$/, '')} />
                 </Suspense>
               );
@@ -93,7 +93,7 @@ export const Markdown = memo(function Markdown({ text, gap, className = '', inli
           },
           a({ href, children }) {
             return (
-              <a href={href} target="_blank" rel="noreferrer" className="font-bold text-primary underline">
+              <a href={href} target="_blank" rel="noreferrer" className="font-medium text-primary-text underline decoration-primary/40 underline-offset-2 hover:decoration-primary">
                 {children}
               </a>
             );
