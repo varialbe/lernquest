@@ -192,7 +192,7 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         <Route path="/wissen" component={Knowledge} />
         <Route path="/karten" component={Cards} />
         <Route path="/weak/:module">{(p) => <RunQuiz url="/api/runs/weak" body={{ module: p.module }} back="/train" />}</Route>
-        <Route path="/exam/:module">{(p) => <RunQuiz url="/api/runs/exam" body={{ module: p.module }} back="/train" />}</Route>
+        <Route path="/exam/:module">{(p) => { const sp = new URLSearchParams(location.search); const units = sp.get('units')?.split(',').filter(Boolean); const n = Number(sp.get('n')); const min = Number(sp.get('min')); return <RunQuiz url="/api/runs/exam" body={{ module: p.module.toUpperCase(), ...(units?.length ? { unitIds: units } : {}), ...([10, 20, 30, 40].includes(n) ? { questions: n } : {}), ...(Number.isFinite(min) && min >= 5 && min <= 90 ? { minutes: Math.round(min) } : {}) }} back={location.search ? '/klausur' : '/train'} />; }}</Route>
         <Route path="/duel/:id">{(p) => <RunQuiz url={`/api/duels/${p.id}/play`} back="/duels" />}</Route>
         <Route path="/league" component={League} />
         <Route path="/pets" component={Pets} />
