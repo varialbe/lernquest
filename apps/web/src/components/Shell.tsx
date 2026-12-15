@@ -80,12 +80,21 @@ export function BottomNav() {
   );
 }
 
-export function Page({ children, topLeft, noNav }: { children: ReactNode; topLeft?: ReactNode; noNav?: boolean }) {
+export function Page({ children, topLeft, noNav, focus }: {
+  children: ReactNode;
+  topLeft?: ReactNode;
+  noNav?: boolean;
+  title?: ReactNode;
+  aside?: ReactNode;
+  width?: 'narrow' | 'normal' | 'wide' | 'full';
+  focus?: boolean;
+}) {
+  const hideNav = noNav || focus;
   return (
     <div className="min-h-dvh">
       <TopBar left={topLeft} />
-      <main className={`mx-auto max-w-xl px-4 pt-4 ${noNav ? 'pb-10' : 'pb-28'}`}>{children}</main>
-      {!noNav && <BottomNav />}
+      <main className={`mx-auto max-w-xl px-4 pt-4 ${hideNav ? 'pb-10' : 'pb-28'}`}>{children}</main>
+      {!hideNav && <BottomNav />}
     </div>
   );
 }

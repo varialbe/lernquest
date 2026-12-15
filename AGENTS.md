@@ -46,7 +46,7 @@ Karteikarten-Fortschritt (`card_items`) hängt an den Eintrags-IDs: Eine neu erz
 - **Fragen müssen ohne Vorlesung lösbar sein** (`pipeline/prompts/_self-contained.md`); nach Änderungen an Fragen: `pnpm pipeline audit <unit-id>`.
 - **Tests** vor jedem Deploy: `pnpm test` und `pnpm -r --if-present typecheck`. Neue API-Routen brauchen Auth (sonst wird `apps/api/test/security.test.ts` rot).
 - **Datenschutz**: Werden neue personenbezogene Daten gespeichert, neue Mitteilungen verschickt oder neue Daten lokal gespeichert, die Datenschutzerklärung (`apps/web/src/pages/Legal.tsx`, `UPDATED`) im selben Schritt anpassen. Keine Cookies, kein Tracking.
-- **App-Struktur**: Die Anzahl der Tabs unten bleibt gleich; neue Funktionen in bestehende Tabs einbauen (z. B. Üben).
+- **App-Struktur**: Mobil gibt es fünf Tabs (Lernen, Wissen, Üben, Community, Profil), am Desktop eine Seitenleiste. Neue Texte in `apps/web/src/i18n/features/` ergänzen.
 - **DB-Änderungen** nur additiv per Drizzle-Migration (`pnpm db:generate`), vorher Backup nach `~/backups/lernquest/`.
 - **Deploy**: `deploy/deploy-web.sh` (Web + iOS-Live-Update), nach API-Änderungen `sudo systemctl restart lernquest-api`. Neues IPA nur bei nativen Änderungen.
 - Läuft gerade eine Pipeline (`curl 127.0.0.1:3461/health` → `running`), nicht auf `main` im VPS-Repo arbeiten (die Pipeline committet dort) – Worktree oder Branch benutzen.

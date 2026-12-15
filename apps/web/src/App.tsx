@@ -8,7 +8,7 @@ import { useMe } from './lib/queries.ts';
 import { setMuted } from './lib/sound.ts';
 import { ChangePassword, Forgot, knownDevice, Login, Register, rememberDevice, ResetPassword, Welcome } from './pages/Auth.tsx';
 import { Home } from './pages/Home.tsx';
-import { Quiz, type RunSpec } from './pages/Quiz.tsx';
+import type { RunSpec } from './pages/Quiz.tsx';
 import { Datenschutz, Impressum } from './pages/Legal.tsx';
 import { initNative, rescheduleReminders, scheduleRecap } from './lib/native.ts';
 import { applyTheme } from './lib/theme.ts';
@@ -25,6 +25,18 @@ const Mastery = lazy(() => import('./pages/Mastery.tsx'));
 const Duels = lazy(() => import('./pages/Duels.tsx'));
 const Knowledge = lazy(() => import('./pages/Knowledge.tsx'));
 const Cards = lazy(() => import('./pages/Cards.tsx'));
+const LearningPath = lazy(() => import('./pages/LearningPath.tsx'));
+const Labs = lazy(() => import('./pages/Labs.tsx'));
+const LabGraph = lazy(() => import('./pages/LabGraph.tsx'));
+const LabCache = lazy(() => import('./pages/LabCache.tsx'));
+const LabJava = lazy(() => import('./pages/LabJava.tsx'));
+const ExamSetup = lazy(() => import('./pages/ExamSetup.tsx'));
+const Settings = lazy(() => import('./pages/Settings.tsx'));
+const Community = lazy(() => import('./pages/Community.tsx'));
+const LiveHost = lazy(() => import('./pages/LiveHost.tsx'));
+const LiveJoin = lazy(() => import('./pages/LiveJoin.tsx'));
+const Demo = lazy(() => import('./pages/Demo.tsx'));
+const Quiz = lazy(() => import('./pages/Quiz.tsx').then((module) => ({ default: module.Quiz })));
 
 /** Jede Runde bekommt beim Öffnen eine neue Server-Runde (eigener Query-Key pro Aufruf). */
 function RunQuiz(props: Omit<RunSpec, 'key'>) {
@@ -51,7 +63,9 @@ export function App() {
     navigate('/login');
   };
 
-  useEffect(() => setUnauthorizedHandler(logout), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Offline-Abschlüsse nachreichen
   useEffect(() => {
@@ -66,21 +80,37 @@ export function App() {
 
   if (!token) {
     return (
-      <Switch>
-        <Route path="/impressum" component={Impressum} />
-        <Route path="/datenschutz" component={Datenschutz} />
-        <Route path="/forgot" component={Forgot} />
-        <Route path="/reset">
-          <ResetPassword onLogin={login} />
-        </Route>
-        <Route path="/register">
-          <Register onLogin={login} />
-        </Route>
-        <Route path="/login">
-          <Login onLogin={login} />
-        </Route>
-        <Route>{knownDevice() || /[?&]oauth/.test(location.search) ? <Login onLogin={login} /> : <Welcome />}</Route>
-      </Switch>
+      <Suspense fallback={<Spinner />}>
+        <Switch>
+          <Route path="/impressum" component={Impressum} />
+          <Route path="/datenschutz" component={Datenschutz} />
+          <Route path="/live">
+            <LiveJoin publicPage />
+          </Route>
+          <Route path="/live/:code">{({ code }) => <LiveJoin key={code} publicPage />}</Route>
+          <Route path="/demo/*?" component={Demo} />
+          <Route path="/labs/graph">
+            <LabGraph publicPage />
+          </Route>
+          <Route path="/labs/cache">
+            <LabCache publicPage />
+          </Route>
+          <Route path="/labs/java">
+            <LabJava publicPage />
+          </Route>
+          <Route path="/forgot" component={Forgot} />
+          <Route path="/reset">
+            <ResetPassword onLogin={login} />
+          </Route>
+          <Route path="/register">
+            <Register onLogin={login} />
+          </Route>
+          <Route path="/login">
+            <Login onLogin={login} />
+          </Route>
+          <Route>{knownDevice() || /[?&]oauth/.test(location.search) ? <Login onLogin={login} /> : <Welcome />}</Route>
+        </Switch>
+      </Suspense>
     );
   }
   return <Authed onLogin={login} onLogout={logout} />;
@@ -129,8 +159,28 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         <Route path="/reset">
           <ResetPassword onLogin={onLogin} />
         </Route>
+        <Route path="/lernpfad" component={LearningPath} />
+        <Route path="/labs" component={Labs} />
+        <Route path="/labs/graph">
+          <LabGraph />
+        </Route>
+        <Route path="/labs/cache">
+          <LabCache />
+        </Route>
+        <Route path="/labs/java">
+          <LabJava />
+        </Route>
+        <Route path="/klausur" component={ExamSetup} />
+        <Route path="/einstellungen" component={Settings} />
+        <Route path="/community" component={Community} />
+        <Route path="/live/host" component={LiveHost} />
+        <Route path="/live">
+          <LiveJoin />
+        </Route>
+        <Route path="/live/:code">{({ code }) => <LiveJoin key={code} />}</Route>
         <Route path="/impressum" component={Impressum} />
         <Route path="/datenschutz" component={Datenschutz} />
+        <Route path="/free/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
         <Route path="/level/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
         <Route path="/practice">
           <Quiz key="practice" practice />
