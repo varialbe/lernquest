@@ -84,12 +84,20 @@ export function App() {
         <Switch>
           <Route path="/impressum" component={Impressum} />
           <Route path="/datenschutz" component={Datenschutz} />
-          <Route path="/live" component={() => <LiveJoin publicPage />} />
-          <Route path="/live/:code" component={() => <LiveJoin publicPage />} />
+          <Route path="/live">
+            <LiveJoin publicPage />
+          </Route>
+          <Route path="/live/:code">{({ code }) => <LiveJoin key={code} publicPage />}</Route>
           <Route path="/demo/*?" component={Demo} />
-          <Route path="/labs/graph" component={() => <LabGraph publicPage />} />
-          <Route path="/labs/cache" component={() => <LabCache publicPage />} />
-          <Route path="/labs/java" component={() => <LabJava publicPage />} />
+          <Route path="/labs/graph">
+            <LabGraph publicPage />
+          </Route>
+          <Route path="/labs/cache">
+            <LabCache publicPage />
+          </Route>
+          <Route path="/labs/java">
+            <LabJava publicPage />
+          </Route>
           <Route path="/forgot" component={Forgot} />
           <Route path="/reset">
             <ResetPassword onLogin={login} />
@@ -153,15 +161,23 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         </Route>
         <Route path="/lernpfad" component={LearningPath} />
         <Route path="/labs" component={Labs} />
-        <Route path="/labs/graph" component={() => <LabGraph />} />
-        <Route path="/labs/cache" component={() => <LabCache />} />
-        <Route path="/labs/java" component={() => <LabJava />} />
+        <Route path="/labs/graph">
+          <LabGraph />
+        </Route>
+        <Route path="/labs/cache">
+          <LabCache />
+        </Route>
+        <Route path="/labs/java">
+          <LabJava />
+        </Route>
         <Route path="/klausur" component={ExamSetup} />
         <Route path="/einstellungen" component={Settings} />
         <Route path="/community" component={Community} />
         <Route path="/live/host" component={LiveHost} />
-        <Route path="/live" component={() => <LiveJoin />} />
-        <Route path="/live/:code" component={() => <LiveJoin />} />
+        <Route path="/live">
+          <LiveJoin />
+        </Route>
+        <Route path="/live/:code">{({ code }) => <LiveJoin key={code} />}</Route>
         <Route path="/impressum" component={Impressum} />
         <Route path="/datenschutz" component={Datenschutz} />
         <Route path="/free/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
