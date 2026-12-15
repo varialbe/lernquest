@@ -36,7 +36,7 @@ async function getMermaid(): Promise<MermaidApi> {
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'base',
-      fontFamily: 'Nunito Variable, ui-rounded, sans-serif',
+      fontFamily: v('--font-sans', 'Inter Variable, system-ui, sans-serif'),
       themeVariables: {
         darkMode: dark,
         background: 'transparent',

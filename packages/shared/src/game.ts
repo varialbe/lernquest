@@ -68,7 +68,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'frame:circuit', category: 'frame', name: 'Platine', price: 140, description: 'Für echte ERA-Fans.', color: '#22c55e' },
 ];
 export const THEMES: Record<string, { name: string; primary: string; primaryDark: string }> = {
-  default: { name: 'LernQuest', primary: '#7c5cff', primaryDark: '#5b3fd6' },
+  default: { name: 'LernQuest', primary: '#6346f2', primaryDark: '#4d32d1' },
   ocean: { name: 'Ozean', primary: '#0ea5e9', primaryDark: '#0369a1' },
   sunset: { name: 'Sonnenuntergang', primary: '#f97316', primaryDark: '#c2410c' },
   forest: { name: 'Wald', primary: '#16a34a', primaryDark: '#15803d' },

@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react';
 
-/** Kleines, einheitliches Icon-Set (24er Raster, runde Linien). */
+/** Einheitliches Outline-Icon-Set (24er Raster, 1.75er Strich, runde Linien). */
 const paths = {
   lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -11,6 +11,10 @@ const paths = {
   mute: 'M4 9v6h4l5 4V5L8 9H4zm13 0l4 6m0-6l-4 6',
   chevronRight: 'M9 6l6 6-6 6',
   chevronLeft: 'M15 6l-6 6 6 6',
+  chevronDown: 'M6 9l6 6 6-6',
+  chevronUp: 'M18 15l-6-6-6 6',
+  arrowRight: 'M5 12h14m-6-6l6 6-6 6',
+  arrowLeft: 'M19 12H5m6-6l-6 6 6 6',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm9 2l-4-4',
   expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   key: 'M14.5 9.5a4 4 0 1 1-1.2 2.9L5 20.7V17h3v-3h3l1.9-1.9M16 8h.01',
@@ -19,6 +23,7 @@ const paths = {
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5A3 3 0 0 1 16 10M12 13v4m-4 3h8l-1-3H9z',
   store: 'M4 9l1.5-5h13L20 9M4 9h16M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5 11v9h14v-9M10 20v-5h4v5',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0',
+  users: 'M9 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6 8a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5m5 9a5.5 5.5 0 0 0-4.5-5.4',
   paw: 'M12 13c-3 0-5 3.5-5 5.2 0 1.5 1.3 1.8 2.5 1.8 1 0 1.7-.6 2.5-.6s1.5.6 2.5.6c1.2 0 2.5-.3 2.5-1.8C17 16.5 15 13 12 13zM6 11.5a1.8 2.2 0 1 0 0-.1M18 11.5a1.8 2.2 0 1 0 0-.1M9 7.5a1.8 2.3 0 1 0 0-.1M15 7.5a1.8 2.3 0 1 0 0-.1',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z',
   shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z',
@@ -26,14 +31,47 @@ const paths = {
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
   logout: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4',
   play: 'M8 5.5v13l10.5-6.5z',
+  pause: 'M7 5h3.5v14H7zm6.5 0H17v14h-3.5z',
+  stepForward: 'M5.5 6v12l8-6zm12 0v12',
+  stepBack: 'M18.5 6v12l-8-6zm-12 0v12',
+  reset: 'M4 12a8 8 0 1 0 2.3-5.6L4 8.5M4 4v4.5h4.5',
   refresh: 'M20 11a8 8 0 0 0-14.6-4.5L4 8m0-4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16m0 4v-4h-4',
   copy: 'M9 9h10v10H9zM5 15V5h10',
   sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
+  home: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z',
+  path: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12-10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5',
+  route: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12-10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5',
+  graph: 'M12 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM5.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm13 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10.8 6.7l-4.1 9.6M13.2 6.7l4.1 9.6M8 18.5h8',
+  flask: 'M9 3h6m-5 0v5.2L5.2 17a2.2 2.2 0 0 0 1.9 3.3h9.8a2.2 2.2 0 0 0 1.9-3.3L14 8.2V3M7.5 14.5h9',
+  cards: 'M7 7h12a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 19 20H7a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 7 7zM4 15V5.5A1.5 1.5 0 0 1 5.5 4H16',
+  swords: 'M4 4l11 11M4 4h3.5M4 4v3.5M13 17l4-4M15 15l4.5 4.5M18 20l2-2M20 4L9 15M20 4h-3.5M20 4v3.5M11 17l-4-4M9 15l-4.5 4.5M6 20l-2-2',
+  live: 'M12 12.8a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zM8.5 15.5a5 5 0 0 1 0-7m7 0a5 5 0 0 1 0 7M5.5 18.5a9.2 9.2 0 0 1 0-13m13 0a9.2 9.2 0 0 1 0 13',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  eye: 'M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  eyeOff: 'M3 3l18 18M10.6 10.6a2.5 2.5 0 0 0 3.5 3.5M9.9 5.2A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a16.8 16.8 0 0 1-3.3 4.3M6.6 6.6C4 8.4 2.5 12 2.5 12s3.5 7 9.5 7c1.4 0 2.7-.3 3.8-.8',
+  bookmark: 'M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-13v4.5l3 1.5',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0-3.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  calendar: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7zm4-4v4m8-4v4M4 10h16',
+  cpu: 'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4m6-4v4M9 17v4m6-4v4M3 9h4m-4 6h4M17 9h4m-4 6h4',
+  code: 'M8 8l-5 4 5 4M16 8l5 4-5 4M13.5 5l-3 14',
+  memory: 'M5 6h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm3 10v3m4-3v3m4-3v3M8 9.5v3m4-3v3m4-3v3',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM7 7h.01M17 7h.01M7 17h.01M14 14h3v3h-3zM17 17h3v3M14 20h1M20 14h.01',
+  keyboard: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm3.5 3h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13h.01M10 13h.01M13.5 13h.01M17 13h.01M8 16h8',
+  command: 'M7.5 10.5h9v3h-9zM7.5 10.5a2.5 2.5 0 1 1 2.5-2.5v2.5M16.5 10.5A2.5 2.5 0 1 0 14 8v2.5M7.5 13.5a2.5 2.5 0 1 0 2.5 2.5v-2.5M16.5 13.5a2.5 2.5 0 1 1-2.5 2.5v-2.5',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-9v4m0-7h.01',
+  alert: 'M12 3.5L2.8 19.5h18.4zM12 10v4m0 3h.01',
+  filter: 'M4 5h16l-6.2 7.4V18l-3.6 2v-7.6z',
+  bolt: 'M13 3L5.5 13.5h6L10.5 21l8-10.5h-6z',
+  coin: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm0-11.5v7m-2-3.5h4',
+  flame: 'M12 3c2.5 3.5 5.5 6 5.5 10.5a5.5 5.5 0 1 1-11 0c0-2.5 1.2-4.6 2.8-6.2.1 1.7 1.1 2.7 2.2 2.7 1.2 0 1.7-1.1 1.7-2.4 0-1.6-.6-3-1.2-4.6z',
+  fire: 'M12 3c2.5 3.5 5.5 6 5.5 10.5a5.5 5.5 0 1 1-11 0c0-2.5 1.2-4.6 2.8-6.2.1 1.7 1.1 2.7 2.2 2.7 1.2 0 1.7-1.1 1.7-2.4 0-1.6-.6-3-1.2-4.6z',
 } as const;
 
 export type IconName = keyof typeof paths;
 
-export function Icon({ name, size = 22, weight = 2.4, fill, ...rest }: { name: IconName; size?: number; weight?: number; fill?: string } & Omit<SVGProps<SVGSVGElement>, 'stroke'>) {
+export function Icon({ name, size = 20, weight = 1.75, fill, ...rest }: { name: IconName; size?: number; weight?: number; fill?: string } & Omit<SVGProps<SVGSVGElement>, 'stroke'>) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill={fill ?? 'none'} stroke="currentColor" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...rest}>
       <path d={paths[name]} />
