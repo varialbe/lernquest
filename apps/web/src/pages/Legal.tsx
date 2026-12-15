@@ -4,7 +4,7 @@ import { Icon } from '../components/icons.tsx';
 import { useLocale } from '../i18n/index.tsx';
 
 const OWNER = { name: 'Mateen Batt', street: 'Neustifter Straße 37', city: '80807 München', email: 'varialbe@varialbe.xyz' };
-const UPDATED = '4. November 2026';
+const UPDATED = '16. Dezember 2026';
 
 /** © unten auf Login, Profil und den Rechtsseiten */
 export function Copyright({ className = '' }: { className?: string }) {
@@ -105,7 +105,7 @@ export function Datenschutz() {
       {locale === 'en' && (
         <section className="rounded-2xl border-2 border-line bg-surface p-4">
           <H>English summary</H>
-          <p>LernQuest processes account details, learning progress and settings to provide the app. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. You can change your language preference in your profile. The German version is legally binding.</p>
+          <p>LernQuest processes account details, learning progress and settings to provide the app. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. You can change your language preference in your profile. The German version is legally binding.</p>
         </section>
       )}
       <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest (Web-App unter lern.varialbe.xyz und mateenbatt.de/lernen sowie die iOS-App) verarbeitet, wozu und wie lange.</p>
@@ -175,6 +175,14 @@ export function Datenschutz() {
       <p className="mt-2">
         <strong>Für andere Mitglieder sichtbar</strong> sind dein Anzeigename, dein Pet/Avatar und Profilrahmen, XP, Streak, Ligaplatzierung, freigeschaltete Abzeichen sowie Ergebnisse von Duellen mit dir. Alle Mitglieder sehen sich
         gegenseitig.
+      </p>
+
+      <H>7a. Live-Challenge (Hörsaal-Modus)</H>
+      <p>
+        Bei einer Live-Challenge können Gäste ohne Anmeldung über einen 6-stelligen Raumcode teilnehmen. Für die Dauer der Session liegen ausschließlich im Arbeitsspeicher (RAM) des Servers: der Raumcode, ein zufälliger Steuerungsschlüssel der Gastgeberin bzw. des Gastgebers (als SHA-256-Hash), der für jeden Gast zufällig erzeugte Alias, ein zufälliger Wiedereintrittsschlüssel (als SHA-256-Hash), die abgegebenen Antworten, daraus berechnete Rundenpunkte sowie offene Live-Verbindungen. Diese Daten werden nicht in der Datenbank gespeichert.
+      </p>
+      <p className="mt-2">
+        <strong>Speicherdauer:</strong> Spätestens 15 Minuten nach Abschluss der letzten Runde oder nach dem Schließen des Raums werden alle Raum-, Alias- und Antwortdaten vollständig aus dem Arbeitsspeicher gelöscht – unabhängig davon spätestens 2 Stunden nach Erstellung des Raums oder bei einem Neustart des Servers. Im Browser speichert die Seite Alias, Wiedereintrittsschlüssel und die eigene Rundenauswahl nur im flüchtigen <code className="font-mono text-xs">sessionStorage</code>, damit ein Neuladen während der Runde funktioniert (§ 25 Abs. 2 Nr. 2 TDDDG); beim Schließen des Tabs werden sie gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
       </p>
 
       <H>8. Benachrichtigungen</H>
