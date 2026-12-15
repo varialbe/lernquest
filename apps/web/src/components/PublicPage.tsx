@@ -4,10 +4,21 @@ import { useShellT } from '../i18n/features/shell.ts';
 import { useShellRouteScroll } from './Shell.tsx';
 
 /** Neutral, readable frame for pages that work without signed-in user data. */
-export function PublicPage({ children }: { children: ReactNode }) {
+export function PublicPage({
+  children,
+  width = 'normal',
+}: {
+  children: ReactNode;
+  width?: 'normal' | 'wide' | 'full';
+}) {
   const t = useShellT();
   const [path] = useLocation();
   useShellRouteScroll(path);
+  const frameClass = {
+    normal: 'max-w-[900px] py-8 sm:py-10',
+    wide: 'max-w-[1280px] py-5 sm:py-6 lg:py-7',
+    full: 'max-w-[1600px] py-5 sm:py-6 lg:py-7',
+  }[width];
   return (
     <div className="safe-top min-h-dvh bg-bg text-ink">
       <a
@@ -19,7 +30,7 @@ export function PublicPage({ children }: { children: ReactNode }) {
       <main
         id="public-content"
         tabIndex={-1}
-        className="mx-auto min-h-dvh w-full max-w-[900px] px-4 py-8 pb-[calc(2rem+env(safe-area-inset-bottom))] focus:outline-none sm:px-6 sm:py-10 lg:px-8"
+        className={`mx-auto min-h-dvh w-full ${frameClass} px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] focus:outline-none sm:px-6 lg:px-8`}
       >
         {children}
       </main>

@@ -1,4 +1,4 @@
-import { moduleColor } from '../../lib/theme.ts';
+import { moduleTextColor } from '../../lib/theme.ts';
 import { useLabCacheT } from '../../i18n/features/labCache.ts';
 import { decomposeAddress, type CacheConfig } from './cache.ts';
 import { addressHex, tagHex } from './format.ts';
@@ -29,7 +29,7 @@ export function BitBreakdown({
           className={`min-w-[7rem] flex-[1.6_1_7rem] rounded-lg border px-2 py-1.5 transition-colors duration-200 motion-reduce:transition-none ${
             tagHighlighted ? 'border-primary bg-primary-soft' : 'border-transparent bg-primary-soft/75'
           }`}
-          style={{ color: moduleColor('ERA') }}
+          style={{ color: moduleTextColor('ERA') }}
         >
           <div className="flex items-center justify-between gap-1 text-[13px] font-semibold opacity-90">
             <span className="whitespace-nowrap">{t('Tag')} · {parts.tagBits ? t('{count} Bit', { count: parts.tagBits }) : t('0 Bit')}</span>
