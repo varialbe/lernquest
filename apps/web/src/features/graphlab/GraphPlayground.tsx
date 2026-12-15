@@ -417,7 +417,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                   setHoveredPair(null);
                 }}
                 className={`rounded-[8px] px-3 py-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                  active ? 'text-white' : 'text-muted hover:text-ink'
+                  active ? 'text-on-primary' : 'text-muted hover:text-ink'
                 }`}
                 style={active ? { backgroundColor: dsAccent } : undefined}
               >
@@ -439,7 +439,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                   title={t(p.subtitleKey)}
                   className={`rounded-[9px] border px-2.5 py-1 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                     active
-                      ? 'border-primary bg-primary-soft font-semibold text-primary'
+                      ? 'border-primary bg-primary-soft font-semibold text-primary-text'
                       : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink'
                   }`}
                 >
@@ -498,7 +498,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
             }}
             onEdgeClick={mode === 'explore' ? handleExploreEdgeClick : undefined}
             onNodeClick={mode === 'explore' ? handleExploreNodeClick : handleTaskNodeClick}
-            className="aspect-[720/440] w-full lg:max-h-[min(490px,calc(100dvh-295px))]"
+            className="aspect-[720/550] w-full sm:aspect-[720/440] lg:max-h-[min(490px,calc(100dvh-295px))]"
           />
 
           {/* Compact single-line footer under canvas: hint + selected node actions */}
@@ -688,7 +688,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-[9px] border px-2 py-1 text-[13px] font-medium transition-colors ${
                       tool === 'select'
-                        ? 'border-primary bg-primary text-white'
+                        ? 'border-primary bg-primary text-on-primary'
                         : 'border-line bg-surface-2 text-ink hover:border-line-strong'
                     }`}
                   >
@@ -706,7 +706,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-[9px] border px-2 py-1 text-[13px] font-medium transition-colors ${
                       tool === 'edge'
-                        ? 'border-primary bg-primary text-white'
+                        ? 'border-primary bg-primary text-on-primary'
                         : 'border-line bg-surface-2 text-ink hover:border-line-strong'
                     }`}
                   >
@@ -743,7 +743,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-[9px] border px-2 py-1 text-[13px] font-medium transition-colors ${
                       tool === 'start'
-                        ? 'border-primary bg-primary text-white'
+                        ? 'border-primary bg-primary text-on-primary'
                         : 'border-line bg-surface-2 text-ink hover:border-line-strong'
                     }`}
                   >
@@ -760,7 +760,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-[9px] border px-2 py-1 text-[13px] font-medium transition-colors ${
                       tool === 'target'
-                        ? 'border-success bg-success text-white'
+                        ? 'border-success bg-success text-on-success'
                         : 'border-line bg-surface-2 text-ink hover:border-line-strong'
                     }`}
                   >
@@ -777,7 +777,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-[9px] border px-2 py-1 text-[13px] font-medium transition-colors ${
                       tool === 'delete'
-                        ? 'border-error bg-error text-white'
+                        ? 'border-error bg-error text-on-error'
                         : 'border-line bg-surface-2 text-ink hover:border-line-strong'
                     }`}
                   >
@@ -828,7 +828,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                       type="button"
                       disabled={!activeGraph.startId}
                       onClick={() => setBfsStep(0)}
-                      className="h-7 rounded-[8px] border border-line bg-surface-2 px-2.5 text-xs font-semibold text-primary hover:border-primary disabled:opacity-40"
+                      className="h-7 rounded-[8px] border border-line bg-surface-2 px-2.5 text-xs font-semibold text-primary-text hover:border-primary disabled:opacity-40"
                     >
                       {t('BFS Schritt für Schritt')}
                     </button>
@@ -932,7 +932,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                     {userPath.map((id, idx) => (
                       <span key={`${id}-${idx}`} className="inline-flex items-center gap-1.5">
                         {idx > 0 && <span className="text-muted">→</span>}
-                        <span className="rounded-[7px] bg-primary-soft px-2 py-0.5 text-primary">
+                        <span className="rounded-[7px] bg-primary-soft px-2 py-0.5 text-primary-text">
                           {nodeLabel(id)}
                         </span>
                       </span>
@@ -976,7 +976,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                 <button
                   type="button"
                   onClick={handleTaskCheck}
-                  className="ml-auto rounded-[10px] bg-primary px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="ml-auto rounded-[10px] bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t('Prüfen')}
                 </button>

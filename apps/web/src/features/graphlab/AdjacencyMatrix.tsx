@@ -112,9 +112,9 @@ export function AdjacencyMatrix({
                         aria-label={`${labels[r]} ${graph.directed ? '→' : '–'} ${labels[c]}: ${val}`}
                         className={`flex h-6 w-full items-center justify-center rounded-[5px] font-mono text-[13px] font-bold transition-colors ${
                           highlighted
-                            ? 'bg-primary text-white ring-2 ring-primary/40'
+                            ? 'bg-primary text-on-primary ring-2 ring-primary/40'
                             : val === 1
-                              ? 'bg-primary-soft text-primary hover:bg-primary/25'
+                              ? 'bg-primary-soft text-primary-text hover:bg-primary/25'
                               : 'text-muted/65 hover:bg-surface-2 hover:text-ink'
                         } ${onToggleCell ? 'cursor-pointer' : 'cursor-default'}`}
                       >
