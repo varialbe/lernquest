@@ -9,6 +9,7 @@ import { adminRoutes } from './routes/admin.ts';
 import { passkeyRoutes } from './routes/passkeys.ts';
 import { accountRoutes } from './routes/account.ts';
 import { userRoutes } from './routes/user.ts';
+import { liveRoutes } from './routes/live.ts';
 
 export async function buildApp(db: DB, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   // Request-Logs ohne IP-Adresse und Header (Datensparsamkeit; IPs stehen nur 14 Tage im Apache-Log)
@@ -64,6 +65,7 @@ export async function buildApp(db: DB, opts: { logger?: boolean } = {}): Promise
   passkeyRoutes(app, db);
   accountRoutes(app, db);
   adminRoutes(app, db);
+  liveRoutes(app, db);
   return app;
 }
 

@@ -29,6 +29,10 @@ const PUBLIC = new Set([
   'GET /api/newsletter/confirm',
   'GET /api/newsletter/unsubscribe',
   'POST /api/newsletter/unsubscribe',
+  'POST /api/live/:code/join',
+  'POST /api/live/:code/answer',
+  'GET /api/live/:code/state',
+  'GET /api/live/:code/events',
 ]);
 
 let db: DB;
