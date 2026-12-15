@@ -1,0 +1,1 @@
+ALTER TABLE `quiz_runs` ADD `time_limit_sec` integer;

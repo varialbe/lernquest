@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import {
   BONUS_KIND,
+  DUEL,
   ECONOMY,
   EXAM,
   LEITNER_INTERVALS,
@@ -9,14 +10,16 @@ import {
   MODULE_INFO,
   MODULES,
   WEAK,
-  DUEL,
   checkAnswer,
   examGrade,
   type ConceptMastery,
+  type ExamTopicSummary,
+  type ExamsResponse,
   type MasteryLevel,
   type MasteryResponse,
   type ModuleId,
   type Question,
+  type QuestionType,
   type RunKind,
   type RunResult,
   type RunStart,
@@ -24,12 +27,13 @@ import {
 import type { DB } from '../db/index.ts';
 import { answers, levels, questions, quizRuns, reviewItems, units, users } from '../db/schema.ts';
 import type { AuthUser } from './auth.ts';
-import { award, unlockedAchievements, type AnyDb } from './game.ts';
+import { activePetSnapshot, award, unlockedAchievements, type AnyDb } from './game.ts';
 import { badRequest, conflict, forbidden, notFound } from './http.ts';
-import { leitnerNext } from './streak.ts';
+import { termMatchKeys } from './knowledge.ts';
+import { effectiveStreak, leitnerNext } from './streak.ts';
 import { berlinDay, berlinMidnight } from './time.ts';
 
-type PoolQuestion = { id: string; unitId: string; module: ModuleId; data: Question };
+export type PoolQuestion = { id: string; unitId: string; module: ModuleId; data: Question };
 
 /** Alle aktiven Fragen der Haupt-Level (ohne Praxis), optional eines Moduls. */
 export function corePool(db: AnyDb, module?: ModuleId): PoolQuestion[] {
@@ -39,6 +43,18 @@ export function corePool(db: AnyDb, module?: ModuleId): PoolQuestion[] {
     .innerJoin(levels, eq(levels.id, questions.levelId))
     .innerJoin(units, eq(units.id, questions.unitId))
     .where(and(eq(questions.active, true), ne(levels.kind, BONUS_KIND), module ? eq(units.module, module) : undefined))
+    .all();
+  return rows.map((r) => ({ ...r, module: r.module as ModuleId, data: r.data as Question }));
+}
+
+/** Alle aktiven Fragen eines Moduls (inkl. Praxis-Level, z. B. für Schätzfragen im freien Training). */
+function modulePool(db: AnyDb, module: ModuleId): PoolQuestion[] {
+  const rows = db
+    .select({ id: questions.id, unitId: questions.unitId, module: units.module, data: questions.data })
+    .from(questions)
+    .innerJoin(levels, eq(levels.id, questions.levelId))
+    .innerJoin(units, eq(units.id, questions.unitId))
+    .where(and(eq(questions.active, true), eq(units.module, module)))
     .all();
   return rows.map((r) => ({ ...r, module: r.module as ModuleId, data: r.data as Question }));
 }
@@ -62,28 +78,42 @@ export function stratified(pool: PoolQuestion[], n: number): PoolQuestion[] {
   return shuffle(out);
 }
 
-export function insertRun(db: AnyDb, userId: number, kind: RunKind, module: string | null, ids: string[], duelId: string | null = null) {
+export function insertRun(
+  db: AnyDb,
+  userId: number,
+  kind: RunKind,
+  module: string | null,
+  ids: string[],
+  duelId: string | null = null,
+  timeLimitSec: number | null = null,
+) {
   const id = randomUUID();
-  db.insert(quizRuns).values({ id, userId, kind, module, questionIds: ids, duelId }).run();
+  db.insert(quizRuns).values({ id, userId, kind, module, questionIds: ids, duelId, timeLimitSec }).run();
   return id;
 }
 
 // ---------- Schwächen ----------
-const conceptKey = (module: string, concept: string) => `${module}|${concept.trim().toLowerCase()}`;
+export const conceptKey = (module: string, concept: string) => `${module}|${concept.trim().toLowerCase()}`;
 
-type ConceptStat = { module: ModuleId; concept: string; unitId: string; history: boolean[] };
+export type ConceptStat = { module: ModuleId; concept: string; unitId: string; history: boolean[]; lastAnsweredAt: number };
 
 /** Trefferquote je Konzept aus den eigenen Antworten (neueste zuerst, höchstens 10 zählen). */
-function conceptStats(db: AnyDb, userId: number, pool: PoolQuestion[]) {
+export function conceptStats(db: AnyDb, userId: number, pool: PoolQuestion[]) {
   const byId = new Map(pool.map((q) => [q.id, q]));
-  const rows = db.select({ qid: answers.questionId, ok: answers.correct }).from(answers).where(eq(answers.userId, userId)).orderBy(desc(answers.id)).all();
+  const rows = db
+    .select({ qid: answers.questionId, ok: answers.correct, createdAt: answers.createdAt })
+    .from(answers)
+    .where(eq(answers.userId, userId))
+    .orderBy(desc(answers.id))
+    .all();
   const stats = new Map<string, ConceptStat>();
   for (const r of rows) {
     const q = byId.get(r.qid);
     if (!q) continue;
     for (const c of q.data.concepts) {
       const k = conceptKey(q.module, c);
-      const s = stats.get(k) ?? { module: q.module, concept: c.trim(), unitId: q.unitId, history: [] };
+      const s = stats.get(k) ?? { module: q.module, concept: c.trim(), unitId: q.unitId, history: [], lastAnsweredAt: r.createdAt };
+      if (r.createdAt > s.lastAnsweredAt) s.lastAnsweredAt = r.createdAt;
       if (s.history.length < 10) s.history.push(r.ok);
       stats.set(k, s);
     }
@@ -91,7 +121,12 @@ function conceptStats(db: AnyDb, userId: number, pool: PoolQuestion[]) {
   return stats;
 }
 
-const scoreOf = (h: boolean[]) => (h.length ? h.filter(Boolean).length / h.length : 0);
+export const scoreOf = (h: boolean[]) => (h.length ? h.filter(Boolean).length / h.length : 0);
+
+/** Ein Konzept gilt als unsicher bei < 85 % mit genügend Antworten oder wenn die letzte Antwort falsch war. */
+export const isConceptUncertain = (h: boolean[]) =>
+  (h.length >= WEAK.minAnswers && scoreOf(h) < 0.85) || h[0] === false;
+
 function levelOf(h: boolean[]): MasteryLevel {
   if (h.length < WEAK.minAnswers) return 'new';
   const s = scoreOf(h);
@@ -109,15 +144,20 @@ export function mastery(db: DB, u: AuthUser): MasteryResponse {
         .filter((s) => s.module === m)
         .map((s) => {
           const un = unitById.get(s.unitId);
+          const correct = s.history.filter(Boolean).length;
           return {
             concept: s.concept,
             unitId: s.unitId,
             unitNumber: un?.number ?? 0,
             unitTitle: un?.title ?? '',
             answered: s.history.length,
-            correct: s.history.filter(Boolean).length,
+            correct,
             score: scoreOf(s.history),
             level: levelOf(s.history),
+            lastWrong: s.history[0] === false,
+            wrongCount: s.history.length - correct,
+            uncertain: isConceptUncertain(s.history),
+            lastAnsweredAt: new Date(s.lastAnsweredAt).toISOString(),
           };
         })
         .sort((a, b) => a.score - b.score || b.answered - a.answered);
@@ -132,8 +172,14 @@ export function startWeak(db: DB, u: AuthUser, module?: ModuleId): RunStart {
   const pool = corePool(db, module);
   const stats = [...conceptStats(db, u.id, pool).values()].filter((s) => s.history.length >= 1);
   if (!stats.length) throw badRequest('no_data', 'Spiel erst ein paar Level – dann sehen wir, wo es noch hakt.');
-  // schwächste Konzepte zuerst; nur mit genug Antworten zählt die Quote
-  const ranked = stats.sort((a, b) => scoreOf(a.history) - scoreOf(b.history) || b.history.length - a.history.length);
+  const uncertain = stats.filter((s) => isConceptUncertain(s.history));
+  if (!uncertain.length) throw badRequest('no_weakness', 'Aktuell gibt es keine offenen Schwächen – alle geübten Konzepte sitzen.');
+  const ranked = uncertain.sort(
+    (a, b) =>
+      scoreOf(a.history) - scoreOf(b.history) ||
+      Number(b.history[0] === false) - Number(a.history[0] === false) ||
+      b.history.length - a.history.length,
+  );
   const focus = new Set(ranked.slice(0, 4).map((s) => conceptKey(s.module, s.concept)));
   const last = new Map(
     db
@@ -156,19 +202,108 @@ export function startWeak(db: DB, u: AuthUser, module?: ModuleId): RunStart {
   return { runId, kind: 'weak', title: 'Schwächen üben', module: module ?? null, questions: ordered.map((q) => q.data), timeLimitSec: null, duelId: null };
 }
 
-export function startExam(db: DB, u: AuthUser, module: ModuleId): RunStart {
-  const pool = corePool(db, module);
+export type ExamOptions = {
+  module: ModuleId;
+  unitIds?: string[];
+  questions?: 10 | 20 | 30 | 40;
+  minutes?: number;
+};
+
+export function startExam(db: DB, u: AuthUser, input: ModuleId | ExamOptions): RunStart {
+  const opts: ExamOptions = typeof input === 'string' ? { module: input } : input;
+  let pool = corePool(db, opts.module);
+  if (opts.unitIds?.length) {
+    const allowed = new Set(opts.unitIds);
+    pool = pool.filter((q) => allowed.has(q.unitId));
+  }
   if (pool.length < 10) throw badRequest('no_data', 'In diesem Modul gibt es noch zu wenige Fragen für einen Klausur-Check.');
-  const picked = stratified(pool, EXAM.questions);
-  const runId = insertRun(db, u.id, 'exam', module, picked.map((q) => q.id));
+  const count = opts.questions ?? EXAM.questions;
+  const picked = stratified(pool, count);
+  const timeLimitSec = opts.minutes !== undefined ? opts.minutes * 60 : picked.length * EXAM.secondsPerQuestion;
+  const runId = insertRun(db, u.id, 'exam', opts.module, picked.map((q) => q.id), null, timeLimitSec);
   return {
     runId,
     kind: 'exam',
-    title: `Klausur-Check ${MODULE_INFO[module].short}`,
-    module,
+    title: `Klausur-Check ${MODULE_INFO[opts.module].short}`,
+    module: opts.module,
     questions: picked.map((q) => q.data),
-    timeLimitSec: picked.length * EXAM.secondsPerQuestion,
+    timeLimitSec,
     duelId: null,
+  };
+}
+
+export type CustomRunOptions = {
+  module: ModuleId;
+  unitIds?: string[];
+  concepts?: string[];
+  types?: QuestionType[];
+  difficulty?: number | number[] | { min?: number; max?: number };
+  count: number;
+};
+
+export function startCustom(db: DB, u: AuthUser, opts: CustomRunOptions): RunStart {
+  let pool = modulePool(db, opts.module);
+  if (opts.unitIds?.length) {
+    const allowed = new Set(opts.unitIds);
+    pool = pool.filter((q) => allowed.has(q.unitId));
+  }
+  if (opts.concepts?.length) {
+    const wanted = new Set(opts.concepts.flatMap((c) => termMatchKeys(c)));
+    pool = pool.filter((q) => q.data.concepts.some((c) => termMatchKeys(c).some((k) => wanted.has(k))));
+  }
+  if (opts.types?.length) {
+    const types = new Set(opts.types);
+    pool = pool.filter((q) => types.has(q.data.type));
+  }
+  if (opts.difficulty !== undefined) {
+    const diff = opts.difficulty;
+    if (typeof diff === 'number') {
+      pool = pool.filter((q) => q.data.difficulty === diff);
+    } else if (Array.isArray(diff)) {
+      const set = new Set(diff);
+      pool = pool.filter((q) => set.has(q.data.difficulty));
+    } else {
+      pool = pool.filter((q) => (diff.min == null || q.data.difficulty >= diff.min) && (diff.max == null || q.data.difficulty <= diff.max));
+    }
+  }
+  if (!pool.length) throw badRequest('no_data', 'Keine passenden Fragen für diese Auswahl gefunden.');
+  const picked = stratified(pool, opts.count);
+  const runId = insertRun(db, u.id, 'custom', opts.module, picked.map((q) => q.id));
+  return {
+    runId,
+    kind: 'custom',
+    title: `Freies Training ${MODULE_INFO[opts.module].short}`,
+    module: opts.module,
+    questions: picked.map((q) => q.data),
+    timeLimitSec: null,
+    duelId: null,
+  };
+}
+
+export function examHistory(db: DB, u: AuthUser): ExamsResponse {
+  const rows = db
+    .select()
+    .from(quizRuns)
+    .where(and(eq(quizRuns.userId, u.id), eq(quizRuns.kind, 'exam'), isNotNull(quizRuns.completedAt)))
+    .orderBy(desc(quizRuns.completedAt))
+    .limit(50)
+    .all();
+  return {
+    exams: rows
+      .filter((r) => (r.total ?? 0) > 0 && r.module)
+      .map((r) => {
+        const total = r.total ?? 0;
+        const correct = r.correct ?? 0;
+        return {
+          id: r.id,
+          module: r.module as ModuleId,
+          completedAt: new Date(r.completedAt!).toISOString(),
+          correct,
+          total,
+          grade: examGrade(total ? correct / total : 0),
+          durationSec: r.durationSec ?? 0,
+        };
+      }),
   };
 }
 
@@ -179,7 +314,14 @@ function completedToday(db: AnyDb, userId: number, kind: RunKind, now: number) {
     db
       .select({ n: sql<number>`count(*)` })
       .from(quizRuns)
-      .where(and(eq(quizRuns.userId, userId), eq(quizRuns.kind, kind), sql`${quizRuns.completedAt} >= ${from}`))
+      .where(
+        and(
+          eq(quizRuns.userId, userId),
+          eq(quizRuns.kind, kind),
+          sql`${quizRuns.completedAt} >= ${from}`,
+          sql`(${quizRuns.rewarded} = 1 or ${quizRuns.rewarded} is null)`,
+        ),
+      )
       .get()?.n ?? 0
   );
 }
@@ -198,32 +340,40 @@ export function completeRun(
   if (run.userId !== u.id) throw forbidden('Das ist nicht deine Runde.');
   if (run.completedAt) throw conflict('already_done', 'Diese Runde ist schon gewertet.');
   const kind = run.kind as RunKind;
-  const data = new Map(
-    db
-      .select({ id: questions.id, data: questions.data })
-      .from(questions)
-      .where(inArray(questions.id, run.questionIds.length ? run.questionIds : ['']))
-      .all()
-      .map((q) => [q.id, q.data as Question]),
-  );
+  const qRows = db
+    .select({ id: questions.id, unitId: questions.unitId, data: questions.data })
+    .from(questions)
+    .where(inArray(questions.id, run.questionIds.length ? run.questionIds : ['']))
+    .all();
+  const data = new Map(qRows.map((q) => [q.id, { unitId: q.unitId, data: q.data as Question }]));
+  const unitRows = db.select({ id: units.id, number: units.number, title: units.title }).from(units).all();
+  const unitMeta = new Map(unitRows.map((un) => [un.id, un]));
   const given = new Map<string, string[]>();
   for (const a of submitted) if (!given.has(a.questionId)) given.set(a.questionId, a.selected);
-  // Weak/Duell: alle Fragen müssen beantwortet sein; im Klausur-Check zählt Unbeantwortetes (Zeit abgelaufen) als falsch
+  // Weak/Duell/Custom: alle Fragen müssen beantwortet sein; im Klausur-Check zählt Unbeantwortetes (Zeit abgelaufen) als falsch
   if (kind !== 'exam' && run.questionIds.some((id) => data.has(id) && !given.has(id))) throw badRequest('incomplete', 'Bitte beantworte alle Fragen.');
 
   const achievementsBefore = unlockedAchievements(db, u.id);
   const day = berlinDay(now);
   const module = run.module ?? null;
-  const rewardedBefore = completedToday(db, u.id, kind, now);
+  const rewardedBefore = kind === 'custom' ? 0 : completedToday(db, u.id, kind, now);
+  const usedSec = durationSec ?? Math.round((now - run.startedAt) / 1000);
 
   const result = db.transaction((tx) => {
     const review: RunResult['review'] = [];
+    const byTopic = new Map<string, ExamTopicSummary>();
     for (const qid of run.questionIds) {
-      const q = data.get(qid);
-      if (!q) continue;
+      const entry = data.get(qid);
+      if (!entry) continue;
       const sel = given.get(qid) ?? [];
-      const ok = checkAnswer(q, sel);
+      const ok = checkAnswer(entry.data, sel);
       review.push({ questionId: qid, selected: sel, correct: ok });
+      const um = unitMeta.get(entry.unitId);
+      const topic = byTopic.get(entry.unitId) ?? { unitId: entry.unitId, unitNumber: um?.number ?? 0, unitTitle: um?.title ?? '', correct: 0, total: 0 };
+      topic.total++;
+      if (ok) topic.correct++;
+      byTopic.set(entry.unitId, topic);
+
       tx.insert(answers).values({ userId: u.id, questionId: qid, correct: ok, context: kind, createdAt: now }).run();
       const where = and(eq(reviewItems.userId, u.id), eq(reviewItems.questionId, qid));
       const item = tx.select().from(reviewItems).where(where).get();
@@ -241,26 +391,38 @@ export function completeRun(
     const total = review.length;
     const correct = review.filter((r) => r.correct).length;
     const accuracy = total ? correct / total : 0;
+    const topics = [...byTopic.values()].sort((a, b) => a.unitNumber - b.unitNumber);
 
-    const limit = kind === 'exam' ? EXAM.rewardedPerDay : kind === 'weak' ? WEAK.rewardedPerDay : DUEL.rewardedPerDay;
-    const rewarded = rewardedBefore < limit;
+    let rewarded = false;
     let xp = 0;
     let coins = 0;
-    if (rewarded) {
-      if (kind === 'weak') {
+    if (kind === 'weak') {
+      rewarded = rewardedBefore < WEAK.rewardedPerDay;
+      if (rewarded) {
         xp = ECONOMY.practiceXpBonus + ECONOMY.practiceXpPerCorrect * correct;
         coins = ECONOMY.practiceCoins;
-      } else if (kind === 'exam') {
+      }
+    } else if (kind === 'exam') {
+      const normalLimit = total * EXAM.secondsPerQuestion;
+      const normalTime = (run.timeLimitSec == null || run.timeLimitSec <= normalLimit) && usedSec <= normalLimit + 10;
+      rewarded = rewardedBefore < EXAM.rewardedPerDay && total >= EXAM.questions && normalTime;
+      if (rewarded) {
         const passed = accuracy >= EXAM.passAt;
         xp = EXAM.xpPerCorrect * correct + (passed ? EXAM.passBonusXp : 0);
         coins = passed ? EXAM.passCoins : 0;
-      } else {
+      }
+    } else if (kind === 'duel') {
+      rewarded = rewardedBefore < DUEL.rewardedPerDay;
+      if (rewarded) {
         xp = DUEL.xpBase + DUEL.xpPerCorrect * correct;
       }
     }
-    tx.update(quizRuns).set({ completedAt: now, correct, total, durationSec: durationSec ?? Math.round((now - run.startedAt) / 1000) }).where(eq(quizRuns.id, runId)).run();
+
+    tx.update(quizRuns).set({ completedAt: now, correct, total, durationSec: usedSec, rewarded }).where(eq(quizRuns.id, runId)).run();
     const fresh = tx.select().from(users).where(eq(users.id, u.id)).get()!;
-    const a = award(tx, fresh, xp, coins, module, kind, now);
+    const a = kind === 'custom'
+      ? { coins: 0, goalReached: false, streak: effectiveStreak(fresh, day), streakIncreased: false, pet: activePetSnapshot(tx, fresh) }
+      : award(tx, fresh, xp, coins, module, kind, now);
     return {
       correctFirstTry: correct,
       total,
@@ -276,10 +438,11 @@ export function completeRun(
       rewarded,
       review,
       grade: kind === 'exam' ? examGrade(accuracy) : null,
+      topics,
     };
   });
 
   const duel = run.duelId && hooks.afterDuelRun ? hooks.afterDuelRun(run.duelId) : null;
-  const newAchievements = unlockedAchievements(db, u.id).filter((x) => !achievementsBefore.includes(x));
+  const newAchievements = kind === 'custom' ? [] : unlockedAchievements(db, u.id).filter((x) => !achievementsBefore.includes(x));
   return { ...result, duel, newAchievements, unlocked: [] };
 }
