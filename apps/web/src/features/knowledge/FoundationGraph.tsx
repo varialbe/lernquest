@@ -298,7 +298,7 @@ export function FoundationGraph({
   const [isUnfolding, setIsUnfolding] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<FoundationEdgeData | null>(null);
-  const [mobileMode, setMobileMode] = useState<'graph' | 'list'>('graph');
+  const [mobileMode, setMobileMode] = useState<'graph' | 'list'>('list');
   const [bookmarks, setBookmarks] = useState<string[]>(() => loadBookmarks());
   const [localKnownList, setLocalKnownList] = useState<string[]>(() => loadSelfKnownIds());
   const localKnownIds = useMemo(() => new Set(localKnownList), [localKnownList]);
@@ -356,6 +356,9 @@ export function FoundationGraph({
 
   const startUnfold = useCallback(() => {
     if (!graph) return;
+    if (!isDesktop && mobileMode === 'list') {
+      setMobileMode('graph');
+    }
     clearUnfoldTimer();
     const maxStep = graph.maxRevealStep;
     if (maxStep <= 0 || reducedMotion) {
@@ -376,7 +379,7 @@ export function FoundationGraph({
         setIsUnfolding(false);
       }
     }, intervalMs);
-  }, [graph, reducedMotion, clearUnfoldTimer]);
+  }, [graph, reducedMotion, clearUnfoldTimer, isDesktop, mobileMode]);
 
   const cancelUnfold = useCallback(() => {
     clearUnfoldTimer();
@@ -583,17 +586,8 @@ export function FoundationGraph({
                   )}
                 </button>
 
-                {/* Mobil: Umschalter Graph / Schrittpfad */}
+                {/* Mobil: Umschalter Schrittpfad / Graph */}
                 <div className="inline-flex rounded-[9px] border border-line bg-surface-2 p-0.5 md:hidden">
-                  <button
-                    type="button"
-                    onClick={() => setMobileMode('graph')}
-                    className={`rounded-[7px] px-2 py-1 text-xs font-medium ${
-                      mobileMode === 'graph' ? 'bg-surface text-ink shadow-card' : 'text-muted'
-                    }`}
-                  >
-                    {t('Graph')}
-                  </button>
                   <button
                     type="button"
                     onClick={() => setMobileMode('list')}
@@ -602,6 +596,15 @@ export function FoundationGraph({
                     }`}
                   >
                     {t('Schrittpfad')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMode('graph')}
+                    className={`rounded-[7px] px-2 py-1 text-xs font-medium ${
+                      mobileMode === 'graph' ? 'bg-surface text-ink shadow-card' : 'text-muted'
+                    }`}
+                  >
+                    {t('Graph')}
                   </button>
                 </div>
               </div>

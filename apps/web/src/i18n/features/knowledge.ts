@@ -105,6 +105,7 @@ const en = {
   'Verkleinern': 'Zoom out',
   'Graph': 'Graph',
   'Schrittpfad': 'Step list',
+  'Ziehen zum Verschieben': 'Drag to pan',
   '{core} Grundlagen · {depth} Ebenen': '{core} foundations · {depth} levels',
   '{core} Grundlage · {depth} Ebene': '{core} foundation · {depth} level',
   '{count} Hintergrund': '{count} background',

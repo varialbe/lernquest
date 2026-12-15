@@ -9,7 +9,11 @@ import {
   getNodeReasons,
   getPopularEntries,
 } from '../src/features/knowledge/graphModel.ts';
-import { estimateNodeSize, fallbackLayeredLayout } from '../src/features/knowledge/elkLayout.ts';
+import {
+  buildRoundedOrthogonalPath,
+  estimateNodeSize,
+  fallbackLayeredLayout,
+} from '../src/features/knowledge/elkLayout.ts';
 import {
   buildKnowledgeSearch,
   entryHref,
@@ -165,5 +169,27 @@ describe('knowledge graph model', () => {
     const basePos = layout.get('ds-01-k05')!;
     expect(targetPos.y).toBeLessThan(basePos.y);
     expect(estimateNodeSize('Distanz').height).toBeGreaterThanOrEqual(35);
+
+    // Einzelne lange Wörter wie „Teilmengenbeziehungen“ dürfen nicht gestaucht oder abgeschnitten werden
+    const singleLong = estimateNodeSize('Teilmengenbeziehungen');
+    const shortWord = estimateNodeSize('Menge');
+    expect(singleLong.width).toBeGreaterThan(shortWord.width + 80);
+    expect(singleLong.height).toBe(35);
+
+    // Mehrwortbegriffe dürfen kompakt auf zwei Zeilen umbrechen
+    const multiWord = estimateNodeSize('Kartesisches Produkt mit mehreren Faktoren');
+    expect(multiWord.height).toBeGreaterThan(35);
+
+    const ortho = buildRoundedOrthogonalPath({
+      startPoint: { x: 100, y: 200 },
+      bendPoints: [
+        { x: 100, y: 150 },
+        { x: 220, y: 150 },
+      ],
+      endPoint: { x: 220, y: 100 },
+    });
+    expect(ortho).toContain('M 100.0 200.0');
+    expect(ortho).toContain(' Q ');
+    expect(ortho).toContain('L 220.0 101.5');
   });
 });
