@@ -51,6 +51,14 @@ export const UnitKnowledge = z.object({
 });
 export type UnitKnowledge = z.infer<typeof UnitKnowledge>;
 
+export type KnowledgeEntryStateValue = 'known' | 'uncertain' | 'untested';
+export type KnowledgeEntryState = {
+  state: KnowledgeEntryStateValue;
+  correct: number;
+  answered: number;
+  source: 'cards' | 'answers' | 'both';
+};
+
 /** GET /api/knowledge/:module */
 export type KnowledgeModuleResponse = {
   module: ModuleId;
@@ -59,6 +67,8 @@ export type KnowledgeModuleResponse = {
   masteredEntryIds?: string[];
   /** Alias-ID → kanonische ID; Lernpfade zeigen die kanonische Fassung genau einmal. */
   aliases?: Record<string, string>;
+  /** Wissensstand pro Eintrag (nur für Einträge mit Karten- oder Antwortdaten). */
+  entryStates?: Record<string, KnowledgeEntryState>;
 };
 /** Eintrag + klassifizierte direkte Voraussetzungen. */
 export type KnowledgeEntryView = KnowledgeEntry & { requires: PrereqLink[] };
