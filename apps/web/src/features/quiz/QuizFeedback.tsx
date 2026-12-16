@@ -177,7 +177,7 @@ export function QuizFeedback({
       animate={{ opacity: 1, y: 0 }}
       exit={reduced ? undefined : { opacity: 0, y: 8 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className={`fixed inset-x-0 bottom-0 z-30 rounded-t-[18px] border-t bg-elevated shadow-elevated md:static md:rounded-[16px] md:border md:shadow-card ${
+      className={`relative z-30 -mx-4 mt-4 w-[calc(100%+2rem)] max-w-none rounded-t-[18px] border border-b-0 bg-elevated shadow-elevated md:mx-0 md:mt-0 md:w-full md:rounded-[16px] md:border md:shadow-card ${
         isCorrect ? 'border-success/40' : 'border-error/40'
       }`}
     >
@@ -237,7 +237,7 @@ export function QuizFeedback({
         {/* Inhalt (einklappbar) */}
         {!collapsed && (
           <>
-            <div className="mt-2.5 max-h-[46dvh] space-y-2.5 overflow-y-auto pr-0.5 md:max-h-none md:overflow-visible">
+            <div className="mt-2.5 space-y-2.5 pr-0.5">
               {/* Gegenüberstellung bei falscher Antwort */}
               {!isCorrect && (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

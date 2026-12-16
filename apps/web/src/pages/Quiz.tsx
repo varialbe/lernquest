@@ -474,7 +474,7 @@ export function Quiz({
 
       <main
         data-question-id={q.id}
-        className={`mx-auto w-full flex-1 px-4 pb-36 pt-3 sm:px-6 md:pb-6 lg:py-4 ${
+        className={`mx-auto w-full flex-1 px-4 ${phase === 'answering' ? 'pb-36' : 'pb-6'} pt-3 sm:px-6 md:pb-6 lg:py-4 ${
           hasContext ? 'max-w-[1280px]' : twoColFeedback ? 'max-w-[1140px]' : 'max-w-[760px]'
         }`}
       >
