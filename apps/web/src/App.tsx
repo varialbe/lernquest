@@ -56,7 +56,7 @@ function CustomQuiz() {
 export function App() {
   const [token, setTok] = useState(getToken());
   const qc = useQueryClient();
-  const [, navigate] = useLocation();
+  const [locationPath, navigate] = useLocation();
 
   const login = (t: string) => {
     setToken(t);
@@ -86,6 +86,14 @@ export function App() {
     window.addEventListener('online', flush);
     return () => window.removeEventListener('online', flush);
   }, [qc]);
+
+  if (locationPath === '/demo' || locationPath.startsWith('/demo/')) {
+    return (
+      <Suspense fallback={<Spinner />}>
+        <Demo />
+      </Suspense>
+    );
+  }
 
   if (!token) {
     return (
