@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** Basis-Pfad: '/' für lern.varialbe.xyz und die iOS-App, '/lernen/' für mateenbatt.de/lernen (deploy-web.sh) */
+/** Basis-Pfad: '/' für Domains mit Root-Installation und die iOS-App, '/lernen/' für Installationen unter einem Präfix (deploy-web.sh) */
 const base = process.env.VITE_BASE ?? '/';
 // Test previews can target an isolated API/DB copy without touching the live service.
 const apiTarget = process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:3460';
@@ -25,8 +25,8 @@ export default defineConfig({
         short_name: 'LernQuest',
         description: 'Lerne DS, EIP und ERA spielerisch – jeden Tag ein bisschen.',
         lang: 'de',
-        theme_color: '#7c5cff',
-        background_color: '#f7f5ff',
+        theme_color: '#6346f2',
+        background_color: '#f6f7f9',
         display: 'standalone',
         orientation: 'portrait',
         start_url: base,

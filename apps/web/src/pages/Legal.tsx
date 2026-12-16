@@ -4,7 +4,7 @@ import { Icon } from '../components/icons.tsx';
 import { useLocale } from '../i18n/index.tsx';
 
 const OWNER = { name: 'Mateen Batt', street: 'Neustifter Straße 37', city: '80807 München', email: 'varialbe@varialbe.xyz' };
-const UPDATED = '4. November 2026';
+const UPDATED = '16. Dezember 2026';
 
 /** © unten auf Login, Profil und den Rechtsseiten */
 export function Copyright({ className = '' }: { className?: string }) {
@@ -28,7 +28,7 @@ function LegalLayout({ title, children }: { title: string; children: ReactNode }
   const { locale } = useLocale();
   return (
     <div className="min-h-dvh bg-bg">
-      <header className="safe-top sticky top-0 z-20 border-b-2 border-line bg-bg/95 backdrop-blur">
+      <header className="safe-top sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-3">
           <button onClick={() => (history.length > 1 ? history.back() : navigate('/'))} aria-label={locale === 'en' ? 'Back' : 'Zurück'} className="rounded-xl p-1.5 text-muted hover:bg-surface-2">
             <Icon name="chevronLeft" size={26} weight={2.8} />
@@ -67,7 +67,7 @@ export function Impressum() {
   return (
     <LegalLayout title="Impressum">
       {locale === 'en' && (
-        <section className="rounded-2xl border-2 border-line bg-surface p-4">
+        <section className="rounded-2xl border border-line bg-surface p-4">
           <H>English summary</H>
           <p>LernQuest is a private, non-commercial learning project for students. The operator and responsible person is {OWNER.name}, {OWNER.street}, {OWNER.city}. Email: <Mail />. The German version is legally binding.</p>
         </section>
@@ -82,7 +82,7 @@ export function Impressum() {
       <p>LernQuest ist ein privates, nicht-kommerzielles Lernprojekt für Studierende. Es gibt keine Werbung und keine kostenpflichtigen Angebote.</p>
       <H>Haftung für Inhalte</H>
       <p>
-        Die Quizfragen werden automatisiert mit KI aus eigenen Vorlesungsmitschriften erzeugt und maschinell geprüft. Trotz Sorgfalt können Fehler enthalten sein. Die Inhalte ersetzen keine Vorlesung, kein Skript und keine offizielle Prüfungsvorbereitung. Fehlerhafte Fragen
+        Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade mit KI-Unterstützung erstellt und fachlich wie technisch geprüft. Trotz Sorgfalt können Fehler enthalten sein. Die Inhalte ersetzen keine Vorlesung, kein Skript und keine offizielle Prüfungsvorbereitung. Fehlerhafte Fragen
         kannst du in der App melden.
       </p>
       <H>Haftung für Links</H>
@@ -103,12 +103,12 @@ export function Datenschutz() {
   return (
     <LegalLayout title="Datenschutz">
       {locale === 'en' && (
-        <section className="rounded-2xl border-2 border-line bg-surface p-4">
+        <section className="rounded-2xl border border-line bg-surface p-4">
           <H>English summary</H>
-          <p>LernQuest processes account details, learning progress and settings to provide the app. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. You can change your language preference in your profile. The German version is legally binding.</p>
+          <p>LernQuest processes account details, learning progress and settings to provide the app. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. A running study timer is saved locally so it can continue after reloading; it is deleted when finished or discarded. You can change your language preference in your profile. The German version is legally binding.</p>
         </section>
       )}
-      <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest (Web-App unter lern.varialbe.xyz und mateenbatt.de/lernen sowie die iOS-App) verarbeitet, wozu und wie lange.</p>
+      <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest (Web-App unter lernquest.app, lern.varialbe.xyz und mateenbatt.de/lernen sowie die iOS-App) verarbeitet, wozu und wie lange.</p>
 
       <H>1. Verantwortlicher</H>
       <Address />
@@ -177,6 +177,14 @@ export function Datenschutz() {
         gegenseitig.
       </p>
 
+      <H>7a. Live-Challenge (Hörsaal-Modus)</H>
+      <p>
+        Bei einer Live-Challenge können Gäste ohne Anmeldung über einen 6-stelligen Raumcode teilnehmen. Für die Dauer der Session liegen ausschließlich im Arbeitsspeicher (RAM) des Servers: der Raumcode, ein zufälliger Steuerungsschlüssel der Gastgeberin bzw. des Gastgebers (als SHA-256-Hash), der für jeden Gast zufällig erzeugte Alias, ein zufälliger Wiedereintrittsschlüssel (als SHA-256-Hash), die abgegebenen Antworten, daraus berechnete Rundenpunkte sowie offene Live-Verbindungen. Diese Daten werden nicht in der Datenbank gespeichert.
+      </p>
+      <p className="mt-2">
+        <strong>Speicherdauer:</strong> Spätestens 15 Minuten nach Abschluss der letzten Runde oder nach dem Schließen des Raums werden alle Raum-, Alias- und Antwortdaten vollständig aus dem Arbeitsspeicher gelöscht – unabhängig davon spätestens 2 Stunden nach Erstellung des Raums oder bei einem Neustart des Servers. Im Browser speichert die Seite Alias, Wiedereintrittsschlüssel und die eigene Rundenauswahl nur im flüchtigen <code className="font-mono text-xs">sessionStorage</code>, damit ein Neuladen während der Runde funktioniert (§ 25 Abs. 2 Nr. 2 TDDDG); beim Schließen des Tabs werden sie gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+
       <H>8. Benachrichtigungen</H>
       <p>
         <strong>Web-App:</strong> Nur wenn du Erinnerungen aktivierst, speichern wir die Push-Adresse deines Browsers. Die Nachrichten werden über den Push-Dienst deines Geräteherstellers zugestellt (bei iPhone/Safari: Apple). Dieser erfährt dabei die Push-Adresse und den
@@ -194,7 +202,7 @@ export function Datenschutz() {
       <H>9. Lokaler Speicher auf deinem Gerät</H>
       <p>
         Die App speichert im lokalen Speicher deines Browsers bzw. der App: den Anmeldeschlüssel, ob auf dem Gerät schon ein Konto benutzt wurde (damit die Anmeldung statt der Begrüßung erscheint), Ton- und Farbeinstellungen, die Sprachwahl, das zuletzt gewählte Modul, ob Mitteilungen in der iOS-App aktiv sind, offline beantwortete Level, bis sie übertragen sind, und zwischengespeicherte Lerninhalte (z. B. die Wissenssammlung) für die Offline-Nutzung. Das ist für die Funktion technisch erforderlich (§ 25 Abs. 2 Nr. 2
-        TDDDG). Es werden keine Cookies gesetzt.
+        TDDDG). Ein laufender Lernblock-Timer speichert Fach, Dauer und Laufzeit lokal, damit er nach dem Neuladen fortgesetzt werden kann. Nach Abschluss oder Verwerfen wird dieser Timer gelöscht. Es werden keine Cookies gesetzt.
       </p>
 
       <H>10. iOS-App: Updates und Fehlerberichte</H>
@@ -211,7 +219,7 @@ export function Datenschutz() {
 
       <H>12. Erstellung der Lerninhalte</H>
       <p>
-        Die Quizfragen werden aus den Vorlesungsmitschriften des Betreibers mit einem KI-Dienst (OpenAI) erzeugt und geprüft. Dabei werden <strong>keine</strong> Daten von Nutzerinnen und Nutzern übertragen. Betriebsmeldungen der Generierung erhält nur der Betreiber
+        Aus Vorlesungsmitschriften und den dazugehörigen Folien werden Übungen, Karteikarten und Lernpfade mithilfe eines KI-Dienstes (OpenAI) erstellt und geprüft. Dabei werden <strong>keine</strong> Daten von Nutzerinnen und Nutzern übertragen. Technische Statusmeldungen zur Inhaltserstellung erhält nur der Betreiber
         per Telegram, ebenfalls ohne Nutzerdaten.
       </p>
 

@@ -2,7 +2,7 @@ import { and, eq, gte, lt, sum } from 'drizzle-orm';
 import { LEAGUES, MODULE_INFO, leagueZones, petStage, type LeaderboardEntry, type LeaderboardResponse, type ModuleId } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
 import { leagueWeeks, userPets, users, xpEvents } from '../db/schema.ts';
-import { addDays, berlinDay, berlinMidnight, weekStart } from './time.ts';
+import { addDays, berlinDay, berlinMidnight, daysBetween, weekStart } from './time.ts';
 
 /** XP pro Nutzer im Zeitfenster [from, to). */
 function xpInWindow(db: DB, from: number, to: number): Map<number, number> {
@@ -115,6 +115,17 @@ export function leaderboard(db: DB, meId: number, kind: string, now = Date.now()
 export function calendar(db: DB, userId: number, days = 35, now = Date.now()) {
   const today = berlinDay(now);
   const from = addDays(today, -(days - 1));
+  return calendarRange(db, userId, from, today);
+}
+
+/** XP der letzten `weeks` Kalenderwochen ab Montag, bis einschließlich heute. */
+export function calendarWeeks(db: DB, userId: number, weeks = 26, now = Date.now()) {
+  const today = berlinDay(now);
+  const from = addDays(weekStart(now), -(weeks - 1) * 7);
+  return calendarRange(db, userId, from, today);
+}
+
+function calendarRange(db: DB, userId: number, from: string, today: string) {
   const rows = new Map(
     db
       .select({ day: xpEvents.day, s: sum(xpEvents.amount) })
@@ -124,7 +135,7 @@ export function calendar(db: DB, userId: number, days = 35, now = Date.now()) {
       .all()
       .map((r) => [r.day, Number(r.s ?? 0)]),
   );
-  return Array.from({ length: days }, (_, i) => {
+  return Array.from({ length: daysBetween(from, today) + 1 }, (_, i) => {
     const day = addDays(from, i);
     return { day, xp: rows.get(day) ?? 0 };
   });

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginViaApi } from './helpers.ts';
+import { apiPath, gotoApp, loginViaApi } from './helpers.ts';
 
 async function openProfile(browser: Browser, baseURL: string, token: string, locale: string) {
   const context = await browser.newContext({
@@ -13,7 +13,7 @@ async function openProfile(browser: Browser, baseURL: string, token: string, loc
     localStorage.setItem('lq.muted', '1');
   }, token);
   const page = await context.newPage();
-  await page.goto('/profile');
+  await gotoApp(page, '/einstellungen');
   await expect(page.locator('#locale-preference')).toBeVisible();
   return { context, page };
 }
@@ -30,12 +30,12 @@ test('account language overrides a fresh device and automatic/explicit choices s
   expect(baseURL && ['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname)).toBeTruthy();
   const token = await loginViaApi(page);
   const headers = { authorization: `Bearer ${token}` };
-  const before = await page.request.get('/api/me', { headers });
+  const before = await page.request.get(apiPath('/api/me'), { headers });
   expect(before.ok()).toBe(true);
   const originalPreference = (await before.json()).settings.locale;
 
   try {
-    const savedGerman = await page.request.patch('/api/me/settings', { headers, data: { locale: 'de' } });
+    const savedGerman = await page.request.patch(apiPath('/api/me/settings'), { headers, data: { locale: 'de' } });
     expect(savedGerman.ok()).toBe(true);
 
     const englishDevice = await openProfile(browser, baseURL!, token, 'en-US');
@@ -43,16 +43,16 @@ test('account language overrides a fresh device and automatic/explicit choices s
       // New context has no local language choice: the account's explicit German wins.
       await expect(englishDevice.page.locator('html')).toHaveAttribute('lang', 'de');
       await expect(englishDevice.page.locator('#locale-preference')).toHaveValue('de');
-      await expect(englishDevice.page.getByText('Einstellungen', { exact: true })).toBeVisible();
+      await expect(englishDevice.page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
 
       await selectAndSave(englishDevice.page, 'auto');
       await expect(englishDevice.page.locator('html')).toHaveAttribute('lang', 'en');
-      await expect(englishDevice.page.getByText('Settings', { exact: true })).toBeVisible();
+      await expect(englishDevice.page.getByRole('heading', { name: 'Settings' })).toBeVisible();
       expect(await englishDevice.page.evaluate(() => localStorage.getItem('lq.locale'))).toBeNull();
       await englishDevice.page.reload();
       await expect(englishDevice.page.locator('#locale-preference')).toHaveValue('auto');
       await expect(englishDevice.page.locator('html')).toHaveAttribute('lang', 'en');
-      const automatic = await englishDevice.page.request.get('/api/me', { headers });
+      const automatic = await englishDevice.page.request.get(apiPath('/api/me'), { headers });
       expect((await automatic.json()).settings.locale).toBeNull();
 
       await selectAndSave(englishDevice.page, 'en');
@@ -66,7 +66,7 @@ test('account language overrides a fresh device and automatic/explicit choices s
       // A different device with German defaults still honours explicit English.
       await expect(germanDevice.page.locator('#locale-preference')).toHaveValue('en');
       await expect(germanDevice.page.locator('html')).toHaveAttribute('lang', 'en');
-      await expect(germanDevice.page.getByText('Settings', { exact: true })).toBeVisible();
+      await expect(germanDevice.page.getByRole('heading', { name: 'Settings' })).toBeVisible();
       await germanDevice.page.reload();
       await expect(germanDevice.page.locator('#locale-preference')).toHaveValue('en');
       await expect(germanDevice.page.locator('html')).toHaveAttribute('lang', 'en');
@@ -74,7 +74,7 @@ test('account language overrides a fresh device and automatic/explicit choices s
       await germanDevice.context.close();
     }
   } finally {
-    const restored = await page.request.patch('/api/me/settings', { headers, data: { locale: originalPreference } });
+    const restored = await page.request.patch(apiPath('/api/me/settings'), { headers, data: { locale: originalPreference } });
     expect(restored.ok()).toBe(true);
   }
 });

@@ -16,6 +16,7 @@ import {
   RunSubmitReq,
   SettingsReq,
   SHOP_ITEMS,
+  StartCustomReq,
   StartExamReq,
   StartWeakReq,
   type ProfileResponse,
@@ -34,17 +35,18 @@ import {
   toPublicUser,
   verifyPassword,
 } from '../lib/auth.ts';
-import { buildDiscover, buildPath, completeLevel, completePractice, getLevel, meResponse, practiceSet, unlockedAchievements, userStats } from '../lib/game.ts';
+import { buildDiscover, buildPath, completeLevel, completeLevelFree, completePractice, getLevel, getLevelFree, meResponse, practiceSet, unlockedAchievements, userStats } from '../lib/game.ts';
 import { badRequest, conflict, HttpError, notFound } from '../lib/http.ts';
 import { createDuel, declineDuel, listDuels, playDuel, resolveDuel } from '../lib/duels.ts';
-import { calendar, leaderboard } from '../lib/league.ts';
+import { calendarWeeks, leaderboard } from '../lib/league.ts';
 import { pushEnabled } from '../lib/push.ts';
 import { emailFields, emailOf, requestNewsletter, sendVerify, stopNewsletter, userByIdentifier } from '../lib/account.ts';
 import { appUrl } from '../lib/mail.ts';
 import { claimQuest, questsFor } from '../lib/quests.ts';
 import { addStudyBlock, claimStudyWeek, studyState, undoStudyBlock } from '../lib/study.ts';
-import { completeRun, mastery, startExam, startWeak } from '../lib/runs.ts';
-import { knowledgeForModule } from '../lib/knowledge.ts';
+import { completeRun, examHistory, mastery, startCustom, startExam, startWeak } from '../lib/runs.ts';
+import { entryQuestions, knowledgeForModule, questionFoundations } from '../lib/knowledge.ts';
+import { trainingNext } from '../lib/training.ts';
 import { cardSession, cardsOverview, reviewCard } from '../lib/cards.ts';
 import { weeklyRecap } from '../lib/recap.ts';
 import { addStarterPet, equip, purchase, validateSettings } from '../lib/shop.ts';
@@ -55,6 +57,7 @@ import { englishModuleName, localizeDiscover, localizeLevel, localizePath, local
 export function userRoutes(app: FastifyInstance, db: DB) {
   const auth = { preHandler: requireAuth(db) };
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } };
+  const runStartLimit = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } };
 
   app.get('/api/health', async () => {
     db.$client.prepare('select 1').get();
@@ -203,6 +206,13 @@ export function userRoutes(app: FastifyInstance, db: DB) {
   app.get('/api/practice', auth, async (req) => ({ questions: practiceSet(db, req.user).map((question) => localizedQuestion(question, localeForUser(req.user))) }));
   app.post('/api/practice/complete', auth, async (req) => completePractice(db, req.user, PracticeSubmitReq.parse(req.body).answers));
 
+  // Freies Üben (unabhängig von Level-Sperren, ohne Level-Fortschritt/XP/Coins)
+  app.get<{ Params: { id: string } }>('/api/free/levels/:id', auth, async (req) => localizeLevel(getLevelFree(db, req.params.id), localeForUser(req.user)));
+  app.post<{ Params: { id: string } }>('/api/free/levels/:id/complete', auth, async (req) => {
+    const body = CompleteLevelReq.parse(req.body);
+    return completeLevelFree(db, req.user, req.params.id, body.answers);
+  });
+
   // ---------- Schwächen, Klausur-Check, Duelle ----------
   app.get('/api/mastery', auth, async (req) => {
     const locale = localeForUser(req.user);
@@ -216,8 +226,16 @@ export function userRoutes(app: FastifyInstance, db: DB) {
       })),
     };
   });
-  // Wissenssammlung (Nachschlagewerk) je Modul
+  // Wissenssammlung (Nachschlagewerk) je Modul + Grundlagenfragen
   app.get<{ Params: { module: string } }>('/api/knowledge/:module', auth, async (req) => knowledgeForModule(db, ModuleId.parse(req.params.module.toUpperCase()), req.user.id, localeForUser(req.user)));
+  app.get<{ Params: { module: string; id: string }; Querystring: { limit?: string } }>('/api/knowledge/:module/entry/:id/questions', auth, async (req) => {
+    const mod = ModuleId.parse(req.params.module.toUpperCase());
+    const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(20).default(3) }).parse(req.query ?? {});
+    return entryQuestions(db, mod, req.params.id, limit, localeForUser(req.user));
+  });
+  app.get<{ Params: { id: string } }>('/api/questions/:id/foundations', auth, async (req) =>
+    questionFoundations(db, req.user.id, req.params.id, localeForUser(req.user)),
+  );
   // Karteikarten aus der Wissenssammlung (Leitner)
   app.get('/api/cards', auth, async (req) => cardsOverview(db, req.user));
   app.get<{ Params: { module: string }; Querystring: { unit?: string } }>('/api/cards/:module', auth, async (req) =>
@@ -229,17 +247,27 @@ export function userRoutes(app: FastifyInstance, db: DB) {
   });
   // Wochenrückblick (iOS-App plant ihn lokal, Web-App bekommt ihn per Push)
   app.get('/api/recap', auth, async (req) => weeklyRecap(db, req.user));
-  app.post('/api/runs/weak', auth, async (req) => {
+  app.get('/api/training/next', auth, async (req) => trainingNext(db, req.user));
+  app.post('/api/runs/weak', { ...auth, ...runStartLimit }, async (req) => {
     const run = startWeak(db, req.user, StartWeakReq.parse(req.body ?? {}).module);
     return localeForUser(req.user) === 'de' ? run : { ...run, title: 'Practise weak areas', questions: run.questions.map((question) => localizedQuestion(question, 'en')) };
   });
-  app.post('/api/runs/exam', auth, async (req) => {
-    const run = startExam(db, req.user, StartExamReq.parse(req.body).module);
+  app.post('/api/runs/custom', { ...auth, ...runStartLimit }, async (req) => {
+    const run = startCustom(db, req.user, StartCustomReq.parse(req.body));
+    return localeForUser(req.user) === 'de' ? run : { ...run, title: `Custom practice ${run.module}`, questions: run.questions.map((question) => localizedQuestion(question, 'en')) };
+  });
+  app.post('/api/runs/exam', { ...auth, ...runStartLimit }, async (req) => {
+    const run = startExam(db, req.user, StartExamReq.parse(req.body));
     return localeForUser(req.user) === 'de' ? run : { ...run, title: `Exam check ${run.module}`, questions: run.questions.map((question) => localizedQuestion(question, 'en')) };
   });
+  app.get('/api/exams', auth, async (req) => examHistory(db, req.user));
   app.post<{ Params: { id: string } }>('/api/runs/:id/complete', auth, async (req) => {
     const body = RunSubmitReq.parse(req.body);
-    return completeRun(db, req.user, req.params.id, body.answers, body.durationSec, { afterDuelRun: (duelId) => resolveDuel(db, duelId, req.user.id) });
+    const result = completeRun(db, req.user, req.params.id, body.answers, body.durationSec, { afterDuelRun: (duelId) => resolveDuel(db, duelId, req.user.id) });
+    const locale = localeForUser(req.user);
+    return locale === 'de'
+      ? result
+      : { ...result, topics: result.topics.map((t) => ({ ...t, unitTitle: localizedUnitTitle(t.unitId, t.unitTitle, 'en') })) };
   });
   app.get('/api/duels', auth, async (req) => listDuels(db, req.user));
   app.post('/api/duels', { ...auth, config: { rateLimit: { max: 20, timeWindow: '1 hour' } } }, async (req) => {
@@ -305,9 +333,10 @@ export function userRoutes(app: FastifyInstance, db: DB) {
     const path = buildPath(db, target);
     return {
       user: toPublicUser(target),
+      pet: me.pets.find((pet) => pet.petId === me.settings.activePet) ?? null,
       joinedAt: new Date(target.createdAt).toISOString(),
       stats: { ...me.stats, levelsDone: s.levelsDone, perfectLevels: s.perfectLevels, questionsAnswered: s.questionsAnswered, accuracy: s.accuracy },
-      calendar: calendar(db, target.id),
+      calendar: calendarWeeks(db, target.id),
       achievements: ACHIEVEMENTS.map((a) => ({ id: a.id, unlocked: unlocked.has(a.id) })),
       moduleProgress: MODULES.map((m) => {
         const mod = path.modules.find((x) => x.id === m)!;

@@ -1,154 +1,251 @@
-import { usePageT } from '../i18n/pages.ts';
-import { motion } from 'motion/react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { DUEL, EXAM, MODULE_INFO, WEAK, type ConceptMastery, type ModuleId } from '@lernquest/shared';
+import { MODULE_INFO, MODULES, type ModuleId } from '@lernquest/shared';
+import { useTrainT } from '../i18n/features/train.ts';
 import { Icon } from '../components/icons.tsx';
 import { Page } from '../components/Shell.tsx';
-import { Button, Card, Pill, ProgressBar, Segmented } from '../components/ui.tsx';
-import { assetUrl } from '../lib/api.ts';
-import { savedModule, useCardsOverview, useDuels, useMastery, useMe } from '../lib/queries.ts';
-import { MathText } from '../components/MathText.tsx';
+import { Button, Pill, Segmented } from '../components/ui.tsx';
+import { CustomTraining } from '../features/train/CustomTraining.tsx';
+import { RecommendationCard } from '../features/train/RecommendationCard.tsx';
+import { WeaknessPanel } from '../features/train/WeaknessPanel.tsx';
+import { useExams, useTrainingNext } from '../features/train/queries.ts';
+import { useLocale } from '../i18n/index.tsx';
+import { savedModule, useCardsOverview, useMastery, useMe, usePath } from '../lib/queries.ts';
 import { moduleColor } from '../lib/theme.ts';
-import { knowledgeHref } from '../lib/knowledge.ts';
 
-export const LEVEL_COLOR: Record<ConceptMastery['level'], string> = {
-  weak: 'var(--c-error)',
-  ok: 'var(--c-gold)',
-  strong: 'var(--c-success)',
-  new: 'var(--c-muted)',
-};
-
-export function ConceptBar({ c }: { c: ConceptMastery }) {
-  const t = usePageT();
-  return (
-    <Link href={knowledgeHref(c.concept, c.unitId.split('-')[0])} className="block active:opacity-70" aria-label={t("{concept} in der Wissenssammlung nachschlagen", {concept: c.concept})}>
-      <div className="flex items-baseline justify-between gap-2">
-        <MathText text={c.concept} className="min-w-0 truncate font-extrabold" />
-        <span className="shrink-0 text-sm font-black tabular-nums" style={{ color: LEVEL_COLOR[c.level] }}>
-          {c.level === 'new' ? t("neu") : `${Math.round(c.score * 100)} %`}
-        </span>
-      </div>
-      <ProgressBar value={c.level === 'new' ? 0.04 : Math.max(0.04, c.score)} height={10} color={LEVEL_COLOR[c.level]} className="mt-1" />
-      <p className="mt-0.5 truncate text-xs font-bold text-muted">
-        Unit {c.unitNumber} · <MathText text={c.unitTitle} /> · {t("{correct}/{answered} richtig", {correct: c.correct, answered: c.answered})}
-      </p>
-    </Link>
-  );
-}
-
-function Section({ icon, title, sub, children, delay, accent }: { icon: string; title: string; sub: string; children: ReactNode; delay: number; accent: string }) {
-  return (
-    <motion.div initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay }}>
-      <Card className="mt-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl" style={{ background: `color-mix(in oklab, ${accent} 18%, var(--c-surface))` }}>
-            <img src={assetUrl(icon)} alt="" className="h-10 w-10 object-contain" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-lg font-black leading-tight">{title}</h2>
-            <p className="text-sm font-semibold text-muted">{sub}</p>
-          </div>
-        </div>
-        <div className="mt-3">{children}</div>
-      </Card>
-    </motion.div>
-  );
-}
-
-/** Üben-Hub: Wiederholen (Leitner), Schwächen, Klausur-Check, Duelle. */
+/** Training-Hub: Empfehlung, Wiederholen, Wissenslücken, Klausurtraining, Freies Training, Labs. */
 export default function Train() {
-  const t = usePageT();
-  const { data: me } = useMe();
-  const { data: mastery } = useMastery();
-  const { data: duels } = useDuels();
-  const { data: cardsOverview } = useCardsOverview();
-  const [mod, setMod] = useState<ModuleId>(savedModule);
+  const t = useTrainT();
+  const { locale } = useLocale();
   const [, navigate] = useLocation();
-  const due = me?.stats.dueReviews ?? 0;
-  const concepts = mastery?.modules.find((m) => m.id === mod)?.concepts ?? [];
-  const weakest = concepts.filter((c) => c.level !== 'new').slice(0, 3);
-  const myTurn = duels?.duels.filter((d) => d.status === 'open' && !d.me.played).length ?? 0;
-  const color = moduleColor(mod);
-  const cards = cardsOverview?.modules.find((m) => m.id === mod);
+  const [mod, setMod] = useState<ModuleId>(savedModule);
+
+  const { data: me } = useMe();
+  const { data: nextRec, isLoading: nextLoading } = useTrainingNext();
+  const { data: mastery, isLoading: masteryLoading } = useMastery();
+  const { data: cardsOverview } = useCardsOverview();
+  const { data: pathData } = usePath();
+  const { data: examsData } = useExams();
+
+  const dueQuestions = me?.stats.dueReviews ?? 0;
+  const modMastery = mastery?.modules.find((m) => m.id === mod);
+  const modCards = cardsOverview?.modules.find((m) => m.id === mod);
+
+  const unitsByModule = {
+    DS: pathData?.modules.find((m) => m.id === 'DS')?.units ?? [],
+    EIP: pathData?.modules.find((m) => m.id === 'EIP')?.units ?? [],
+    ERA: pathData?.modules.find((m) => m.id === 'ERA')?.units ?? [],
+  } as const;
+
+  const latestExam =
+    examsData?.exams.find((e) => e.module === mod) ?? examsData?.exams[0] ?? null;
+
+  const changeModule = (next: ModuleId) => {
+    setMod(next);
+    try {
+      localStorage.setItem('lq.module', next);
+    } catch {
+      /* ignorieren */
+    }
+  };
 
   return (
-    <Page topLeft={<h1 className="text-xl font-black">{t("Üben")}</h1>}>
-      <Segmented
-        value={mod}
-        onChange={(m) => {
-          setMod(m);
-          localStorage.setItem('lq.module', m);
-        }}
-        options={(['DS', 'EIP', 'ERA'] as const).map((m) => ({ value: m, label: m, color: moduleColor(m) }))}
-      />
-
-      <Section icon="badge-practice" title={t("Wiederholen")} sub={due ? t("{count} Fragen sind heute fällig", {count: due}) : t("Alles wiederholt – stark!")} delay={0} accent="var(--c-error)">
-        <Button full variant={due ? 'primary' : 'secondary'} disabled={!due} onClick={() => navigate('/practice')}>
-          {due ? t("Wiederholung starten") : t("Nichts fällig")}
-        </Button>
-      </Section>
-
-      <Section
-        icon="mascot-book"
-        title={t("Wissen & Karteikarten")}
-        sub={
-          !cards?.total
-            ? t("Alle Begriffe der Vorlesungen – entsteht gerade")
-            : cards.due
-              ? t("{due} Karten fällig · {mastered} von {total} gemeistert", {due: cards.due, mastered: cards.mastered, total: cards.total})
-              : t("{count} Begriffe zum Abfragen, Nachschlagen und von Grund auf Erklären", {count: cards.total})
-        }
-        delay={0.03}
-        accent="var(--c-primary)"
-      >
-        <div className="flex flex-col gap-2">
-          <Button full variant={cards?.due ? 'primary' : 'secondary'} disabled={!cards?.total} onClick={() => navigate(`/karten?m=${mod}`)}>
-            <Icon name="copy" size={20} />
-            {t("Karteikarten")}
-            {!!cards?.due && <Pill className="bg-white/25 text-white">{cards.due}</Pill>}
-          </Button>
-          <Button full variant="ghost" onClick={() => navigate(`/wissen?m=${mod}`)}>
-            <Icon name="book" size={20} />
-            {t("Nachschlagen")}
-          </Button>
-        </div>
-      </Section>
-
-      <Section icon="item-xp" title={t("Schwächen")} sub={t("Deine wackeligsten Konzepte gezielt üben")} delay={0.05} accent={color}>
-        {weakest.length ? (
-          <div className="space-y-3">
-            {weakest.map((c) => (
-              <ConceptBar key={c.concept} c={c} />
-            ))}
+    <Page
+      width="wide"
+      topLeft={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Training')}</h1>}
+    >
+      <div className="w-full space-y-4 [[class~=max-w-xl]>&]:relative [[class~=max-w-xl]>&]:left-1/2 [[class~=max-w-xl]>&]:w-[min(calc(100vw-2.5rem),1120px)] [[class~=max-w-xl]>&]:-translate-x-1/2">
+        {/* Kopfzeile mit Modulumschalter */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-muted">{MODULE_INFO[mod].name}</p>
           </div>
-        ) : (
-          <p className="text-sm font-semibold text-muted">{t("Spiel ein paar Level in {module} – dann siehst du hier, wo es hakt.", {module: MODULE_INFO[mod].short})}</p>
-        )}
-        <div className="mt-4 flex gap-2">
-          <Button className="flex-1" disabled={!weakest.length} onClick={() => navigate(`/weak/${mod}`)}>
-            {t("{count} Fragen üben", {count: WEAK.questions})}
-          </Button>
-          <Link href="/mastery" className="btn3d bg-surface text-primary border-2 border-line shadow-[0_4px_0_var(--c-border)]">
-            {t("Alle")}
-          </Link>
+          <Segmented
+            value={mod}
+            onChange={changeModule}
+            options={MODULES.map((m) => ({
+              value: m,
+              label: MODULE_INFO[m].short,
+              color: moduleColor(m),
+            }))}
+          />
         </div>
-      </Section>
 
-      <Section icon="badge-boss" title={t("Klausur-Check")} sub={t("{questions} Fragen aus allen Units · {minutes} Min · Note am Ende", {questions: EXAM.questions, minutes: Math.round((EXAM.questions * EXAM.secondsPerQuestion) / 60)})} delay={0.1} accent="var(--c-gold)">
-        <p className="mb-3 text-sm font-semibold text-muted">{t("Kein Feedback zwischendurch – wie in der echten Klausur. Danach siehst du jede falsche Frage mit Lösung.")}</p>
-        <Button full variant="gold" onClick={() => navigate(`/exam/${mod}`)}>
-          {t("{module}-Klausur starten", {module: MODULE_INFO[mod].short})}
-        </Button>
-      </Section>
+        {/* 1. Eine datenbasierte Empfehlung */}
+        <RecommendationCard data={nextRec} isLoading={nextLoading} />
 
-      <Section icon="badge-collector" title={t("Duelle")} sub={t("{questions} gleiche Fragen, wer mehr richtig hat, gewinnt {coins} Coins", {questions: DUEL.questions, coins: DUEL.winCoins})} delay={0.15} accent="var(--c-primary)">
-        <Button full variant="secondary" onClick={() => navigate('/duels')}>
-          <Icon name="trophy" size={20} />
-          {t("Zu den Duellen")}
-          {myTurn > 0 && <Pill className="bg-error text-white">{t("{count} warten", {count: myTurn})}</Pill>}
-        </Button>
-      </Section>
+        {/* 2. Vier klar unterscheidbare Bereiche */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {/* Linke Spalte: Wiederholen + Wissenslücken */}
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            {/* Bereich 1: Wiederholen (Leitner-Fragen + Karteikarten als getrennte Warteschlangen) */}
+            <section
+              aria-labelledby="train-review-heading"
+              className="rounded-[16px] border border-line bg-surface p-4"
+            >
+              <div className="flex items-center gap-2">
+                <Icon name="refresh" size={18} className="text-primary-text" />
+                <h2 id="train-review-heading" className="font-display text-lg font-bold text-ink">
+                  {t('Wiederholen')}
+                </h2>
+              </div>
+              <p className="mt-0.5 text-[13px] text-muted">
+                {t('Fällige Fragen und Karteikarten auf einen Blick')}
+              </p>
+
+              <div className="mt-3 divide-y divide-line border-t border-line">
+                {/* Leitner-Fragen */}
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-semibold text-ink">{t('Leitner-Fragen')}</span>
+                      {dueQuestions > 0 ? (
+                        <Pill tone="error" className="font-mono">
+                          {t('{count} fällig', { count: dueQuestions })}
+                        </Pill>
+                      ) : (
+                        <Pill tone="success">{t('Alles erledigt')}</Pill>
+                      )}
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={dueQuestions > 0 ? 'primary' : 'secondary'}
+                    disabled={dueQuestions === 0}
+                    onClick={() => navigate('/practice')}
+                    className="shrink-0"
+                  >
+                    {t('Fragen üben')}
+                  </Button>
+                </div>
+
+                {/* Karteikarten */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Icon name="cards" size={16} className="shrink-0 text-muted" />
+                      <span className="text-base font-semibold text-ink">
+                        {t('Karteikarten ({module})', { module: MODULE_INFO[mod].short })}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[13px] text-muted">
+                      {!modCards?.total
+                        ? t('Entsteht gerade')
+                        : modCards.due > 0
+                          ? t('{due} fällig · {mastered}/{total} gemeistert', {
+                              due: modCards.due,
+                              mastered: modCards.mastered,
+                              total: modCards.total,
+                            })
+                          : t('{total} Begriffe verfügbar', { total: modCards.total })}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Link
+                      href={`/wissen?m=${mod}`}
+                      aria-label={t('Nachschlagen')}
+                      title={t('Nachschlagen')}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-surface-2 text-muted transition-colors hover:border-line-strong hover:text-ink"
+                    >
+                      <Icon name="book" size={16} />
+                    </Link>
+                    <Button
+                      size="sm"
+                      variant={modCards?.due ? 'primary' : 'secondary'}
+                      disabled={!modCards?.total}
+                      onClick={() => navigate(`/karten?m=${mod}`)}
+                    >
+                      {t('Karten lernen')}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Bereich 2: Wissenslücken */}
+            <WeaknessPanel
+              mod={mod}
+              concepts={modMastery?.concepts ?? []}
+              untouched={modMastery?.untouched ?? 0}
+              isLoading={masteryLoading}
+            />
+          </div>
+
+          {/* Rechte Spalte: Klausurtraining + Freies Training */}
+          <div className="flex flex-col gap-4 lg:col-span-7">
+            {/* Bereich 3: Klausurtraining (kompakter Launcher mit Gold-/Prüfungsakzent) */}
+            <section
+              aria-labelledby="train-exam-heading"
+              className="rounded-[16px] border border-line bg-surface p-4"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Icon name="clock" size={18} className="text-gold-dark" />
+                    <h2 id="train-exam-heading" className="font-display text-lg font-bold text-ink">
+                      {t('Klausurtraining')}
+                    </h2>
+                    <Pill tone="gold" className="font-mono">
+                      {t('10–40 Fragen · Timer · Note')}
+                    </Pill>
+                  </div>
+                  <p className="mt-1 text-base text-muted">
+                    {t('Simulation mit Zeitlimit, Themenauswahl und Note am Ende')}
+                  </p>
+                  {latestExam && (
+                    <p className="mt-1.5 font-mono text-[13px] font-medium text-ink">
+                      {t('Letzter Check: Note {grade} ({correct}/{total})', {
+                        grade: latestExam.grade.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US', {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        }),
+                        correct: latestExam.correct,
+                        total: latestExam.total,
+                      })}{' '}
+                      · {MODULE_INFO[latestExam.module].short}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  variant="gold"
+                  size="md"
+                  onClick={() => navigate(`/klausur?m=${mod}`)}
+                  className="shrink-0"
+                >
+                  <span>{t('Klausur einrichten')}</span>
+                  <Icon name="chevronRight" size={18} />
+                </Button>
+              </div>
+            </section>
+
+            {/* Bereich 4: Freies Training */}
+            <CustomTraining defaultModule={mod} unitsByModule={unitsByModule} />
+          </div>
+        </div>
+
+        {/* Schmaler Verweis auf Labs */}
+        <Link
+          href="/labs"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong hover:bg-surface-2/60"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-primary-soft text-primary-text">
+              <Icon name="flask" size={18} />
+            </span>
+            <div className="min-w-0">
+              <span className="font-display text-base font-semibold text-ink">{t('Interaktive Labs')}</span>
+              <span className="hidden text-[13px] text-muted sm:inline">
+                {' '}
+                — {t('Graph-Algorithmik, Cache-Simulator & Java-Trace selbst ausprobieren')}
+              </span>
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[14px] font-semibold text-primary-text">
+            {t('Zu den Labs')}
+            <Icon name="arrowRight" size={16} />
+          </span>
+        </Link>
+      </div>
     </Page>
   );
 }

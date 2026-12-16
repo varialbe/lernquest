@@ -214,7 +214,7 @@ describe('praxis area (bonus levels with estimate questions)', () => {
     const path = (await app.inject({ url: '/api/path', headers: authed(token) })).json();
     expect(path.modules[0].units[0].levels).toHaveLength(4); // Bonus nicht im Pfad
     let disc = (await app.inject({ url: '/api/discover', headers: authed(token) })).json();
-    expect(disc.modules[0].items[0]).toMatchObject({ id: 'ds-01-l5', kind: 'bonus', status: 'locked' });
+    expect(disc.modules[0].items[0]).toMatchObject({ id: 'ds-01-l5', kind: 'bonus', status: 'locked', questionCount: 8, estimateQuestionCount: 1 });
     expect((await app.inject({ url: '/api/levels/ds-01-l5', headers: authed(token) })).statusCode).toBe(403);
 
     await app.inject({ method: 'POST', url: '/api/levels/ds-01-l1/complete', headers: authed(token), payload: { answers: answersFor(unit, 0) } });

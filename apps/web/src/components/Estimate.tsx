@@ -1,9 +1,10 @@
-import { useCommonT, currentLocale } from '../i18n/common.ts';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useMemo } from 'react';
 import type { Slider } from '@lernquest/shared';
-import { Icon } from './icons.tsx';
+import { currentLocale } from '../i18n/common.ts';
+import { useQuizT } from '../i18n/features/quiz.ts';
 import { sfx } from '../lib/sound.ts';
+import { Icon } from './icons.tsx';
 
 /** Zahl hübsch formatieren (de-DE, große Zahlen kompakt lesbar). */
 export function fmtNum(v: number): string {
@@ -26,7 +27,7 @@ export function useSliderScale(s: Slider) {
       };
       return {
         toValue: (pos: number) => nice(Math.exp(a + (pos / STEPS) * (b - a))),
-        toPos: (v: number) => (Math.log(clamp(v)) - a) / (b - a) * STEPS,
+        toPos: (v: number) => ((Math.log(clamp(v)) - a) / (b - a)) * STEPS,
         STEPS,
       };
     }
@@ -39,47 +40,112 @@ export function useSliderScale(s: Slider) {
   }, [s]);
 }
 
-/** Schätz-/Zahlenfrage mit Schieberegler und ± Feinjustierung. */
-export function EstimateInput({ slider, value, onChange, reveal, correct }: { slider: Slider; value: number | null; onChange: (v: number) => void; reveal: boolean; correct: boolean }) {
-  const ct = useCommonT();
+/** Schätz-/Zahlenfrage mit großem, gut lesbarem Schieberegler und ± Feinjustierung. */
+export function EstimateInput({
+  slider,
+  value,
+  onChange,
+  reveal,
+  correct,
+}: {
+  slider: Slider;
+  value: number | null;
+  onChange: (v: number) => void;
+  reveal: boolean;
+  correct: boolean;
+}) {
+  const t = useQuizT();
+  const reduced = Boolean(useReducedMotion());
   const scale = useSliderScale(slider);
   const start = scale.toValue(scale.STEPS / 2);
   const v = value ?? start;
   const pos = scale.toPos(v);
+
   const nudge = (dir: 1 | -1) => {
     sfx.tick();
-    if (slider.scale === 'log') onChange(scale.toValue(Math.min(scale.STEPS, Math.max(0, pos + dir * 10))));
-    else onChange(Math.min(slider.max, Math.max(slider.min, +(v + dir * slider.step).toFixed(6))));
+    if (slider.scale === 'log') {
+      onChange(scale.toValue(Math.min(scale.STEPS, Math.max(0, pos + dir * 10))));
+    } else {
+      onChange(Math.min(slider.max, Math.max(slider.min, +(v + dir * slider.step).toFixed(6))));
+    }
   };
+
   const lo = scale.toPos(slider.answer - slider.tolerance) / 10;
   const hi = scale.toPos(slider.answer + slider.tolerance) / 10;
   const ans = scale.toPos(slider.answer) / 10;
 
   return (
-    <div className="rounded-3xl border-2 border-line bg-surface p-4 shadow-[0_4px_0_var(--c-border)]">
-      <div className="flex items-center justify-center gap-3">
-        <button type="button" aria-label={ct("weniger")} disabled={reveal} onClick={() => nudge(-1)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-line bg-surface-2 text-2xl font-black text-muted disabled:opacity-40">
-          −
+    <div className="rounded-[16px] border border-line bg-surface p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <button
+          type="button"
+          aria-label={t('weniger')}
+          disabled={reveal}
+          onClick={() => nudge(-1)}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border border-line bg-surface-2 text-ink transition-colors hover:border-line-strong active:scale-95 disabled:opacity-40 sm:h-14 sm:w-14"
+        >
+          <Icon name="minus" size={22} weight={2.2} />
         </button>
-        <motion.div key={reveal ? 'r' : 'e'} initial={{ scale: 0.9 }} animate={{ scale: 1 }} className={`min-w-0 flex-1 text-center ${value === null ? 'text-muted' : reveal ? (correct ? 'text-success' : 'text-error') : 'text-primary'}`}>
-          <span className="text-4xl font-black tabular-nums" aria-live="polite">
+
+        <motion.div
+          key={reveal ? 'reveal' : 'edit'}
+          initial={reduced ? false : { scale: 0.96, opacity: 0.85 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.16 }}
+          className={`min-w-0 flex-1 text-center ${
+            value === null
+              ? 'text-muted'
+              : reveal
+                ? correct
+                  ? 'text-success-text'
+                  : 'text-error-text'
+                : 'text-primary-text'
+          }`}
+        >
+          <span className="font-mono text-4xl font-bold tabular-nums tracking-tight sm:text-5xl" aria-live="polite">
             {value === null ? '?' : fmtNum(v)}
           </span>
-          {slider.unit && <span className="ml-1.5 text-lg font-extrabold">{slider.unit}</span>}
+          {slider.unit && (
+            <span className="ml-2 inline-block rounded-[8px] border border-line bg-surface-2 px-2 py-0.5 align-middle font-mono text-base font-medium text-muted sm:text-lg">
+              {slider.unit}
+            </span>
+          )}
         </motion.div>
-        <button type="button" aria-label={ct("mehr")} disabled={reveal} onClick={() => nudge(1)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-line bg-surface-2 text-2xl font-black text-muted disabled:opacity-40">
-          +
+
+        <button
+          type="button"
+          aria-label={t('mehr')}
+          disabled={reveal}
+          onClick={() => nudge(1)}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border border-line bg-surface-2 text-ink transition-colors hover:border-line-strong active:scale-95 disabled:opacity-40 sm:h-14 sm:w-14"
+        >
+          <Icon name="plus" size={22} weight={2.2} />
         </button>
       </div>
 
-      <div className="relative mt-5 h-10">
-        {/* Spur */}
-        <div className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-full bg-locked" />
-        <div className="absolute left-0 top-1/2 h-3 -translate-y-1/2 rounded-full bg-primary/70" style={{ width: `${pos / 10}%` }} />
+      <div className="relative mt-6 h-11">
+        <div className="absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 rounded-full bg-surface-2 ring-1 ring-inset ring-line" />
+        <div
+          className={`absolute left-0 top-1/2 h-4 -translate-y-1/2 rounded-full transition-colors ${
+            reveal ? (correct ? 'bg-success/80' : 'bg-error/70') : 'bg-primary/80'
+          }`}
+          style={{ width: `${pos / 10}%` }}
+        />
         {reveal && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute top-1/2 h-5 -translate-y-1/2 rounded-full bg-success/60" style={{ left: `${lo}%`, width: `${Math.max(1.2, hi - lo)}%` }} />
-            <motion.div initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute -top-1 -translate-x-1/2 text-success" style={{ left: `${ans}%` }} aria-hidden>
+            <motion.div
+              initial={reduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="absolute top-1/2 h-6 -translate-y-1/2 rounded-full border border-success/50 bg-success/35"
+              style={{ left: `${lo}%`, width: `${Math.max(1.5, hi - lo)}%` }}
+            />
+            <motion.div
+              initial={reduced ? false : { y: -6, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              className="absolute -top-1.5 -translate-x-1/2 text-success-text"
+              style={{ left: `${ans}%` }}
+              aria-hidden
+            >
               <Icon name="star" size={18} fill="currentColor" weight={1.5} />
             </motion.div>
           </>
@@ -91,8 +157,8 @@ export function EstimateInput({ slider, value, onChange, reveal, correct }: { sl
           step={1}
           value={pos}
           disabled={reveal}
-          aria-label={ct("Schätzwert")}
-          aria-valuetext={`${fmtNum(v)} ${slider.unit ?? ''}`}
+          aria-label={t('Schätzwert')}
+          aria-valuetext={`${fmtNum(v)}${slider.unit ? ` ${slider.unit}` : ''}`}
           onChange={(e) => {
             sfx.tick();
             onChange(scale.toValue(Number(e.target.value)));
@@ -100,9 +166,16 @@ export function EstimateInput({ slider, value, onChange, reveal, correct }: { sl
           className="lq-range absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent"
         />
       </div>
-      <div className="mt-1 flex justify-between text-xs font-extrabold text-muted">
+
+      <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[13px] font-medium text-muted">
         <span>{fmtNum(slider.min)}</span>
-        {slider.scale === 'log' && <span>{ct("logarithmisch")}</span>}
+        <span className="text-center font-sans">
+          {reveal && slider.tolerance > 0
+            ? t('Toleranz ± {tol}', { tol: fmtNum(slider.tolerance) })
+            : slider.scale === 'log'
+              ? t('logarithmisch')
+              : ''}
+        </span>
         <span>{fmtNum(slider.max)}</span>
       </div>
     </div>

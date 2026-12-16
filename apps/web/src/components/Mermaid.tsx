@@ -36,7 +36,7 @@ async function getMermaid(): Promise<MermaidApi> {
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'base',
-      fontFamily: 'Nunito Variable, ui-rounded, sans-serif',
+      fontFamily: v('--font-sans', 'Inter Variable, system-ui, sans-serif'),
       themeVariables: {
         darkMode: dark,
         background: 'transparent',
@@ -107,7 +107,7 @@ export default function Mermaid({ code, frames, caption }: { code: string; frame
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group relative my-2 block w-full overflow-hidden rounded-2xl border-2 border-line bg-surface-2 p-3 text-left active:scale-[0.99]"
+        className="group relative my-2 block w-full overflow-hidden rounded-2xl border border-line bg-surface-2 p-3 text-left active:scale-[0.99]"
         aria-label={`Diagramm erkunden${frames?.length ? ` (${frames.length} Schritte)` : ''}`}
       >
         <div className="flex justify-center [&_svg]:h-auto [&_svg]:max-h-[46dvh] [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />

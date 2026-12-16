@@ -60,18 +60,18 @@ function OverviewTab({ flash }: { flash: (m: string) => void }) {
       <div className="grid grid-cols-2 gap-3">
         {[
           ['Nutzer', data.users],
-          ['Units', data.units],
+          ['Vorlesungen', data.units],
           ['Aktive Fragen', data.questions],
           ['Offene Meldungen', data.openReports],
         ].map(([l, v]) => (
           <Card key={l as string} className="p-3">
-            <p className="text-xs font-black uppercase text-muted">{l}</p>
-            <p className="text-2xl font-black">{v}</p>
+            <p className="text-xs font-semibold uppercase text-muted">{l}</p>
+            <p className="text-2xl font-bold">{v}</p>
           </Card>
         ))}
       </div>
       <Card>
-        <p className="text-xs font-black uppercase text-muted">Letzter Pipeline-Lauf</p>
+        <p className="text-xs font-semibold uppercase text-muted">Letzter Inhaltslauf</p>
         {data.lastRun ? (
           <>
             <div className="mt-1 flex items-center gap-2">
@@ -148,11 +148,11 @@ function UsersTab({ flash }: { flash: (m: string) => void }) {
   if (!data) return <Spinner />;
   const needle = q.trim().toLowerCase();
   const list = needle ? data.filter((u) => [u.username, u.displayName, u.email ?? '', u.invitedWith ?? ''].some((s) => s.toLowerCase().includes(needle))) : data;
-  const btn = 'rounded-xl border-2 border-line px-2.5 py-1 font-black';
+  const btn = 'rounded-xl border border-line px-2.5 py-1 font-semibold';
   const nlLabel = { confirmed: '📧 Newsletter', pending: '📧 wartet auf Bestätigung', none: '' } as const;
   return (
     <div className="space-y-3">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Suchen in ${data.length} Konten (Name, E-Mail, Code) …`} className="w-full rounded-2xl border-2 border-line bg-surface px-4 py-2.5 font-bold outline-none focus:border-primary" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Suchen in ${data.length} Konten (Name, E-Mail, Code) …`} className="w-full rounded-2xl border border-line bg-surface px-4 py-2.5 font-semibold outline-none focus:border-primary" />
       {list.map((u) => (
         <Card key={u.id} className="p-3">
           <button className="flex w-full items-center justify-between gap-2 text-left" onClick={() => setOpen(open === u.id ? null : u.id)} aria-expanded={open === u.id}>
@@ -257,7 +257,7 @@ function UsersTab({ flash }: { flash: (m: string) => void }) {
           ).map(([k, label, type]) => (
             <label key={k} className="block">
               <span className="mb-1 block px-1 text-sm font-extrabold text-muted">{label}</span>
-              <input type={type} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="w-full rounded-2xl border-2 border-line bg-surface-2 px-4 py-2.5 font-bold outline-none focus:border-primary" />
+              <input type={type} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="w-full rounded-2xl border border-line bg-surface-2 px-4 py-2.5 font-semibold outline-none focus:border-primary" />
             </label>
           ))}
           <Button full type="submit" disabled={patch.isPending}>
@@ -280,11 +280,12 @@ function InvitesTab({ flash }: { flash: (m: string) => void }) {
   const qc = useQueryClient();
   const { data } = useAdmin<Invite[]>('invites');
   const [uses, setUses] = useState(1);
+  const inviteUrl = (code: string) => `${location.origin}${import.meta.env.BASE_URL}register?code=${code}`;
   const create = useMutation({
     mutationFn: () => api<Invite>('/api/admin/invites', { method: 'POST', body: { maxUses: uses } }),
     onSuccess: (i) => {
       void qc.invalidateQueries({ queryKey: ['admin', 'invites'] });
-      void navigator.clipboard?.writeText(`${location.origin}/register?code=${i.code}`).then(() => flash('Einladungslink kopiert'));
+      void navigator.clipboard?.writeText(inviteUrl(i.code)).then(() => flash('Einladungslink kopiert'));
     },
   });
   const revoke = useMutation({ mutationFn: (code: string) => api(`/api/admin/invites/${code}`, { method: 'DELETE' }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'invites'] }) });
@@ -294,7 +295,7 @@ function InvitesTab({ flash }: { flash: (m: string) => void }) {
       <Card className="flex items-center gap-3">
         <label className="flex items-center gap-2 font-bold">
           Nutzungen
-          <input type="number" min={1} max={50} value={uses} onChange={(e) => setUses(Number(e.target.value))} className="w-16 rounded-xl border-2 border-line bg-surface-2 px-2 py-1 font-black" />
+          <input type="number" min={1} max={50} value={uses} onChange={(e) => setUses(Number(e.target.value))} className="w-16 rounded-xl border border-line bg-surface-2 px-2 py-1 font-bold" />
         </label>
         <Button className="flex-1" onClick={() => create.mutate()}>
           Code erzeugen
@@ -312,7 +313,7 @@ function InvitesTab({ flash }: { flash: (m: string) => void }) {
             <Pill className="bg-surface-2 text-muted">Widerrufen</Pill>
           ) : (
             <div className="flex gap-1">
-              <button aria-label="Link kopieren" className="rounded-xl p-2 text-muted hover:bg-surface-2" onClick={() => void navigator.clipboard?.writeText(`${location.origin}/register?code=${i.code}`).then(() => flash('Kopiert'))}>
+              <button aria-label="Link kopieren" className="rounded-xl p-2 text-muted hover:bg-surface-2" onClick={() => void navigator.clipboard?.writeText(inviteUrl(i.code)).then(() => flash('Kopiert'))}>
                 <Icon name="copy" />
               </button>
               <button className="rounded-xl px-2 font-black text-error" onClick={() => revoke.mutate(i.code)}>
@@ -366,13 +367,13 @@ function ReportsTab() {
           )}
           {r.status === 'open' && (
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              <button className="rounded-xl border-2 border-line px-2.5 py-1 font-black" onClick={() => act.mutate({ id: r.id, status: 'dismissed' })}>
+              <button className="rounded-xl border border-line px-2.5 py-1 font-semibold" onClick={() => act.mutate({ id: r.id, status: 'dismissed' })}>
                 Verwerfen
               </button>
-              <button className="rounded-xl border-2 border-line px-2.5 py-1 font-black" onClick={() => act.mutate({ id: r.id, status: 'resolved' })}>
+              <button className="rounded-xl border border-line px-2.5 py-1 font-semibold" onClick={() => act.mutate({ id: r.id, status: 'resolved' })}>
                 Erledigt
               </button>
-              <button className="rounded-xl border-2 border-error px-2.5 py-1 font-black text-error" onClick={() => act.mutate({ id: r.id, status: 'resolved', deactivateQuestion: true })}>
+              <button className="rounded-xl border border-error px-2.5 py-1 font-semibold text-error" onClick={() => act.mutate({ id: r.id, status: 'resolved', deactivateQuestion: true })}>
                 Frage deaktivieren
               </button>
             </div>

@@ -1,94 +1,263 @@
-import { usePageT } from '../i18n/pages.ts';
-import { useState } from 'react';
-import { Link, useLocation } from 'wouter';
-import { MODULE_INFO, type ModuleId } from '@lernquest/shared';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useSearch } from 'wouter';
+import { MODULE_INFO, MODULES, type ModuleId } from '@lernquest/shared';
+import { useTrainT } from '../i18n/features/train.ts';
+import { useLocale } from '../i18n/index.tsx';
 import { Icon } from '../components/icons.tsx';
-import { Mascot } from '../components/Pet.tsx';
+import { MathText } from '../components/MathText.tsx';
 import { Page } from '../components/Shell.tsx';
-import { Button, Card, Segmented, Spinner } from '../components/ui.tsx';
-import { savedModule, useMastery } from '../lib/queries.ts';
-import { ConceptBar, LEVEL_COLOR } from './Train.tsx';
+import { Button, EmptyState, Pill, ProgressBar, Segmented, Spinner, Stat } from '../components/ui.tsx';
+import { groupMasteryByLecture, type MasteryFilter, type MasteryStatus } from '../features/train/logic.ts';
+import { knowledgeHref } from '../lib/knowledge.ts';
+import { savedModule, useMastery, usePath } from '../lib/queries.ts';
 import { moduleColor } from '../lib/theme.ts';
 
-const GROUPS = [
-  { level: 'weak', title: 'Unsicher' },
-  { level: 'ok', title: 'Fast sicher' },
-  { level: 'strong', title: 'Sitzt' },
-  { level: 'new', title: 'Zu wenig Daten' },
-] as const;
+const STATUS_STYLE: Record<MasteryStatus, { bar: string; tone: 'error' | 'success' | 'neutral' }> = {
+  uncertain: { bar: 'var(--c-error)', tone: 'error' },
+  strong: { bar: 'var(--c-success)', tone: 'success' },
+  untested: { bar: 'var(--c-muted)', tone: 'neutral' },
+};
 
-/** Schwächen-Übersicht: Trefferquote je Konzept (letzte 10 Antworten). */
+/** Kompetenzübersicht: nach Vorlesung gruppiert, Filter unsicher/sicher/ungetestet, direkt üben + Wissen-Link. */
 export default function Mastery() {
-  const t = usePageT();
-  const { data, isLoading } = useMastery();
-  const [mod, setMod] = useState<ModuleId>(savedModule);
+  const t = useTrainT();
+  const { locale } = useLocale();
   const [, navigate] = useLocation();
-  const m = data?.modules.find((x) => x.id === mod);
-  const touched = m?.concepts.filter((c) => c.level !== 'new') ?? [];
+  const search = useSearch();
+
+  const initialMod = useMemo(() => {
+    const m = new URLSearchParams(search).get('m')?.toUpperCase();
+    return (MODULES as readonly string[]).includes(m ?? '') ? (m as ModuleId) : savedModule();
+  }, [search]);
+
+  const [mod, setMod] = useState<ModuleId>(initialMod);
+  const [filter, setFilter] = useState<MasteryFilter>('all');
+
+  const { data: mastery, isLoading: masteryLoading } = useMastery();
+  const { data: path, isLoading: pathLoading } = usePath();
+
+  const modMastery = mastery?.modules.find((x) => x.id === mod);
+  const modUnits = path?.modules.find((x) => x.id === mod)?.units ?? [];
+
+  const { groups, totals } = useMemo(
+    () => groupMasteryByLecture(modUnits, modMastery?.concepts ?? []),
+    [modUnits, modMastery?.concepts],
+  );
+
+  const visibleGroups = useMemo(() => {
+    if (filter === 'all') return groups;
+    return groups
+      .map((g) => ({ ...g, items: g.items.filter((it) => it.status === filter) }))
+      .filter((g) => g.items.length > 0);
+  }, [groups, filter]);
+
+  const changeModule = (next: ModuleId) => {
+    setMod(next);
+    try {
+      localStorage.setItem('lq.module', next);
+    } catch {
+      /* ignorieren */
+    }
+  };
+
+  const isLoading = masteryLoading || pathLoading;
 
   return (
     <Page
-      topLeft={
-        <Link href="/train" className="flex items-center gap-1 text-xl font-black">
-          <Icon name="chevronLeft" />
-          {t("Konzepte")}
-        </Link>
-      }
+      width="wide"
+      title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Kompetenzübersicht')}</h1>}
     >
-      <Segmented
-        value={mod}
-        onChange={(v) => {
-          setMod(v);
-          localStorage.setItem('lq.module', v);
-        }}
-        options={(['DS', 'EIP', 'ERA'] as const).map((x) => ({ value: x, label: x, color: moduleColor(x) }))}
-      />
-      {isLoading && <Spinner />}
-      {m && !m.concepts.length && (
-        <div className="flex flex-col items-center py-10 text-center">
-          <Mascot pose="think" size={140} />
-          <p className="mt-2 font-black">{t("Noch keine Daten")}</p>
-          <p className="max-w-xs text-sm font-semibold text-muted">{t("Sobald du Fragen in {module} beantwortest, siehst du hier pro Konzept, wie sicher du bist.", {module: MODULE_INFO[mod].short})}</p>
+      <div className="w-full space-y-4 [[class~=max-w-xl]>&]:relative [[class~=max-w-xl]>&]:left-1/2 [[class~=max-w-xl]>&]:w-[min(calc(100vw-2.5rem),1120px)] [[class~=max-w-xl]>&]:-translate-x-1/2">
+        {/* Kopfzeile */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Link
+              href="/train"
+              className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
+            >
+              <Icon name="chevronLeft" size={16} />
+              {t('Zurück zum Training')}
+            </Link>
+            <p className="mt-0.5 text-[14px] text-muted">
+              {t('Nach Vorlesung gruppiert — direkt üben oder im Wissen nachschlagen')}
+            </p>
+          </div>
+          <Segmented
+            value={mod}
+            onChange={changeModule}
+            options={MODULES.map((m) => ({
+              value: m,
+              label: MODULE_INFO[m].short,
+              color: moduleColor(m),
+            }))}
+          />
         </div>
-      )}
-      {m && m.concepts.length > 0 && (
-        <>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            {(['weak', 'ok', 'strong'] as const).map((l) => (
-              <div key={l} className="rounded-2xl border-2 border-line bg-surface py-2">
-                <p className="text-2xl font-black" style={{ color: LEVEL_COLOR[l] }}>
-                  {m.concepts.filter((c) => c.level === l).length}
-                </p>
-                <p className="text-xs font-black uppercase tracking-wider text-muted">{t(GROUPS.find((g) => g.level === l)!.title)}</p>
-              </div>
+
+        {/* Zusammenfassung */}
+        <div className="grid grid-cols-3 gap-3">
+          <Stat label={t('Unsicher')} value={totals.uncertain} accent="var(--c-error)" />
+          <Stat label={t('Sicher')} value={totals.strong} accent="var(--c-success)" />
+          <Stat label={t('Ungetestet')} value={totals.untested} accent="var(--c-muted)" />
+        </div>
+
+        {/* Filter + globale Aktion */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Segmented
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: t('Alle ({count})', { count: totals.all }) },
+              { value: 'uncertain', label: t('Unsicher ({count})', { count: totals.uncertain }), color: 'var(--c-error)' },
+              { value: 'strong', label: t('Sicher ({count})', { count: totals.strong }), color: 'var(--c-success)' },
+              { value: 'untested', label: t('Ungetestet ({count})', { count: totals.untested }), color: 'var(--c-muted)' },
+            ]}
+          />
+          {totals.uncertain > 0 && (
+            <Button variant="primary" size="md" onClick={() => navigate(`/weak/${mod}`)}>
+              <Icon name="target" size={17} />
+              <span>{t('Schwächen üben')}</span>
+            </Button>
+          )}
+        </div>
+
+        {isLoading && <Spinner />}
+
+        {!isLoading && totals.all === 0 && (
+          <EmptyState
+            icon={<Icon name="book" size={22} />}
+            title={t('Noch keine Konzepte für {module} vorhanden.', { module: MODULE_INFO[mod].short })}
+          />
+        )}
+
+        {!isLoading && totals.all > 0 && visibleGroups.length === 0 && (
+          <EmptyState
+            icon={<Icon name="filter" size={22} />}
+            title={t('Keine Konzepte in diesem Filter')}
+            description={t('Wähle einen anderen Filter oder probiere weitere Aufgaben im Lernpfad.')}
+            action={
+              <Button variant="secondary" size="sm" onClick={() => setFilter('all')}>
+                {t('Filter zurücksetzen')}
+              </Button>
+            }
+          />
+        )}
+
+        {/* Vorlesungsgruppen */}
+        {!isLoading && visibleGroups.length > 0 && (
+          <div className="space-y-4">
+            {visibleGroups.map((group) => (
+              <section
+                key={group.unitId}
+                aria-labelledby={`unit-heading-${group.unitId}`}
+                className="rounded-[16px] border border-line bg-surface p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-muted">
+                        {t('VO {n}', { n: group.unitNumber })}
+                      </span>
+                      {group.counts.uncertain > 0 && (
+                        <Pill tone="error" className="font-mono">
+                          {group.counts.uncertain} {t('Unsicher').toLowerCase()}
+                        </Pill>
+                      )}
+                      {group.counts.strong > 0 && (
+                        <Pill tone="success" className="font-mono">
+                          {group.counts.strong} {t('Sicher').toLowerCase()}
+                        </Pill>
+                      )}
+                    </div>
+                    <h2 id={`unit-heading-${group.unitId}`} className="mt-0.5 font-display text-lg font-bold text-ink">
+                      <MathText text={group.unitTitle} />
+                    </h2>
+                  </div>
+
+                  <Link
+                    href={`/custom?module=${mod}&units=${encodeURIComponent(group.unitId)}&count=10`}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface-2 px-3 text-sm font-semibold text-ink transition-colors hover:border-primary/40 hover:text-primary-text"
+                  >
+                    <Icon name="play" size={14} />
+                    <span>{t('Vorlesung üben')}</span>
+                  </Link>
+                </div>
+
+                <ul className="divide-y divide-line">
+                  {group.items.map((item) => {
+                    const style = STATUS_STYLE[item.status];
+                    const pct = Math.round(item.score * 100);
+                    // Bei getaggten Konzepten in Deutsch gezielt nach Konzept filtern; sonst sicher nach Vorlesung
+                    const practiceHref =
+                      item.answered > 0 && locale === 'de'
+                        ? `/custom?module=${mod}&units=${encodeURIComponent(item.unitId)}&concepts=${encodeURIComponent(item.concept)}&count=10`
+                        : `/custom?module=${mod}&units=${encodeURIComponent(item.unitId)}&count=10`;
+
+                    return (
+                      <li
+                        key={`${item.unitId}:${item.concept}`}
+                        className="flex flex-col gap-2.5 py-3 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-base font-semibold text-ink">
+                              <MathText text={item.concept} />
+                            </span>
+                            {item.status === 'uncertain' && (
+                              <Pill tone="error">
+                                {item.lastWrong ? t('Zuletzt falsch') : t('Unsicher')}
+                              </Pill>
+                            )}
+                            {item.status === 'strong' && <Pill tone="success">{t('Sicher')}</Pill>}
+                            {item.status === 'untested' && <Pill tone="neutral">{t('Ungetestet')}</Pill>}
+                          </div>
+
+                          <div className="mt-1.5 flex items-center gap-3">
+                            <div className="w-36 max-w-full shrink-0">
+                              <ProgressBar
+                                value={item.answered === 0 ? 0 : Math.max(0.05, item.score)}
+                                height={6}
+                                color={style.bar}
+                              />
+                            </div>
+                            <span className="text-[13px] text-muted">
+                              {item.answered === 0
+                                ? t('Noch nicht getestet')
+                                : item.status === 'untested'
+                                  ? t('{answered} Antwort — noch zu wenig Daten', { answered: item.answered })
+                                  : (
+                                    <span className="font-mono tabular-nums">
+                                      {t('{correct}/{answered} richtig', { correct: item.correct, answered: item.answered })} ({pct} %)
+                                    </span>
+                                  )}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <Link
+                            href={knowledgeHref(item.concept, mod)}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line bg-surface-2 px-3 text-[13px] font-semibold text-ink transition-colors hover:border-line-strong hover:bg-surface"
+                          >
+                            <Icon name="book" size={14} />
+                            <span>{t('Wissen')}</span>
+                          </Link>
+                          <Link
+                            href={item.status === 'uncertain' ? `/weak/${mod}` : practiceHref}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-primary/30 bg-primary-soft px-3 text-[13px] font-semibold text-primary-text transition-colors hover:brightness-105"
+                          >
+                            <Icon name="play" size={14} />
+                            <span>{t('Direkt üben')}</span>
+                          </Link>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             ))}
           </div>
-          {GROUPS.map((g) => {
-            const list = m.concepts.filter((c) => c.level === g.level);
-            if (!list.length) return null;
-            return (
-              <Card key={g.level} className="mt-4">
-                <h2 className="mb-3 font-black" style={{ color: LEVEL_COLOR[g.level] }}>
-                  {t(g.title)} · {list.length}
-                </h2>
-                <div className="space-y-3">
-                  {list.map((c) => (
-                    <ConceptBar key={c.concept} c={c} />
-                  ))}
-                </div>
-              </Card>
-            );
-          })}
-          {m.untouched > 0 && <p className="mt-4 text-center text-sm font-bold text-muted">{t("{count} weitere Konzepte hast du noch nicht geübt.", {count: m.untouched})}</p>}
-        </>
-      )}
-      {touched.length > 0 && (
-        <div className="sticky bottom-20 mt-5">
-          <Button full onClick={() => navigate(`/weak/${mod}`)}>
-            {t("Schwächen üben")}
-          </Button>
-        </div>
-      )}
+        )}
+      </div>
     </Page>
   );
 }

@@ -44,7 +44,7 @@ export function PasskeySettings({ row, flash }: { row: string; flash: (m: string
           <Icon name="key" size={20} /> Passkeys
         </span>
         {supported && (
-          <button onClick={add} disabled={busy} className="rounded-xl border-2 border-primary px-2.5 py-1 text-sm font-black text-primary disabled:opacity-50">
+          <button onClick={add} disabled={busy} className="rounded-xl border border-primary px-2.5 py-1 text-sm font-semibold text-primary disabled:opacity-50">
             {busy ? '…' : ct("+ Hinzufügen")}
           </button>
         )}

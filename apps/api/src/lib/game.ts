@@ -15,6 +15,7 @@ import {
   type MeResponse,
   type ModuleId,
   type DiscoverResponse,
+  type FreeLevelRewardResponse,
   type PathResponse,
   type Question,
   type RewardResponse,
@@ -163,12 +164,16 @@ export function buildDiscover(db: AnyDb, u: AuthUser, now = Date.now()): Discove
   const byUnit = new Map(bonus.map((l) => [l.unitId, l]));
   const counts = new Map(
     db
-      .select({ levelId: questions.levelId, n: sql<number>`count(*)` })
+      .select({
+        levelId: questions.levelId,
+        n: sql<number>`count(*)`,
+        estimates: sql<number>`sum(case when ${questions.type} = 'estimate' then 1 else 0 end)`,
+      })
       .from(questions)
       .where(and(eq(questions.active, true), inArray(questions.levelId, bonus.length ? bonus.map((b) => b.id) : [''])))
       .groupBy(questions.levelId)
       .all()
-      .map((r) => [r.levelId, r.n]),
+      .map((r) => [r.levelId, { total: r.n, estimates: r.estimates }]),
   );
   const prog = progressMap(db, u.id);
   const unlockAll = u.role === 'admin' || u.unlockAll;
@@ -191,7 +196,8 @@ export function buildDiscover(db: AnyDb, u: AuthUser, now = Date.now()): Discove
             index: l.idx,
             kind: BONUS_KIND,
             title: l.title,
-            questionCount: counts.get(l.id) ?? 0,
+            questionCount: counts.get(l.id)?.total ?? 0,
+            estimateQuestionCount: counts.get(l.id)?.estimates ?? 0,
             status,
             stars: p?.stars ?? 0,
             bestAccuracy: p ? p.bestAccuracy / 1000 : null,
@@ -212,11 +218,9 @@ function levelStatus(db: AnyDb, u: AuthUser, levelId: string): LevelStatus | und
   return undefined;
 }
 
-export function getLevel(db: DB, u: AuthUser, levelId: string) {
+function loadLevel(db: DB, levelId: string) {
   const level = db.select().from(levels).where(eq(levels.id, levelId)).get();
   if (!level) throw notFound('Level nicht gefunden');
-  const status = levelStatus(db, u, levelId);
-  if (status === 'locked') throw forbidden('Dieses Level ist noch gesperrt.');
   const unit = db.select().from(units).where(eq(units.id, level.unitId)).get()!;
   const qs = db
     .select()
@@ -229,6 +233,23 @@ export function getLevel(db: DB, u: AuthUser, levelId: string) {
     level: { id: level.id, index: level.idx, kind: level.kind as LevelNode['kind'], title: level.title, unitId: unit.id, unitTitle: unit.title, module: unit.module as ModuleId },
     questions: qs,
   };
+}
+
+export function getLevel(db: DB, u: AuthUser, levelId: string) {
+  const res = loadLevel(db, levelId);
+  if (levelStatus(db, u, levelId) === 'locked') throw forbidden('Dieses Level ist noch gesperrt.');
+  return res;
+}
+
+/** Freies Üben: liefert jedes vorhandene Level unabhängig von der Sperre. */
+export function getLevelFree(db: DB, levelId: string) {
+  return loadLevel(db, levelId);
+}
+
+export function activePetSnapshot(db: AnyDb, u: Pick<AuthUser, 'id' | 'activePet'>): RewardResponse['pet'] {
+  if (!u.activePet) return null;
+  const p = db.select().from(userPets).where(and(eq(userPets.userId, u.id), eq(userPets.petId, u.activePet))).get();
+  return p ? { petId: p.petId, xp: p.xp, stage: petStage(p.xp), accessory: p.accessory, evolved: false } : null;
 }
 
 // ---------- XP / Coins ----------
@@ -336,6 +357,72 @@ export function completeLevel(db: DB, u: AuthUser, levelId: string, submitted: {
   const unlocked = pathAfter.modules.flatMap((m) => m.units.flatMap((un) => un.levels.filter((l) => l.status === 'open' && was.get(l.id) === 'locked').map((l) => l.id)));
   const newAchievements = unlockedAchievements(db, u.id).filter((x) => !achievementsBefore.includes(x));
   return { ...result, newAchievements, unlocked };
+}
+
+/**
+ * Freies Üben eines Levels: wertet serverseitig, speichert Antworten (context 'free') und Wiederholungen,
+ * verändert aber weder level_progress noch Freischaltung, Sterne, XP oder Coins.
+ */
+export function completeLevelFree(
+  db: DB,
+  u: AuthUser,
+  levelId: string,
+  submitted: { questionId: string; selected: string[] }[],
+  now = Date.now(),
+): FreeLevelRewardResponse {
+  const level = db.select().from(levels).where(eq(levels.id, levelId)).get();
+  if (!level) throw notFound('Level nicht gefunden');
+  const active = db
+    .select()
+    .from(questions)
+    .where(and(eq(questions.levelId, levelId), eq(questions.active, true)))
+    .orderBy(asc(questions.position))
+    .all();
+  const byId = new Map(active.map((q) => [q.id, q.data as Question]));
+  const answered = new Map<string, string[]>();
+  for (const a of submitted) {
+    if (!byId.has(a.questionId)) continue;
+    if (!answered.has(a.questionId)) answered.set(a.questionId, a.selected);
+  }
+  if (answered.size < active.length) throw badRequest('incomplete', 'Bitte beantworte alle Fragen des Levels.');
+
+  const day = berlinDay(now);
+  const review = db.transaction((tx) => {
+    const out: FreeLevelRewardResponse['review'] = [];
+    for (const qRow of active) {
+      const sel = answered.get(qRow.id) ?? [];
+      const ok = checkAnswer(byId.get(qRow.id)!, sel);
+      out.push({ questionId: qRow.id, selected: sel, correct: ok });
+      tx.insert(answers).values({ userId: u.id, questionId: qRow.id, correct: ok, context: 'free', createdAt: now }).run();
+      if (!ok) {
+        tx.insert(reviewItems)
+          .values({ userId: u.id, questionId: qRow.id, box: 1, dueDay: day })
+          .onConflictDoUpdate({ target: [reviewItems.userId, reviewItems.questionId], set: { box: 1, dueDay: day, updatedAt: now } })
+          .run();
+      }
+    }
+    return out;
+  });
+
+  const total = review.length;
+  const correct = review.filter((r) => r.correct).length;
+  const accuracy = total ? correct / total : 0;
+  return {
+    correctFirstTry: correct,
+    total,
+    accuracy,
+    stars: ECONOMY.stars(accuracy),
+    xp: 0,
+    coins: 0,
+    streak: effectiveStreak(u, day),
+    streakIncreased: false,
+    dailyGoalReached: false,
+    pet: activePetSnapshot(db, u),
+    newAchievements: [],
+    unlocked: [],
+    free: true,
+    review,
+  };
 }
 
 // ---------- Fehler üben (Leitner) ----------

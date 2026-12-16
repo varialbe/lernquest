@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ModuleId, type LevelKind, type Question, type QuestionType } from './quiz.ts';
+import { ModuleId, QuestionType, type LevelKind, type Question } from './quiz.ts';
 
 // ---------- Requests ----------
 export const Username = z
@@ -73,7 +73,26 @@ export const RunSubmitReq = z.object({
   durationSec: z.number().int().min(0).max(24 * 3600).optional(),
 });
 export const StartWeakReq = z.object({ module: ModuleId.optional() });
-export const StartExamReq = z.object({ module: ModuleId });
+export const StartExamReq = z.object({
+  module: ModuleId,
+  unitIds: z.array(z.string().min(1).max(20)).max(50).optional(),
+  questions: z.union([z.literal(10), z.literal(20), z.literal(30), z.literal(40)]).optional(),
+  minutes: z.number().int().min(5).max(90).optional(),
+});
+export const StartCustomReq = z.object({
+  module: ModuleId,
+  unitIds: z.array(z.string().min(1).max(20)).max(50).optional(),
+  concepts: z.array(z.string().min(1).max(120)).max(50).optional(),
+  types: z.array(QuestionType).max(8).optional(),
+  difficulty: z
+    .union([
+      z.number().int().min(1).max(5),
+      z.array(z.number().int().min(1).max(5)).min(1).max(5),
+      z.object({ min: z.number().int().min(1).max(5).optional(), max: z.number().int().min(1).max(5).optional() }),
+    ])
+    .optional(),
+  count: z.number().int().min(5).max(30).default(10),
+});
 export const CreateDuelReq = z.object({ opponent: Username, module: ModuleId });
 
 // ---------- Responses ----------
@@ -143,7 +162,7 @@ export type UnitNode = {
 };
 export type ModuleNode = { id: ModuleId; name: string; color: string; units: UnitNode[]; progress: number };
 export type PathResponse = { modules: ModuleNode[] };
-export type DiscoverItem = LevelNode & { unitId: string; unitNumber: number; unitTitle: string; isNew: boolean };
+export type DiscoverItem = LevelNode & { unitId: string; unitNumber: number; unitTitle: string; isNew: boolean; estimateQuestionCount?: number };
 export type DiscoverResponse = { modules: { id: ModuleId; name: string; color: string; items: DiscoverItem[] }[] };
 
 export type ClientQuestion = Omit<Question, 'source'> & { source: Question['source'] };
@@ -165,6 +184,11 @@ export type RewardResponse = {
   pet: (PetState & { evolved: boolean }) | null;
   newAchievements: string[];
   unlocked: string[];
+};
+
+export type FreeLevelRewardResponse = RewardResponse & {
+  free: true;
+  review: { questionId: string; selected: string[]; correct: boolean }[];
 };
 
 export type LeaderboardEntry = {
@@ -189,6 +213,7 @@ export type LeaderboardResponse = {
 
 export type ProfileResponse = {
   user: PublicUser;
+  pet: PetState | null;
   joinedAt: string;
   stats: MeResponse['stats'] & { levelsDone: number; perfectLevels: number; questionsAnswered: number; accuracy: number };
   calendar: { day: string; xp: number }[];
@@ -196,8 +221,8 @@ export type ProfileResponse = {
   moduleProgress: { module: ModuleId; done: number; total: number }[];
 };
 
-// ---------- Schwächen, Klausur-Check, Duelle, Tagesaufgaben ----------
-export type RunKind = 'weak' | 'exam' | 'duel';
+// ---------- Schwächen, Klausur-Check, Duelle, Freies Training, Tagesaufgaben ----------
+export type RunKind = 'weak' | 'exam' | 'duel' | 'custom';
 export type RunStart = {
   runId: string;
   kind: RunKind;
@@ -208,19 +233,78 @@ export type RunStart = {
   timeLimitSec: number | null;
   duelId: string | null;
 };
+export type ExamTopicSummary = { unitId: string; unitNumber: number; unitTitle: string; correct: number; total: number };
 export type RunResult = RewardResponse & {
   kind: RunKind;
-  /** false, wenn das Tageskontingent für XP/Coins dieser Art schon verbraucht war */
+  /** false, wenn das Tageskontingent für XP/Coins dieser Art schon verbraucht war (oder bei custom / Sonder-Klausur) */
   rewarded: boolean;
   review: { questionId: string; selected: string[]; correct: boolean }[];
   /** Note (nur Klausur-Check) */
   grade: number | null;
   duel: DuelSummary | null;
+  /** Themenübersicht nach Units */
+  topics: ExamTopicSummary[];
 };
 
+export type ExamHistoryEntry = {
+  id: string;
+  module: ModuleId;
+  completedAt: string;
+  correct: number;
+  total: number;
+  grade: number;
+  durationSec: number;
+};
+export type ExamsResponse = { exams: ExamHistoryEntry[] };
+
 export type MasteryLevel = 'weak' | 'ok' | 'strong' | 'new';
-export type ConceptMastery = { concept: string; unitId: string; unitNumber: number; unitTitle: string; answered: number; correct: number; score: number; level: MasteryLevel };
+export type ConceptMastery = {
+  concept: string;
+  unitId: string;
+  unitNumber: number;
+  unitTitle: string;
+  answered: number;
+  correct: number;
+  score: number;
+  level: MasteryLevel;
+  lastWrong: boolean;
+  wrongCount: number;
+  uncertain: boolean;
+  lastAnsweredAt: string;
+};
 export type MasteryResponse = { modules: { id: ModuleId; name: string; color: string; concepts: ConceptMastery[]; untouched: number }[] };
+
+export type TrainingNextKind = 'review' | 'weak' | 'cards' | 'continue' | 'explore';
+export type TrainingNextResponse = {
+  kind: TrainingNextKind;
+  module: ModuleId;
+  title?: string;
+  concept?: string;
+  count?: number;
+  evidence: { correct: number; answered: number } | null;
+  estimateMin: number;
+  href: string;
+};
+
+export type KnowledgeEntryQuestionsResponse = {
+  entryId: string;
+  term: string;
+  questions: ClientQuestion[];
+};
+
+export type QuestionFoundationEntry = {
+  id: string;
+  term: string;
+  unitNumber: number;
+  relation: 'concept' | 'prerequisite';
+  state: 'known' | 'uncertain' | 'untested';
+  correct: number;
+  answered: number;
+};
+export type QuestionFoundationsResponse = {
+  module: ModuleId;
+  entries: QuestionFoundationEntry[];
+};
 
 export type QuestState = { id: string; title: string; icon: string; target: number; progress: number; coins: number; done: boolean; claimed: boolean };
 export type QuestsResponse = { day: string; quests: QuestState[] };
