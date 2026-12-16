@@ -1,50 +1,43 @@
 import { Link } from 'wouter';
-import { Icon } from '../components/icons.tsx';
+import { Icon, type IconName } from '../components/icons.tsx';
 import { Page } from '../components/Shell.tsx';
-import { ShellIcon, type ShellIconName } from '../features/shell/ShellIcons.tsx';
-import { translateGameText } from '../i18n/catalog.ts';
 import { useCommunityT } from '../i18n/features/community.ts';
 import { formatNumber, useLocale } from '../i18n/index.tsx';
-import { useDuels, useMe } from '../lib/queries.ts';
+import { translateGameText } from '../i18n/catalog.ts';
+import { useDuels, useLeaderboard, useMe } from '../lib/queries.ts';
 
-function CommunityRow({
+function CommunityCard({
   to,
   title,
   detail,
   icon,
+  status,
   action,
 }: {
   to: string;
   title: string;
   detail: string;
-  icon: ShellIconName;
+  icon: IconName;
+  status?: string;
   action?: { to: string; label: string };
 }) {
   return (
-    <div className="flex min-h-[76px] items-center gap-3 border-b border-line px-1 py-3 first:border-t">
-      <Link
-        href={to}
-        aria-label={`${title}: ${detail}`}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted" aria-hidden="true">
-          <ShellIcon name={icon} size={20} />
-        </span>
+    <article className="flex min-h-[148px] flex-col rounded-[16px] border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:p-5">
+      <Link href={to} className="group flex flex-1 items-start gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-surface-2 text-muted" aria-hidden="true"><Icon name={icon} size={20} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold text-ink">{title}</span>
-          <span className="mt-0.5 block text-sm leading-5 text-muted">{detail}</span>
+          <span className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
+            <Icon name="arrowRight" size={17} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
+          </span>
+          <span className="mt-1 block text-sm leading-5 text-muted">{detail}</span>
         </span>
-        {!action && <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />}
       </Link>
-      {action && (
-        <Link
-          href={action.to}
-          className="shrink-0 rounded-lg border border-line px-2.5 py-2 text-xs font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          {action.label}
-        </Link>
-      )}
-    </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        {status ? <span className="text-sm font-medium text-muted">{status}</span> : <span aria-hidden="true" />}
+        {action && <Link href={action.to} className="rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary">{action.label}</Link>}
+      </div>
+    </article>
   );
 }
 
@@ -53,6 +46,7 @@ export default function Community() {
   const { locale } = useLocale();
   const { data: duels, isLoading: duelsLoading, isError: duelsError } = useDuels();
   const { data: me, isLoading: meLoading, isError: meError } = useMe();
+  const { data: league, isLoading: leagueLoading, isError: leagueError } = useLeaderboard('league');
 
   const openDuels = duels?.duels.filter((duel) => duel.status === 'open') ?? [];
   const myTurn = openDuels.filter((duel) => !duel.me.played).length;
@@ -66,28 +60,52 @@ export default function Community() {
           ? t('{count} offen · wartet auf Antwort', { count: openDuels.length })
           : t('Keine offenen Duelle');
 
-  const leagueStatus = meLoading
+  const leagueStatus = meLoading || leagueLoading
     ? t('Ligadaten werden geladen …')
-    : meError || !me
+    : meError || leagueError || !me
       ? t('Ligadaten gerade nicht verfügbar')
-      : t('{league} · {xp} XP diese Woche', {
-          league: translateGameText(me.stats.league, locale),
-          xp: formatNumber(me.stats.weekXp, locale),
-        });
+      : league?.entries.some((entry) => entry.me)
+        ? t('{league} · Platz {rank} · {xp} XP diese Woche', {
+            league: translateGameText(league.league ?? me.stats.league, locale),
+            rank: league.entries.find((entry) => entry.me)!.rank,
+            xp: formatNumber(me.stats.weekXp, locale),
+          })
+        : t('{league} · {xp} XP diese Woche', {
+            league: translateGameText(me.stats.league, locale),
+            xp: formatNumber(me.stats.weekXp, locale),
+          });
 
   return (
-    <Page title={t('Community')} width="narrow">
-      <section aria-label={t('Community')}>
-        <CommunityRow to="/duels" title={t('Duelle')} detail={duelStatus} icon="duel" />
-        <CommunityRow to="/league" title={t('Liga')} detail={leagueStatus} icon="trophy" />
-        <CommunityRow
+    <Page title={t('Community')} width="wide">
+      <div className="mb-5">
+        <p className="font-mono text-xs text-muted">{t('LERNEN / AUSTAUSCH')}</p>
+        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">{t('Community')}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted sm:text-base">{t('Tritt an, vergleiche deine Woche und lerne gemeinsam.')}</p>
+      </div>
+      <section className="grid gap-3 sm:grid-cols-2" aria-label={t('Community-Bereiche')}>
+        <CommunityCard
+          to="/duels"
+          title={t('Duelle')}
+          detail={t('Gleiche Fragen für beide. Mehr richtige Antworten gewinnen, bei Gleichstand zählt die Zeit.')}
+          icon="swords"
+          status={duelStatus}
+        />
+        <CommunityCard
+          to="/league"
+          title={t('Liga')}
+          detail={t('Dein Wochenstand und die Rangliste deiner Liga.')}
+          icon="trophy"
+          status={leagueStatus}
+        />
+        <CommunityCard
           to="/live/host"
           title={t('Live-Challenge')}
-          detail={t('Starte eine Runde oder tritt mit einem Code bei.')}
+          detail={t('Starte eine gemeinsame Runde oder tritt mit einem Code bei.')}
           icon="live"
           action={{ to: '/live', label: t('Mit Code beitreten') }}
         />
       </section>
+      <div className="sr-only" aria-live="polite">{myTurn ? t('{count} offene Duelle warten auf dich.', { count: myTurn }) : ''}</div>
     </Page>
   );
 }

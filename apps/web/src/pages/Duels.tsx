@@ -1,184 +1,197 @@
-import { usePageT } from '../i18n/pages.ts';
+import QRCode from 'qrcode';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'motion/react';
-import { useState } from 'react';
-import { Link, useLocation } from 'wouter';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'wouter';
 import { DUEL, MODULE_INFO, type DuelSummary, type ModuleId } from '@lernquest/shared';
 import { Icon } from '../components/icons.tsx';
-import { Avatar, Mascot } from '../components/Pet.tsx';
+import { Avatar } from '../components/Pet.tsx';
 import { Page } from '../components/Shell.tsx';
 import { Button, Modal, Pill, SectionTitle, Segmented, Spinner, Toast } from '../components/ui.tsx';
+import { DuelRow } from '../features/community/DuelRow.tsx';
+import { useCommunityT } from '../i18n/features/community.ts';
 import { api } from '../lib/api.ts';
-import { savedModule, useDuels } from '../lib/queries.ts';
+import { savedModule, useDuels, useMe } from '../lib/queries.ts';
 import { moduleColor } from '../lib/theme.ts';
 
-const hoursLeft = (iso: string) => Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 3600_000));
-
-function DuelRow({ d, onDecline }: { d: DuelSummary; onDecline: (id: string) => void }) {
-  const t = usePageT();
-  const [, navigate] = useLocation();
-  const open = d.status === 'open';
-  const myTurn = open && !d.me.played;
-  const score = d.me.played ? `${d.me.correct ?? 0} : ${d.them.played ? (d.them.correct ?? '?') : '?'}` : null;
-  const status =
-    d.status === 'declined'
-      ? t("abgelehnt")
-      : d.status === 'expired'
-        ? t("abgelaufen")
-        : d.winner === 'me'
-          ? t("gewonnen · +{coins} Coins", {coins: DUEL.winCoins})
-          : d.winner === 'them'
-            ? t("verloren")
-            : d.winner === 'draw'
-              ? t("unentschieden")
-              : myTurn
-                ? d.them.played
-                  ? t("{name} hat vorgelegt · noch {hours} Std", {name: d.opponent.displayName, hours: hoursLeft(d.expiresAt)})
-                  : t("noch {hours} Std", {hours: hoursLeft(d.expiresAt)})
-                : t("wartet auf {name}", {name: d.opponent.displayName});
-  return (
-    <motion.div layout className={`flex items-center gap-3 rounded-3xl border-2 bg-surface p-3 ${myTurn ? 'border-primary' : 'border-line'}`}>
-      <Avatar pet={d.opponent.pet} petStage={d.opponent.petStage} frame={d.opponent.frame} size={48} name={d.opponent.displayName} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate font-black">{d.opponent.displayName}</p>
-          <span className="text-xs font-black" style={{ color: moduleColor(d.module) }}>
-            {MODULE_INFO[d.module].short}
-          </span>
-        </div>
-        <p className={`truncate text-sm font-bold ${d.winner === 'me' ? 'text-success' : d.winner === 'them' ? 'text-error' : 'text-muted'}`}>{status}</p>
-      </div>
-      {score && <span className="shrink-0 text-lg font-black tabular-nums">{score}</span>}
-      {myTurn && (
-        <div className="flex shrink-0 flex-col gap-1">
-          <Button className="min-h-10! px-3!" onClick={() => navigate(`/duel/${d.id}`)}>
-            {t("Spielen")}
-          </Button>
-          {!d.challengedByMe && !d.them.played && (
-            <button className="text-xs font-black text-muted hover:text-error" onClick={() => onDecline(d.id)}>
-              {t("Ablehnen")}
-            </button>
-          )}
-        </div>
-      )}
-    </motion.div>
-  );
-}
+const hoursLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 3600_000));
 
 export default function Duels() {
-  const t = usePageT();
+  const t = useCommunityT();
   const { data, isLoading } = useDuels();
+  const { data: me } = useMe();
   const qc = useQueryClient();
   const [, navigate] = useLocation();
   const [picking, setPicking] = useState(false);
   const [opponent, setOpponent] = useState<string | null>(null);
   const [mod, setMod] = useState<ModuleId>(savedModule);
   const [toast, setToast] = useState<string | null>(null);
-  const flash = (m: string) => {
-    setToast(m);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrData, setQrData] = useState<string | null>(null);
+  const inviteProcessed = useRef(false);
+  const inviteUrl = useMemo(() => {
+    if (!me?.user.username || typeof window === 'undefined') return null;
+    const url = new URL('/duels', window.location.origin);
+    url.searchParams.set('vs', me.user.username);
+    return url.toString();
+  }, [me?.user.username]);
+  const invitedUsername = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('vs');
+  const flash = (message: string) => {
+    setToast(message);
     setTimeout(() => setToast(null), 3000);
   };
 
   const create = useMutation({
-    mutationFn: () => api<DuelSummary>('/api/duels', { method: 'POST', body: { opponent, module: mod } }),
-    onSuccess: (d) => {
+    mutationFn: (target: string) => api<DuelSummary>('/api/duels', { method: 'POST', body: { opponent: target, module: mod } }),
+    onSuccess: (duel) => {
       void qc.invalidateQueries({ queryKey: ['duels'] });
       setPicking(false);
-      navigate(`/duel/${d.id}`); // Herausforderer legt direkt vor
+      navigate(`/duel/${duel.id}`);
     },
-    onError: (e) => flash((e as Error).message),
+    onError: (error) => flash((error as Error).message),
   });
   const decline = useMutation({
     mutationFn: (id: string) => api(`/api/duels/${id}/decline`, { method: 'POST', body: {} }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['duels'] }),
-    onError: (e) => flash((e as Error).message),
+    onError: (error) => flash((error as Error).message),
   });
 
+  useEffect(() => {
+    if (!invitedUsername || !data || inviteProcessed.current) return;
+    inviteProcessed.current = true;
+    const target = data.opponents.find((entry) => entry.username.toLowerCase() === invitedUsername.toLowerCase());
+    if (!target) {
+      flash(t('Diese Einladung ist nicht verfügbar.'));
+      return;
+    }
+    setOpponent(target.username);
+    setPicking(true);
+  }, [data, invitedUsername, t]);
+
+  useEffect(() => {
+    if (!inviteUrl || !qrOpen) return;
+    let active = true;
+    void QRCode.toDataURL(inviteUrl, { margin: 1, width: 240, errorCorrectionLevel: 'M' }).then((url) => {
+      if (active) setQrData(url);
+    }).catch(() => {
+      if (active) setQrData(null);
+    });
+    return () => { active = false; };
+  }, [inviteUrl, qrOpen]);
+
   const list = data?.duels ?? [];
-  const myTurn = list.filter((d) => d.status === 'open' && !d.me.played);
-  const waiting = list.filter((d) => d.status === 'open' && d.me.played);
-  const finished = list.filter((d) => d.status !== 'open');
+  const myTurn = list.filter((duel) => duel.status === 'open' && !duel.me.played);
+  const waiting = list.filter((duel) => duel.status === 'open' && duel.me.played);
+  const finished = list.filter((duel) => duel.status !== 'open');
+  const copyInvite = async () => {
+    if (!inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      flash(t('Einladungslink kopiert'));
+    } catch {
+      flash(t('Kopieren ist hier nicht verfügbar.'));
+    }
+  };
 
   return (
-    <Page
-      topLeft={
-        <Link href="/train" className="flex items-center gap-1 text-xl font-black">
-          <Icon name="chevronLeft" />
-          {t("Duelle")}
-        </Link>
-      }
-    >
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[#38bdf8] p-4 text-white shadow-card">
-        <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/15" />
-        <div className="relative flex items-center gap-3">
-          <Mascot pose="cheer" size={80} />
-          <div className="min-w-0">
-            <p className="text-lg font-black leading-tight">{t("Fordere jemanden heraus!")}</p>
-            <p className="mt-1 text-sm font-bold text-white/90">
-              {t("{questions} gleiche Fragen, {hours} Std Zeit. Mehr Richtige gewinnt, bei Gleichstand die schnellere Zeit.", {questions: DUEL.questions, hours: DUEL.expiresHours})}
-            </p>
-          </div>
+    <Page width="normal">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-mono text-xs text-muted">{t('COMMUNITY / DUELLE')}</p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">{t('Duelle')}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted sm:text-base">
+            {t('{questions} gleiche Fragen · {hours} Stunden Zeit. Mehr richtige Antworten gewinnen, bei Gleichstand zählt die Zeit.', { questions: DUEL.questions, hours: DUEL.expiresHours })}
+          </p>
         </div>
-        <Button full variant="secondary" className="relative mt-4" onClick={() => setPicking(true)} disabled={!data?.opponents.length}>
-          {t("Neues Duell")}
+        <Button onClick={() => setPicking(true)} disabled={!data?.opponents.length}>
+          <span className="inline-flex items-center gap-2"><Icon name="swords" size={18} />{t('Herausfordern')}</span>
         </Button>
       </div>
 
-      {isLoading && <Spinner />}
-      {data && !list.length && <p className="mt-8 text-center font-semibold text-muted">{t("Noch keine Duelle. Fang einfach an!")}</p>}
+      <section className="mb-6 flex flex-col gap-3 rounded-[16px] border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-text"><Icon name="qr" size={19} /></span>
+          <div>
+            <p className="font-semibold">{t('Jemanden einladen')}</p>
+            <p className="mt-0.5 text-sm text-muted">{t('Der Link öffnet die Herausforderung mit deinem Profil vorausgewählt.')}</p>
+          </div>
+        </div>
+        <div className="flex shrink-0 gap-2 sm:pl-4">
+          <Button size="sm" variant="secondary" onClick={() => void copyInvite()} disabled={!inviteUrl}>
+            <span className="inline-flex items-center gap-1.5"><Icon name="copy" size={16} />{t('Einladungslink kopieren')}</span>
+          </Button>
+          <Button size="sm" variant="secondary" aria-label={t('QR-Code zeigen')} onClick={() => setQrOpen(true)} disabled={!inviteUrl}>
+            <Icon name="qr" size={17} />
+          </Button>
+        </div>
+      </section>
+
+      {isLoading && <Spinner label={t('Duelle werden geladen …')} />}
+      {data && list.length === 0 && (
+        <div className="rounded-[16px] border border-dashed border-line-strong bg-surface px-5 py-8 text-center">
+          <Icon name="swords" size={28} className="mx-auto text-muted" />
+          <h2 className="mt-3 font-display text-lg font-semibold">{t('Noch keine Duelle')}</h2>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t('Wähle eine Person aus und starte direkt mit einer gemeinsamen Runde.')}</p>
+          <Button className="mt-4" onClick={() => setPicking(true)} disabled={!data.opponents.length}>{t('Erstes Duell starten')}</Button>
+        </div>
+      )}
 
       {myTurn.length > 0 && (
-        <>
-          <SectionTitle>
-            {t("Du bist dran")} <Pill className="ml-1 bg-error text-white">{myTurn.length}</Pill>
+        <section aria-labelledby="my-turn-heading">
+          <SectionTitle className="mt-5">
+            <span id="my-turn-heading" className="flex items-center gap-2">{t('Du bist dran')} <Pill tone="error">{myTurn.length}</Pill></span>
           </SectionTitle>
-          <div className="space-y-2">
-            {myTurn.map((d) => (
-              <DuelRow key={d.id} d={d} onDecline={(id) => decline.mutate(id)} />
-            ))}
-          </div>
-        </>
+          <div className="space-y-2">{myTurn.map((duel) => <DuelRow key={duel.id} duel={duel} onDecline={(id) => decline.mutate(id)} onRematch={() => {}} rematching={false} />)}</div>
+        </section>
       )}
       {waiting.length > 0 && (
-        <>
-          <SectionTitle>{t("Warten auf Gegner")}</SectionTitle>
-          <div className="space-y-2">
-            {waiting.map((d) => (
-              <DuelRow key={d.id} d={d} onDecline={() => {}} />
-            ))}
-          </div>
-        </>
+        <section aria-labelledby="waiting-heading">
+          <SectionTitle className="mt-5"><span id="waiting-heading">{t('Warten auf Antwort')}</span></SectionTitle>
+          <div className="space-y-2">{waiting.map((duel) => <DuelRow key={duel.id} duel={duel} onDecline={() => {}} onRematch={() => {}} rematching={false} />)}</div>
+        </section>
       )}
       {finished.length > 0 && (
-        <>
-          <SectionTitle>{t("Letzte 14 Tage")}</SectionTitle>
+        <section aria-labelledby="history-heading">
+          <SectionTitle className="mt-6"><span id="history-heading">{t('Letzte Duelle')}</span></SectionTitle>
           <div className="space-y-2">
-            {finished.map((d) => (
-              <DuelRow key={d.id} d={d} onDecline={() => {}} />
-            ))}
+            {finished.map((duel) => <DuelRow key={duel.id} duel={duel} onDecline={() => {}} onRematch={(item) => create.mutate(item.opponent.username)} rematching={create.isPending} />)}
           </div>
-        </>
+        </section>
       )}
 
-      <Modal open={picking} onClose={() => setPicking(false)} title={t("Neues Duell")}>
-        <p className="mb-2 text-sm font-black uppercase tracking-wider text-muted">{t("Gegen")}</p>
-        <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto p-0.5">
-          {data?.opponents.map((o) => (
-            <button
-              key={o.username}
-              onClick={() => setOpponent(o.username)}
-              aria-pressed={opponent === o.username}
-              className={`flex flex-col items-center gap-1 rounded-2xl border-2 p-2 ${opponent === o.username ? 'border-primary bg-primary-soft' : 'border-line'}`}
-            >
-              <Avatar pet={o.pet} petStage={o.petStage} frame={o.frame} size={44} name={o.displayName} />
-              <span className="w-full truncate text-xs font-black">{o.displayName}</span>
-            </button>
-          ))}
+      <Modal open={picking} onClose={() => setPicking(false)} title={t('Herausfordern')}>
+        <p className="mb-3 text-sm text-muted">
+          {invitedUsername ? t('{name} wurde vorausgewählt. Wähle das Modul und fordere direkt heraus.', { name: invitedUsername }) : t('Wähle ein Modul. Mit einem Klick auf „Herausfordern“ startest du das Duell.')}
+        </p>
+        <Segmented value={mod} onChange={setMod} options={(['DS', 'EIP', 'ERA'] as const).map((module) => ({ value: module, label: MODULE_INFO[module].short, color: moduleColor(module) }))} className="mb-3 w-full justify-center" />
+        <div className="grid max-h-[45dvh] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
+          {data?.opponents.map((candidate) => {
+            const selected = opponent === candidate.username;
+            return (
+              <button
+                key={candidate.username}
+                type="button"
+                onClick={() => { setOpponent(candidate.username); create.mutate(candidate.username); }}
+                disabled={create.isPending}
+                aria-pressed={selected}
+                className={`flex min-w-0 flex-col items-center gap-2 rounded-[14px] border p-3 text-center transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 ${selected ? 'border-primary bg-primary-soft' : 'border-line bg-surface'}`}
+              >
+                <Avatar pet={candidate.pet} petStage={candidate.petStage} frame={candidate.frame} size={48} name={candidate.displayName} />
+                <span className="w-full truncate text-sm font-semibold">{candidate.displayName}</span>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary-text">{t('Herausfordern')} <Icon name="arrowRight" size={14} /></span>
+              </button>
+            );
+          })}
         </div>
-        <p className="mb-2 mt-4 text-sm font-black uppercase tracking-wider text-muted">{t("Modul")}</p>
-        <Segmented value={mod} onChange={setMod} options={(['DS', 'EIP', 'ERA'] as const).map((m) => ({ value: m, label: MODULE_INFO[m].short, color: moduleColor(m) }))} />
-        <Button full className="mt-5" disabled={!opponent || create.isPending} onClick={() => create.mutate()}>
-          {t("Herausfordern & vorlegen")}
+        {!data?.opponents.length && <p className="py-5 text-center text-sm text-muted">{t('Gerade ist niemand für ein Duell verfügbar.')}</p>}
+      </Modal>
+
+      <Modal open={qrOpen} onClose={() => setQrOpen(false)} title={t('Einladung per QR-Code')}>
+        <p className="mb-4 text-sm text-muted">{t('Scanne den Code, um dein Profil als Gegner auszuwählen.')}</p>
+        <div className="mx-auto flex min-h-60 w-60 items-center justify-center rounded-[16px] border border-line bg-white p-2">
+          {qrData ? <img src={qrData} alt={t('QR-Code für deine Duelleinladung')} className="h-56 w-56" /> : <Spinner size="sm" label={t('QR-Code wird erstellt …')} />}
+        </div>
+        <Button full variant="secondary" className="mt-4" onClick={() => void copyInvite()}>
+          <span className="inline-flex items-center gap-2"><Icon name="copy" size={17} />{t('Einladungslink kopieren')}</span>
         </Button>
       </Modal>
       <Toast message={toast} kind="error" />
