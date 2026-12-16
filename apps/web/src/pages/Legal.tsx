@@ -105,7 +105,7 @@ export function Datenschutz() {
       {locale === 'en' && (
         <section className="rounded-2xl border-2 border-line bg-surface p-4">
           <H>English summary</H>
-          <p>LernQuest processes account details, learning progress and settings to provide the app. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. You can change your language preference in your profile. The German version is legally binding.</p>
+          <p>LernQuest processes account details, learning progress and settings to provide the app. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. A running study timer is saved locally so it can continue after reloading; it is deleted when finished or discarded. You can change your language preference in your profile. The German version is legally binding.</p>
         </section>
       )}
       <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest (Web-App unter lernquest.app, lern.varialbe.xyz und mateenbatt.de/lernen sowie die iOS-App) verarbeitet, wozu und wie lange.</p>
@@ -202,7 +202,7 @@ export function Datenschutz() {
       <H>9. Lokaler Speicher auf deinem Gerät</H>
       <p>
         Die App speichert im lokalen Speicher deines Browsers bzw. der App: den Anmeldeschlüssel, ob auf dem Gerät schon ein Konto benutzt wurde (damit die Anmeldung statt der Begrüßung erscheint), Ton- und Farbeinstellungen, die Sprachwahl, das zuletzt gewählte Modul, ob Mitteilungen in der iOS-App aktiv sind, offline beantwortete Level, bis sie übertragen sind, und zwischengespeicherte Lerninhalte (z. B. die Wissenssammlung) für die Offline-Nutzung. Das ist für die Funktion technisch erforderlich (§ 25 Abs. 2 Nr. 2
-        TDDDG). Es werden keine Cookies gesetzt.
+        TDDDG). Ein laufender Lernblock-Timer speichert Fach, Dauer und Laufzeit lokal, damit er nach dem Neuladen fortgesetzt werden kann. Nach Abschluss oder Verwerfen wird dieser Timer gelöscht. Es werden keine Cookies gesetzt.
       </p>
 
       <H>10. iOS-App: Updates und Fehlerberichte</H>
