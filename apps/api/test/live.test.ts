@@ -200,7 +200,7 @@ describe('Live-Service-Limits', () => {
         flushHeaders() {},
         write() { return true; },
         on() { return this; },
-        end() { this.writableEnded = true; return this; },
+        end(this: { writableEnded: boolean }) { this.writableEnded = true; return this; },
       } as unknown as ServerResponse;
       responses.push(response);
       return response;
