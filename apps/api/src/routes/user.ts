@@ -59,6 +59,7 @@ import { clientQuestion, englishModuleName, localizeDiscover, localizeLevel, loc
 export function userRoutes(app: FastifyInstance, db: DB) {
   const auth = { preHandler: requireAuth(db) };
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } };
+  const runStartLimit = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } };
 
   app.get('/api/health', async () => {
     db.$client.prepare('select 1').get();
@@ -280,29 +281,29 @@ export function userRoutes(app: FastifyInstance, db: DB) {
   // Wochenrückblick (iOS-App plant ihn lokal, Web-App bekommt ihn per Push)
   app.get('/api/recap', auth, async (req) => weeklyRecap(db, req.user));
   app.get('/api/training/next', auth, async (req) => trainingNext(db, req.user));
-  app.post('/api/runs/weak', auth, async (req) => {
+  app.post('/api/runs/weak', { ...auth, ...runStartLimit }, async (req) => {
     const run = startWeak(db, req.user, StartWeakReq.parse(req.body ?? {}).module);
     return localeForUser(req.user) === 'de' ? run : { ...run, title: 'Practise weak areas', questions: run.questions.map((question) => localizedQuestion(question, 'en')) };
   });
-  app.post('/api/runs/custom', auth, async (req) => {
+  app.post('/api/runs/custom', { ...auth, ...runStartLimit }, async (req) => {
     const run = startCustom(db, req.user, StartCustomReq.parse(req.body));
     return localeForUser(req.user) === 'de' ? run : { ...run, title: `Custom practice ${run.module}`, questions: run.questions.map((question) => localizedQuestion(question, 'en')) };
   });
-  app.post('/api/runs/exam', auth, async (req) => {
+  app.post('/api/runs/exam', { ...auth, ...runStartLimit }, async (req) => {
     const run = startExam(db, req.user, StartExamReq.parse(req.body));
     return localeForUser(req.user) === 'de' ? run : { ...run, title: `Exam check ${run.module}`, questions: run.questions.map((question) => localizedQuestion(question, 'en')) };
   });
-  app.post('/api/v2/runs/weak', auth, async (req) => {
+  app.post('/api/v2/runs/weak', { ...auth, ...runStartLimit }, async (req) => {
     const locale = localeForUser(req.user);
     const run = startWeak(db, req.user, StartWeakReq.parse(req.body ?? {}).module);
     return safeRun({ ...run, title: locale === 'en' ? 'Practise weak areas' : run.title }, locale);
   });
-  app.post('/api/v2/runs/custom', auth, async (req) => {
+  app.post('/api/v2/runs/custom', { ...auth, ...runStartLimit }, async (req) => {
     const locale = localeForUser(req.user);
     const run = startCustom(db, req.user, StartCustomReq.parse(req.body));
     return safeRun({ ...run, title: locale === 'en' ? `Custom practice ${run.module}` : run.title }, locale);
   });
-  app.post('/api/v2/runs/exam', auth, async (req) => {
+  app.post('/api/v2/runs/exam', { ...auth, ...runStartLimit }, async (req) => {
     const locale = localeForUser(req.user);
     const run = startExam(db, req.user, StartExamReq.parse(req.body));
     return safeRun({ ...run, title: locale === 'en' ? `Exam check ${run.module}` : run.title }, locale);

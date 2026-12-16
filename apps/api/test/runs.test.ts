@@ -28,6 +28,14 @@ const post = (token: string, url: string, payload: object = {}) => app.inject({ 
 const answer = (run: RunStart, correct: number) => run.questions.map((q, i) => ({ questionId: q.id, selected: i < correct ? ['b'] : ['a'] }));
 
 describe('klausur-check', () => {
+  it('rate limits repeated run creation', async () => {
+    const t = await register('runlimit');
+    for (let i = 0; i < 20; i += 1) {
+      expect((await post(t, '/api/v2/runs/exam', { module: 'DS', questions: 10 })).statusCode).toBe(200);
+    }
+    expect((await post(t, '/api/v2/runs/exam', { module: 'DS', questions: 10 })).statusCode).toBe(429);
+  });
+
   it('keeps exam answer keys server-side until submission', async () => {
     const t = await register('safequiz');
     const run: RunStart = (await post(t, '/api/v2/runs/exam', { module: 'DS' })).json();
