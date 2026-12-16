@@ -1,20 +1,47 @@
 import { readdir, readFile, readlink } from 'node:fs/promises';
+import { LIVE_ROOM_MAX_PLAYERS, livePollDelayMs } from '@lernquest/shared';
 
 type ApiQuestion = { id: string; type: string; options: { id: string }[] };
 type Player = { playerId: string; playerKey: string; alias: string };
-export {};
+type Guest = Player & { etag: string | null; failures: number; answeredRound: number; resolvedRound: number };
+type GuestState = { phase: 'lobby' | 'question' | 'revealed' | 'finished' | 'closed'; round: number; question: ApiQuestion | null };
 
-const baseUrl = (process.env.LIVE_LOAD_URL ?? 'http://127.0.0.1:3460').replace(/\/$/, '');
+function parseArgs(args: string[]) {
+  const parsed = { base: process.env.LIVE_LOAD_URL ?? 'http://127.0.0.1:3460', guests: Number(process.env.LIVE_LOAD_GUESTS ?? 200), rounds: 3 };
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    const value = args[i + 1];
+    if (arg === '--base' && value) { parsed.base = value; i += 1; }
+    else if (arg === '--guests' && value) { parsed.guests = Number(value); i += 1; }
+    else if (arg === '--rounds' && value) { parsed.rounds = Number(value); i += 1; }
+    else if (arg === '--help') {
+      console.log('Usage: pnpm --filter @lernquest/api exec tsx scripts/live-load.ts [--base URL] [--guests N] [--rounds N]');
+      process.exit(0);
+    } else throw new Error(`Unbekannte Option: ${arg}`);
+  }
+  return parsed;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const baseUrl = args.base.replace(/\/$/, '');
+const basePath = new URL(baseUrl).pathname.replace(/\/$/, '');
+const apiBase = basePath.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
 const token = process.env.LIVE_LOAD_TOKEN;
-const guestCount = Number(process.env.LIVE_LOAD_GUESTS ?? 200);
-const rounds = 3;
-const latencies: number[] = [];
+const guestCount = args.guests;
+const rounds = args.rounds;
 const failures: string[] = [];
-let sseEvents = 0;
+const stateLatencies: number[] = [];
+let stateRequests = 0;
+let stateErrors = 0;
+let notModified = 0;
+let changedStates = 0;
 let peakRss = process.memoryUsage().rss;
+let stop = false;
+let abortReason: string | null = null;
 
 if (!token) throw new Error('LIVE_LOAD_TOKEN fehlt. Übergib ein lokales Testkonto als Bearer-Token.');
-if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 300) throw new Error('LIVE_LOAD_GUESTS muss zwischen 1 und 300 liegen.');
+if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > LIVE_ROOM_MAX_PLAYERS) throw new Error(`--guests muss zwischen 1 und ${LIVE_ROOM_MAX_PLAYERS} liegen.`);
+if (!Number.isInteger(rounds) || rounds < 1 || rounds > 10) throw new Error('--rounds muss zwischen 1 und 10 liegen.');
 
 function percentile(samples: number[], p: number) {
   if (!samples.length) return 0;
@@ -22,19 +49,28 @@ function percentile(samples: number[], p: number) {
   return Math.round(sorted[Math.ceil(p * sorted.length) - 1]! * 100) / 100;
 }
 
+function pause(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+function checkFailureRate() {
+  if (stateRequests > 0 && stateErrors / stateRequests > 0.05) {
+    abortReason = `State-Fehlerquote ${((stateErrors / stateRequests) * 100).toFixed(2)} % überschreitet 5 %.`;
+    stop = true;
+  }
+}
+
 async function requestJson(path: string, options: RequestInit = {}, headers: Record<string, string> = {}) {
-  const started = performance.now();
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetch(`${apiBase}${path}`, {
     ...options,
     headers: { ...(options.headers as Record<string, string> | undefined), ...headers },
   });
-  const elapsed = performance.now() - started;
-  latencies.push(elapsed);
   peakRss = Math.max(peakRss, process.memoryUsage().rss);
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    failures.push(`${options.method ?? 'GET'} ${path} → ${response.status} ${body.error ?? ''} ${body.message ?? ''}`.trim());
-    throw new Error(failures.at(-1));
+    const message = `${options.method ?? 'GET'} ${path} → ${response.status} ${body.error ?? ''} ${body.message ?? ''}`.trim();
+    failures.push(message);
+    throw new Error(message);
   }
   return body as any;
 }
@@ -44,7 +80,9 @@ async function host(path: string, body: object) {
 }
 
 async function apiProcessId() {
-  const port = Number(new URL(baseUrl).port || 80).toString(16).toUpperCase().padStart(4, '0');
+  const url = new URL(baseUrl);
+  if (!['127.0.0.1', 'localhost', '::1'].includes(url.hostname)) return null;
+  const port = Number(url.port || (url.protocol === 'https:' ? 443 : 80)).toString(16).toUpperCase().padStart(4, '0');
   const lines = (await readFile('/proc/net/tcp', 'utf8')).split('\n').slice(1);
   const inodes = new Set(lines.flatMap((line) => {
     const fields = line.trim().split(/\s+/);
@@ -75,90 +113,142 @@ async function rssMiB(pid: number | null) {
   } catch { return null; }
 }
 
-const initialRss = process.memoryUsage().rss;
-const auth = { authorization: `Bearer ${token}` };
-const level = await requestJson('/api/levels/ds-01-l1', {}, auth) as { questions: ApiQuestion[] };
-const available = level.questions.filter((q) => q.options.length >= 2 && q.type !== 'estimate');
-if (available.length < rounds) throw new Error('Die lokale Unit ds-01-l1 hat weniger als drei Live-Fragen.');
-const selectedQuestions = available.slice(0, rounds);
-const room = await host('/api/live/rooms', { questionIds: selectedQuestions.map((q) => q.id) }) as { code: string; hostKey: string };
-const apiPid = await apiProcessId();
-const initialApiRss = await rssMiB(apiPid);
-let peakApiRss = initialApiRss;
-let sampling = false;
-const sampleApi = async () => {
-  if (sampling) return;
-  sampling = true;
-  peakRss = Math.max(peakRss, process.memoryUsage().rss);
-  const current = await rssMiB(apiPid);
-  if (current !== null && (peakApiRss === null || current > peakApiRss)) peakApiRss = current;
-  sampling = false;
-};
-const rssTimer = setInterval(() => void sampleApi(), 100);
-rssTimer.unref?.();
-
-const players = await Promise.all(
-  Array.from({ length: guestCount }, async () => {
-    const player = await requestJson(`/api/live/${room.code}/join`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }) as Player;
-    return player;
-  }),
-);
-
-const streams: { controller: AbortController; reader: ReadableStreamDefaultReader<Uint8Array>; task: Promise<void> }[] = [];
-await Promise.all(players.map(async () => {
+async function pollState(guest: Guest) {
   const started = performance.now();
-  const controller = new AbortController();
-  const response = await fetch(`${baseUrl}/api/live/${room.code}/events`, { signal: controller.signal });
-  latencies.push(performance.now() - started);
-  peakRss = Math.max(peakRss, process.memoryUsage().rss);
-  if (!response.ok || !response.body) {
-    failures.push(`GET /api/live/${room.code}/events → ${response.status}`);
-    return;
-  }
-  const reader = response.body.getReader();
-  const task = (async () => {
-    const decoder = new TextDecoder();
-    try {
-      while (true) {
-        const chunk = await reader.read();
-        if (chunk.done) break;
-        const data = decoder.decode(chunk.value);
-        sseEvents += (data.match(/event: snapshot\n/g) ?? []).length;
-        peakRss = Math.max(peakRss, process.memoryUsage().rss);
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) failures.push(`SSE-Lesefehler: ${(error as Error).message}`);
+  stateRequests += 1;
+  try {
+    const response = await fetch(`${apiBase}/live/${room!.code}/state`, {
+      headers: guest.etag ? { 'if-none-match': guest.etag } : {},
+    });
+    stateLatencies.push(performance.now() - started);
+    peakRss = Math.max(peakRss, process.memoryUsage().rss);
+    if (response.status === 304) {
+      notModified += 1;
+      guest.failures = 0;
+      return null;
     }
-  })();
-  streams.push({ controller, reader, task });
-}));
-
-for (let round = 1; round <= rounds; round += 1) {
-  await host(`/api/live/${room.code}/${round === 1 ? 'start' : 'next'}`, { hostKey: room.hostKey, durationSec: 60 });
-  const question = selectedQuestions[round - 1]!;
-  await Promise.all(players.map((player) => host(`/api/live/${room.code}/answer`, {
-    playerKey: player.playerKey,
-    round,
-    selected: [question.options[0]!.id],
-  })));
+    if (!response.ok) throw new Error(`GET state → ${response.status}`);
+    guest.etag = response.headers.get('etag');
+    changedStates += 1;
+    guest.failures = 0;
+    return await response.json() as GuestState;
+  } catch (error) {
+    if (stateLatencies.length < stateRequests) stateLatencies.push(performance.now() - started);
+    stateErrors += 1;
+    guest.failures += 1;
+    const message = `GET state → ${(error as Error).message}`;
+    failures.push(message);
+    checkFailureRate();
+    return null;
+  }
 }
 
-await Promise.all(streams.map(async ({ controller, reader, task }) => {
-  controller.abort();
-  await reader.cancel().catch(() => undefined);
-  await task;
-}));
-clearInterval(rssTimer);
-await sampleApi();
+const initialRss = process.memoryUsage().rss;
+let room: { code: string; hostKey: string } | null = null;
+let apiPid: number | null = null;
+let initialApiRss: number | null = null;
+let peakApiRss: number | null = null;
+let sampling = false;
+let rssTimer: ReturnType<typeof setInterval> | null = null;
+const players: Guest[] = [];
+let pollers: Promise<void>[] = [];
+
+try {
+  const auth = { authorization: `Bearer ${token}` };
+  const level = await requestJson('/free/levels/ds-01-l1', {}, auth) as { questions: ApiQuestion[] };
+  const available = level.questions.filter((q) => q.options.length >= 2 && q.type !== 'estimate');
+  if (available.length < rounds) throw new Error(`Die lokale Unit ds-01-l1 hat weniger als ${rounds} Live-Fragen.`);
+  const selectedQuestions = available.slice(0, rounds);
+
+  room = await host('/live/rooms', { questionIds: selectedQuestions.map((q) => q.id) }) as { code: string; hostKey: string };
+  const activeRoom = room;
+
+  apiPid = await apiProcessId();
+  initialApiRss = await rssMiB(apiPid);
+  peakApiRss = initialApiRss;
+  const sampleApi = async () => {
+    if (sampling) return;
+    sampling = true;
+    peakRss = Math.max(peakRss, process.memoryUsage().rss);
+    const current = await rssMiB(apiPid);
+    if (current !== null && (peakApiRss === null || current > peakApiRss)) peakApiRss = current;
+    sampling = false;
+  };
+  rssTimer = setInterval(() => void sampleApi(), 100);
+  rssTimer.unref?.();
+
+  const joined = await Promise.all(Array.from({ length: guestCount }, async () =>
+    await requestJson(`/live/${activeRoom.code}/join`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }) as Player,
+  ));
+  players.push(...joined.map((player) => ({ ...player, etag: null, failures: 0, answeredRound: 0, resolvedRound: 0 })));
+
+  pollers = players.map(async (guest) => {
+    while (!stop) {
+      const state = await pollState(guest);
+      if (abortReason) return;
+      if (state) {
+        if (state.phase === 'question' && state.round > guest.answeredRound) {
+          guest.answeredRound = state.round;
+          const question = selectedQuestions[state.round - 1];
+          if (question) {
+            try {
+              await requestJson(`/live/${activeRoom.code}/answer`, {
+                method: 'POST',
+                body: JSON.stringify({ playerKey: guest.playerKey, round: state.round, selected: [question.options[0]!.id] }),
+                headers: { 'content-type': 'application/json' },
+              });
+            } catch (error) {
+              failures.push(`Antwort Runde ${state.round}: ${(error as Error).message}`);
+            }
+          }
+        }
+        if ((state.phase === 'revealed' || state.phase === 'finished') && state.round > guest.resolvedRound) guest.resolvedRound = state.round;
+        if (state.phase === 'finished' || state.phase === 'closed') return;
+      }
+      const delay = livePollDelayMs(state?.phase ?? 'lobby', guest.failures);
+      await pause(delay);
+    }
+  });
+
+  for (let round = 1; round <= rounds; round += 1) {
+    if (abortReason) throw new Error(abortReason);
+    await host(`/live/${activeRoom.code}/${round === 1 ? 'start' : 'next'}`, { hostKey: activeRoom.hostKey, durationSec: 60 });
+    const deadline = Date.now() + 30_000;
+    while (!players.every((guest) => guest.resolvedRound >= round)) {
+      if (abortReason) throw new Error(abortReason);
+      if (Date.now() > deadline) throw new Error(`Gäste haben Runde ${round} nicht rechtzeitig aufgelöst gesehen.`);
+      await pause(100);
+    }
+    if (round < rounds) await pause(3_500); // gibt dem Client einen echten unveränderten Poll mit 304
+  }
+
+  checkFailureRate();
+  if (abortReason) throw new Error(abortReason);
+} finally {
+  stop = true;
+  await Promise.all(pollers);
+  if (rssTimer) clearInterval(rssTimer);
+  if (room) {
+    await host(`/live/${room.code}/close`, { hostKey: room.hostKey }).catch((error) => {
+      failures.push(`Host-close: ${(error as Error).message}`);
+    });
+  }
+  if (apiPid !== null) {
+    const current = await rssMiB(apiPid);
+    if (current !== null && (peakApiRss === null || current > peakApiRss)) peakApiRss = current;
+  }
+}
 
 const summary = {
   url: baseUrl,
+  mode: 'polling',
   guests: guestCount,
   rounds,
-  sseConnections: streams.length,
-  sseSnapshotEvents: sseEvents,
-  latencyMs: { samples: latencies.length, p50: percentile(latencies, 0.50), p95: percentile(latencies, 0.95), max: percentile(latencies, 1) },
-  errors: failures.length,
+  stateRequests,
+  stateLatencyMs: { samples: stateLatencies.length, p50: percentile(stateLatencies, 0.50), p95: percentile(stateLatencies, 0.95), max: percentile(stateLatencies, 1) },
+  errors: { count: stateErrors, rate: stateRequests ? Number((stateErrors / stateRequests).toFixed(4)) : 0 },
+  notModified: { count: notModified, share: stateRequests ? Number((notModified / stateRequests).toFixed(4)) : 0 },
+  changedStates,
   failures: failures.slice(0, 10),
   memory: {
     apiPidFound: apiPid !== null,
@@ -166,7 +256,8 @@ const summary = {
     peakApiRssMiB: peakApiRss === null ? null : Math.round(peakApiRss),
     apiDeltaMiB: initialApiRss === null || peakApiRss === null ? null : Math.round(peakApiRss - initialApiRss),
     clientPeakRssMiB: Math.round(peakRss / 1024 / 1024),
+    initialClientRssMiB: Math.round(initialRss / 1024 / 1024),
   },
 };
 console.log(JSON.stringify(summary, null, 2));
-if (failures.length || streams.length !== guestCount) process.exitCode = 1;
+if (stateRequests && stateErrors / stateRequests > 0.05) process.exitCode = 1;

@@ -35,7 +35,7 @@ export default function LiveHost() {
       return;
     }
     let alive = true;
-    api<LiveSnapshot>(`/api/live/${saved.code}/state`)
+    api<LiveSnapshot>(`/api/live/${saved.code}/host-state`)
       .then((snap) => {
         if (!alive) return;
         if (snap.phase === 'closed') {
@@ -63,10 +63,12 @@ export default function LiveHost() {
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
-  const { snapshot, clockOffsetMs, connection, syncNow, applySnapshot } = useLiveRoom(
+  const { snapshot: liveSnapshot, clockOffsetMs, connection, syncNow, applySnapshot } = useLiveRoom(
     hostSession?.code ?? null,
     initialSnapshot,
+    'host',
   );
+  const snapshot = liveSnapshot as LiveSnapshot | null;
 
   const toggleFullscreen = useCallback(async () => {
     try {

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
 import { Icon } from '../../components/icons.tsx';
-import { Button, Card } from '../../components/ui.tsx';
+import { Button, Card } from './LiveUI.tsx';
 import { useLiveT } from '../../i18n/features/live.ts';
 import { isValidRoomCode, normalizeRoomCode } from './live.ts';
 

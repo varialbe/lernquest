@@ -72,8 +72,26 @@ export const LiveSnapshot = z.object({
 });
 export type LiveSnapshot = z.infer<typeof LiveSnapshot>;
 
+/** Gastansicht omits answer progress that is only useful on the host screen. */
+export const LiveGuestSnapshot = LiveSnapshot.omit({ answeredCount: true });
+export type LiveGuestSnapshot = z.infer<typeof LiveGuestSnapshot>;
+
+export const LIVE_ROOM_MAX_PLAYERS = 200;
+
+/** Poll interval with phase-aware cadence, bounded jitter and exponential failure backoff. */
+export function livePollDelayMs(
+  phase: LiveSnapshot['phase'],
+  failureCount = 0,
+  random = Math.random,
+): number {
+  const baseMs = phase === 'question' ? 1_500 : 3_000;
+  const failures = Math.max(0, Math.floor(failureCount));
+  const jitter = Math.floor(Math.min(0.999999, Math.max(0, random())) * 801) - 400;
+  return Math.min(10_000, Math.max(500, Math.round(baseMs * 2 ** failures + jitter)));
+}
+
 export const CreateLiveRoomRes = z.object({ code: LiveCode, hostKey: z.string(), snapshot: LiveSnapshot });
 export type CreateLiveRoomRes = z.infer<typeof CreateLiveRoomRes>;
 
-export const LiveJoinRes = z.object({ playerId: z.string(), playerKey: z.string(), alias: z.string(), snapshot: LiveSnapshot });
+export const LiveJoinRes = z.object({ playerId: z.string(), playerKey: z.string(), alias: z.string(), snapshot: LiveGuestSnapshot });
 export type LiveJoinRes = z.infer<typeof LiveJoinRes>;

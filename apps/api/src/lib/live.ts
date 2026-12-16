@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { and, inArray, eq } from 'drizzle-orm';
-import type { Question, LiveAnswerReq, LiveHostKeyReq, LiveSnapshot } from '@lernquest/shared';
+import { LIVE_ROOM_MAX_PLAYERS } from '@lernquest/shared';
+import type { Question, LiveAnswerReq, LiveGuestSnapshot, LiveHostKeyReq, LiveSnapshot } from '@lernquest/shared';
 import { checkAnswer } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
 import { questions } from '../db/schema.ts';
@@ -9,7 +10,6 @@ import { conflict, forbidden, HttpError } from './http.ts';
 
 const MAX_ROOMS = 20;
 const MAX_HOST_ROOMS = 2;
-const MAX_PLAYERS = 300;
 const MAX_AGE_MS = 2 * 60 * 60_000;
 const END_RETENTION_MS = 15 * 60_000;
 const ANSWER_GRACE_MS = 300;
@@ -38,6 +38,7 @@ type Player = { id: string; keyHash: string; alias: string; answers: Map<number,
 type LiveConnection = { response: ServerResponse; heartbeat: ReturnType<typeof setInterval> };
 type Room = {
   code: string;
+  version: number;
   hostId: number;
   hostKeyHash: string;
   createdAt: number;
@@ -119,6 +120,26 @@ export function createLiveService(db: DB) {
       leaderboard,
     };
   };
+
+  const guestSnapshot = (room: Room, now = Date.now()): LiveGuestSnapshot => {
+    const { answeredCount: _answeredCount, ...result } = snapshot(room, now);
+    return result;
+  };
+
+  function touch(room: Room) {
+    room.version += 1;
+  }
+
+  function etag(room: Room) {
+    return `"${room.version}"`;
+  }
+
+  function matchesEtag(header: string | undefined, current: string) {
+    return Boolean(header?.split(',').some((value) => {
+      const candidate = value.trim();
+      return candidate === '*' || candidate.replace(/^W\//, '') === current;
+    }));
+  }
 
   const event = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
@@ -244,6 +265,7 @@ export function createLiveService(db: DB) {
     room.phase = finalRound ? 'finished' : 'revealed';
     room.deadline = null;
     room.revealedRound = room.round;
+    touch(room);
     if (room.countBroadcastTimer) clearTimeout(room.countBroadcastTimer);
     room.countBroadcastTimer = null;
     if (finalRound) {
@@ -260,6 +282,7 @@ export function createLiveService(db: DB) {
     room.phase = 'question';
     room.revealedRound = null;
     room.deadline = Date.now() + durationSec * 1000;
+    touch(room);
     clearRoundTimer(room);
     room.answersTimer = setTimeout(() => reveal(room), durationSec * 1000 + ANSWER_GRACE_MS);
     room.answersTimer.unref?.();
@@ -299,6 +322,7 @@ export function createLiveService(db: DB) {
       const hostKey = randomBytes(32).toString('base64url');
       const room: Room = {
         code,
+        version: 1,
         hostId,
         hostKeyHash: digest(hostKey),
         createdAt: Date.now(),
@@ -325,15 +349,16 @@ export function createLiveService(db: DB) {
       if (playerKey) {
         const returning = playerForKey(room, playerKey);
         if (!returning) throw new HttpError(403, 'invalid_player_key', 'Der Wiedereintrittsschlüssel ist ungültig.');
-        return { playerId: returning.id, playerKey, alias: returning.alias, snapshot: makeSnapshot(room) };
+        return { playerId: returning.id, playerKey, alias: returning.alias, snapshot: guestSnapshot(room) };
       }
       if (room.phase !== 'lobby') throw conflict('room_started', 'Dieser Raum hat schon begonnen.');
-      if (room.players.size >= MAX_PLAYERS) throw conflict('room_full', 'Dieser Raum ist voll.');
+      if (room.players.size >= LIVE_ROOM_MAX_PLAYERS) throw conflict('room_full', `Dieser Raum ist voll. Maximal ${LIVE_ROOM_MAX_PLAYERS} Teilnehmende.`);
       const key = randomBytes(32).toString('base64url');
       const player: Player = { id: randomUUID(), keyHash: digest(key), alias: aliasFor(room), answers: new Map() };
       room.players.set(player.id, player);
+      touch(room);
       publishCounts(room);
-      return { playerId: player.id, playerKey: key, alias: player.alias, snapshot: makeSnapshot(room) };
+      return { playerId: player.id, playerKey: key, alias: player.alias, snapshot: guestSnapshot(room) };
     },
 
     answer(code: string, ip: string, body: LiveAnswerReq) {
@@ -357,7 +382,19 @@ export function createLiveService(db: DB) {
       if (room.players.size > 0 && [...room.players.values()].every((candidate) => candidate.answers.has(room.round))) reveal(room);
       else publishCounts(room);
       // Antworten bekommen keine private Wertungsrückmeldung, bevor alle gelöst haben.
-      return { accepted: true as const, snapshot: makeSnapshot(room) };
+      return { accepted: true as const, snapshot: guestSnapshot(room) };
+    },
+
+    guestState(code: string, ip: string, ifNoneMatch?: string) {
+      const room = roomForCode(code, ip);
+      const currentEtag = etag(room);
+      return { etag: currentEtag, snapshot: matchesEtag(ifNoneMatch, currentEtag) ? null : guestSnapshot(room) };
+    },
+
+    hostState(code: string, ip: string, userId: number) {
+      const room = roomForCode(code, ip);
+      if (room.hostId !== userId) throw forbidden('Nur die Gastgeberin oder der Gastgeber kann diesen Raum ansehen.');
+      return snapshot(room);
     },
 
     state(code: string, ip: string) {
@@ -387,6 +424,7 @@ export function createLiveService(db: DB) {
         room.phase = 'finished';
         room.deadline = null;
         room.endedAt = Date.now();
+        touch(room);
         scheduleExpiry(room);
         endConnections(room);
         return makeSnapshot(room);
@@ -398,11 +436,12 @@ export function createLiveService(db: DB) {
     close(code: string, ip: string, userId: number, body: LiveHostKeyReq) {
       const room = roomForCode(code, ip);
       assertHost(room, userId, body);
-      if (!open(room.phase)) throw conflict('room_already_ended', 'Dieser Raum ist schon beendet.');
+      if (room.phase === 'closed') throw conflict('room_already_ended', 'Dieser Raum ist schon beendet.');
       clearRoundTimer(room);
       room.phase = 'closed';
       room.deadline = null;
       room.endedAt = Date.now();
+      touch(room);
       scheduleExpiry(room);
       endConnections(room);
       return makeSnapshot(room);

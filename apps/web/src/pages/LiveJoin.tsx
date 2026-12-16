@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
-import type { LiveJoinRes, LiveSnapshot } from '@lernquest/shared';
+import type { LiveGuestSnapshot, LiveJoinRes } from '@lernquest/shared';
 import { Icon } from '../components/icons.tsx';
-import { PublicPage } from '../components/PublicPage.tsx';
-import { Page } from '../components/Shell.tsx';
-import { Button, Card, Spinner } from '../components/ui.tsx';
+import { Button, Card, Spinner } from '../features/live/LiveUI.tsx';
 import { GuestCodeForm } from '../features/live/GuestCodeForm.tsx';
 import { GuestLobby } from '../features/live/GuestLobby.tsx';
-import { GuestRound } from '../features/live/GuestRound.tsx';
 import {
   clearGuestSession,
   isValidRoomCode,
@@ -19,9 +16,32 @@ import { useLiveRoom } from '../features/live/useLiveRoom.ts';
 import { useLiveT } from '../i18n/features/live.ts';
 import { api, ApiError } from '../lib/api.ts';
 
-const inFlightJoins = new Map<string, Promise<StoredGuestSession & { snapshot: LiveSnapshot }>>();
+const inFlightJoins = new Map<string, Promise<StoredGuestSession & { snapshot: LiveGuestSnapshot }>>();
+const GuestRound = lazy(() => import('../features/live/GuestRound.tsx').then((module) => ({ default: module.GuestRound })));
+const Page = lazy(() => import('../components/Shell.tsx').then((module) => ({ default: module.Page })));
 
-async function performJoin(code: string): Promise<StoredGuestSession & { snapshot: LiveSnapshot }> {
+function LivePublicPage({ children }: { children: React.ReactNode }) {
+  const t = useLiveT();
+  return (
+    <div className="safe-top min-h-dvh bg-bg text-ink">
+      <a
+        href="#live-content"
+        className="sr-only fixed left-3 top-3 z-[60] rounded-lg border border-line bg-surface px-4 py-2 font-semibold text-ink focus:not-sr-only focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        {t('Zum Inhalt springen')}
+      </a>
+      <main
+        id="live-content"
+        tabIndex={-1}
+        className="mx-auto min-h-dvh w-full max-w-[900px] px-4 py-8 pb-[calc(2rem+env(safe-area-inset-bottom))] focus:outline-none sm:px-6 sm:py-10 lg:px-8"
+      >
+        {children}
+      </main>
+    </div>
+  );
+}
+
+async function performJoin(code: string): Promise<StoredGuestSession & { snapshot: LiveGuestSnapshot }> {
   const saved = loadGuestSession(code);
   try {
     const res = await api<LiveJoinRes>(`/api/live/${code}/join`, {
@@ -58,7 +78,7 @@ async function performJoin(code: string): Promise<StoredGuestSession & { snapsho
   }
 }
 
-function joinRoomOnce(code: string): Promise<StoredGuestSession & { snapshot: LiveSnapshot }> {
+function joinRoomOnce(code: string): Promise<StoredGuestSession & { snapshot: LiveGuestSnapshot }> {
   const existing = inFlightJoins.get(code);
   if (existing) return existing;
   const promise = performJoin(code).finally(() => {
@@ -72,7 +92,7 @@ function joinErrorMessage(err: unknown, t: ReturnType<typeof useLiveT>): string 
   if (err instanceof ApiError) {
     if (err.code === 'room_gone') return t('Dieser Raum ist nicht mehr aktiv oder der Code stimmt nicht.');
     if (err.code === 'room_started') return t('Diese Runde hat schon begonnen.');
-    if (err.code === 'room_full') return t('Dieser Raum ist voll.');
+    if (err.code === 'room_full') return t('Dieser Raum ist voll. Maximal 200 Teilnehmende.');
     return err.message;
   }
   return t('Dieser Raum ist nicht mehr aktiv oder der Code stimmt nicht.');
@@ -85,7 +105,7 @@ export default function LiveJoin({ publicPage = false }: { publicPage?: boolean 
   const code = params.code?.trim() ?? '';
 
   const [session, setSession] = useState<StoredGuestSession | null>(null);
-  const [initialSnapshot, setInitialSnapshot] = useState<LiveSnapshot | null>(null);
+  const [initialSnapshot, setInitialSnapshot] = useState<LiveGuestSnapshot | null>(null);
   const [joining, setJoining] = useState<boolean>(Boolean(code));
   const [joinError, setJoinError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -128,10 +148,12 @@ export default function LiveJoin({ publicPage = false }: { publicPage?: boolean 
     };
   }, [code, t]);
 
-  const { snapshot, clockOffsetMs, connection, syncNow, applySnapshot } = useLiveRoom(
+  const { snapshot: liveSnapshot, clockOffsetMs, connection, syncNow, applySnapshot } = useLiveRoom(
     session ? session.code : null,
     initialSnapshot,
+    'guest',
   );
+  const snapshot = liveSnapshot as LiveGuestSnapshot | null;
 
   useEffect(() => {
     setSubmitError(null);
@@ -143,7 +165,7 @@ export default function LiveJoin({ publicPage = false }: { publicPage?: boolean 
       setSubmitting(true);
       setSubmitError(null);
       try {
-        const res = await api<{ accepted: true; snapshot: LiveSnapshot }>(`/api/live/${session.code}/answer`, {
+        const res = await api<{ accepted: true; snapshot: LiveGuestSnapshot }>(`/api/live/${session.code}/answer`, {
           method: 'POST',
           body: { playerKey: session.playerKey, round, selected },
         });
@@ -239,19 +261,21 @@ export default function LiveJoin({ publicPage = false }: { publicPage?: boolean 
   } else {
     const roundRecord = session.answers[snapshot.round];
     content = (
-      <GuestRound
-        alias={session.alias}
-        snapshot={snapshot}
-        clockOffsetMs={clockOffsetMs}
-        connection={connection}
-        submittedSelection={roundRecord?.submitted ? roundRecord.selected : null}
-        submitting={submitting}
-        submitError={submitError}
-        onSubmitAnswer={(r, sel) => void submitAnswer(r, sel)}
-        onRetryConnection={syncNow}
-      />
+      <Suspense fallback={<Spinner label={t('Lade Frage …')} />}>
+        <GuestRound
+          alias={session.alias}
+          snapshot={snapshot}
+          clockOffsetMs={clockOffsetMs}
+          connection={connection}
+          submittedSelection={roundRecord?.submitted ? roundRecord.selected : null}
+          submitting={submitting}
+          submitError={submitError}
+          onSubmitAnswer={(r, sel) => void submitAnswer(r, sel)}
+          onRetryConnection={syncNow}
+        />
+      </Suspense>
     );
   }
 
-  return publicPage ? <PublicPage>{content}</PublicPage> : <Page focus>{content}</Page>;
+  return publicPage ? <LivePublicPage>{content}</LivePublicPage> : <Page focus>{content}</Page>;
 }

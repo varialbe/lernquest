@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
 import type { DB } from '../src/db/index.ts';
 import { createLiveService } from '../src/lib/live.ts';
+import { LIVE_ROOM_MAX_PLAYERS, livePollDelayMs } from '@lernquest/shared';
 import { testDb } from './helpers.ts';
 import type { ServerResponse } from 'node:http';
 
@@ -78,7 +79,8 @@ describe('Live-Räume', () => {
 
     const answerA = await app.inject({ method: 'POST', url: `/api/live/${room.code}/answer`, payload: { playerKey: joinA.playerKey, round: 1, selected: ['b'] } });
     expect(answerA.statusCode).toBe(200);
-    expect(answerA.json()).toMatchObject({ accepted: true, snapshot: { phase: 'question', answeredCount: 1, result: null } });
+    expect(answerA.json()).toMatchObject({ accepted: true, snapshot: { phase: 'question', result: null } });
+    expect(answerA.json().snapshot).not.toHaveProperty('answeredCount');
     expect((await app.inject({ method: 'POST', url: `/api/live/${room.code}/answer`, payload: { playerKey: joinA.playerKey, round: 1, selected: ['b'] } })).json().error).toBe('already_answered');
 
     const answerB = await app.inject({ method: 'POST', url: `/api/live/${room.code}/answer`, payload: { playerKey: joinB.playerKey, round: 1, selected: ['a'] } });
@@ -95,6 +97,43 @@ describe('Live-Räume', () => {
     expect(last.json().snapshot.leaderboard[0].points).toBeGreaterThan(last.json().snapshot.leaderboard[1].points);
   });
 
+  it('returns a small guest state with ETag/304 and keeps the host state protected', async () => {
+    const token = await register('etaghost');
+    const room = await createRoom(token, [questionIds[0]!]);
+    const joinA = (await app.inject({ method: 'POST', url: `/api/live/${room.code}/join`, payload: {} })).json();
+    const joinB = (await app.inject({ method: 'POST', url: `/api/live/${room.code}/join`, payload: {} })).json();
+    const first = await app.inject({ url: `/api/live/${room.code}/state` });
+    expect(first.statusCode).toBe(200);
+    expect(first.headers.etag).toMatch(/^"\d+"$/);
+    expect(first.headers.connection).toBe('close');
+    expect(first.headers['cache-control']).toBe('no-store');
+    expect(first.json()).not.toHaveProperty('answeredCount');
+    expect(first.json().result).toBeNull();
+    expect(JSON.stringify(first.json())).not.toContain('correctOptionIds');
+    expect(JSON.stringify(first.json())).not.toContain('Weil zwei richtig ist');
+
+    const unchanged = await app.inject({ url: `/api/live/${room.code}/state`, headers: { 'if-none-match': first.headers.etag as string } });
+    expect(unchanged.statusCode).toBe(304);
+    expect(unchanged.body).toBe('');
+
+    expect((await app.inject({ url: `/api/live/${room.code}/host-state` })).statusCode).toBe(401);
+    expect((await app.inject({ url: `/api/live/${room.code}/host-state`, headers: auth(token) })).json()).toHaveProperty('answeredCount');
+    expect((await hostAction(token, room.code, 'start', room.hostKey)).statusCode).toBe(200);
+    const changed = await app.inject({ url: `/api/live/${room.code}/state`, headers: { 'if-none-match': first.headers.etag as string } });
+    expect(changed.statusCode).toBe(200);
+    expect(changed.headers.etag).not.toBe(first.headers.etag);
+    expect(changed.json()).toMatchObject({ phase: 'question', result: null });
+    expect(JSON.stringify(changed.json())).not.toContain('correctOptionIds');
+
+    await app.inject({ method: 'POST', url: `/api/live/${room.code}/answer`, payload: { playerKey: joinA.playerKey, round: 1, selected: ['a'] } });
+    const privateProgress = await app.inject({ url: `/api/live/${room.code}/state`, headers: { 'if-none-match': changed.headers.etag as string } });
+    expect(privateProgress.statusCode).toBe(304);
+    await app.inject({ method: 'POST', url: `/api/live/${room.code}/answer`, payload: { playerKey: joinB.playerKey, round: 1, selected: ['b'] } });
+    const revealed = await app.inject({ url: `/api/live/${room.code}/state`, headers: { 'if-none-match': changed.headers.etag as string } });
+    expect(revealed.statusCode).toBe(200);
+    expect(revealed.json()).toMatchObject({ phase: 'finished', result: { correctOptionIds: ['b'] } });
+  });
+
   it('lets the host reveal early, advance, and close an unanswered round', async () => {
     const token = await register('controlhost');
     const room = await createRoom(token);
@@ -107,16 +146,24 @@ describe('Live-Räume', () => {
     expect((await app.inject({ url: `/api/live/${room.code}/state` })).json().phase).toBe('closed');
   });
 
-  it('limits failed room-code guesses and caps participants at 300', async () => {
+  it('limits failed room-code guesses and caps participants at 200', async () => {
     await register('capacityhost');
     for (let i = 0; i < 30; i += 1) expect((await app.inject({ method: 'POST', url: '/api/live/999999/join', payload: {} })).statusCode).toBe(410);
     expect((await app.inject({ method: 'POST', url: '/api/live/888888/join', payload: {} })).statusCode).toBe(429);
 
     const service = createLiveService(db);
     const localRoom = service.create(1, [questionIds[0]!]);
-    for (let i = 0; i < 300; i += 1) service.join(localRoom.code, 'hall-ip');
-    expect(() => service.join(localRoom.code, 'hall-ip')).toThrow('Dieser Raum ist voll.');
+    for (let i = 0; i < LIVE_ROOM_MAX_PLAYERS; i += 1) service.join(localRoom.code, 'hall-ip');
+    expect(() => service.join(localRoom.code, 'hall-ip')).toThrow('Maximal 200 Teilnehmende.');
     service.closeAll();
+  });
+
+  it('uses jittered phase intervals and capped exponential polling backoff', () => {
+    expect(livePollDelayMs('question', 0, () => 0)).toBe(1_100);
+    expect(livePollDelayMs('question', 0, () => 1)).toBe(1_900);
+    expect(livePollDelayMs('lobby', 0, () => 0.5)).toBe(3_000);
+    expect(livePollDelayMs('revealed', 1, () => 0.5)).toBe(6_000);
+    expect(livePollDelayMs('question', 10, () => 0)).toBe(10_000);
   });
 
   it('serves no-store, unbuffered SSE snapshots and closes its stream during shutdown', async () => {
