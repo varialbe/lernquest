@@ -164,12 +164,16 @@ export function buildDiscover(db: AnyDb, u: AuthUser, now = Date.now()): Discove
   const byUnit = new Map(bonus.map((l) => [l.unitId, l]));
   const counts = new Map(
     db
-      .select({ levelId: questions.levelId, n: sql<number>`count(*)` })
+      .select({
+        levelId: questions.levelId,
+        n: sql<number>`count(*)`,
+        estimates: sql<number>`sum(case when ${questions.type} = 'estimate' then 1 else 0 end)`,
+      })
       .from(questions)
       .where(and(eq(questions.active, true), inArray(questions.levelId, bonus.length ? bonus.map((b) => b.id) : [''])))
       .groupBy(questions.levelId)
       .all()
-      .map((r) => [r.levelId, r.n]),
+      .map((r) => [r.levelId, { total: r.n, estimates: r.estimates }]),
   );
   const prog = progressMap(db, u.id);
   const unlockAll = u.role === 'admin' || u.unlockAll;
@@ -192,7 +196,8 @@ export function buildDiscover(db: AnyDb, u: AuthUser, now = Date.now()): Discove
             index: l.idx,
             kind: BONUS_KIND,
             title: l.title,
-            questionCount: counts.get(l.id) ?? 0,
+            questionCount: counts.get(l.id)?.total ?? 0,
+            estimateQuestionCount: counts.get(l.id)?.estimates ?? 0,
             status,
             stars: p?.stars ?? 0,
             bestAccuracy: p ? p.bestAccuracy / 1000 : null,
