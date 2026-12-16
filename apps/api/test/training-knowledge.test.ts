@@ -237,6 +237,7 @@ describe('grundlagenfragen & wissensstand (echte inhalte)', () => {
     expect(eqBody.questions.length).toBeGreaterThan(0);
     expect(eqBody.questions.length).toBeLessThanOrEqual(3);
     expect(eqBody.questions.every((q) => q.concepts.includes('Distanz'))).toBe(true);
+    expect(eqBody.questions.every((q) => !('correct' in q) && !('explanation' in q) && !('answer' in (q.slider ?? {})))).toBe(true);
 
     // Eintrag ohne passende Fragen in importierter Unit -> leere Liste (nicht raten)
     const emptyEq = (await realApp.inject({ url: '/api/knowledge/ds/entry/ds-15-k01/questions?limit=3', headers: h })).json<KnowledgeEntryQuestionsResponse>();

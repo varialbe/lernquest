@@ -3,12 +3,13 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import {
-  checkAnswer,
   PETS,
+  type ClientQuestion,
   type FreeLevelRewardResponse,
   type LevelResponse,
   type ModuleId,
   type Question,
+  type QuestionCheckResponse,
   type RewardResponse,
   type RunResult,
   type RunStart,
@@ -70,21 +71,22 @@ export function Quiz({
   const reduced = Boolean(useReducedMotion());
   const [location, navigate] = useLocation();
   const qc = useQueryClient();
+  const queryKey = spec ? ['run', spec.key] : practice ? ['practice-set'] : free ? ['free-level', levelId] : ['level', levelId];
 
   const { data, isLoading, error } = useQuery({
-    queryKey: spec ? ['run', spec.key] : practice ? ['practice-set'] : free ? ['free-level', levelId] : ['level', levelId],
-    queryFn: async (): Promise<{ level: LevelResponse['level'] | null; questions: Question[]; run?: RunStart }> => {
+    queryKey,
+    queryFn: async (): Promise<{ level: LevelResponse['level'] | null; questions: ClientQuestion[]; run?: RunStart }> => {
       if (spec) {
         const r = await api<RunStart>(spec.url, { method: 'POST', body: spec.body ?? {} });
         return { level: null, questions: r.questions, run: r };
       }
       if (practice) {
-        return { level: null, questions: (await api<{ questions: Question[] }>('/api/practice')).questions };
+        return { level: null, questions: (await api<{ questions: ClientQuestion[] }>('/api/v2/practice')).questions };
       }
       if (free) {
-        return api<LevelResponse>(`/api/free/levels/${levelId}`);
+        return api<LevelResponse>(`/api/v2/free/levels/${levelId}`);
       }
-      return api<LevelResponse>(`/api/levels/${levelId}`);
+      return api<LevelResponse>(`/api/v2/levels/${levelId}`);
     },
     staleTime: Infinity,
     gcTime: 0,
@@ -100,6 +102,10 @@ export function Quiz({
 
   const [queue, setQueue] = useState<number[]>([]);
   const [firstTry, setFirstTry] = useState<Record<string, string[]>>({});
+  const [firstTryCorrect, setFirstTryCorrect] = useState<Record<string, boolean>>({});
+  const [answerFeedback, setAnswerFeedback] = useState<Record<string, QuestionCheckResponse>>({});
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
   const [solved, setSolved] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<string[]>([]);
   const [markedPath, setMarkedPath] = useState<string[]>([]);
@@ -130,6 +136,7 @@ export function Quiz({
   }, [questions]);
 
   const q = queue.length ? questions[queue[0]!] : undefined;
+  const feedback = q ? answerFeedback[q.id] : undefined;
 
   // Pro Frage Zustand für interaktive Graph-Aufgabe zurücksetzen
   useEffect(() => {
@@ -191,6 +198,8 @@ export function Quiz({
     submittedRef.current = false;
     setQueue(questions.map((_, i) => i));
     setFirstTry({});
+    setFirstTryCorrect({});
+    setAnswerFeedback({});
     setSolved(new Set());
     setSelected([]);
     setMarkedPath([]);
@@ -199,11 +208,12 @@ export function Quiz({
     setCombo(0);
     setResult(null);
     setSubmitError(null);
+    setCheckError(null);
     setStarted(Date.now());
   }, [questions]);
 
-  const check = useCallback(() => {
-    if (!q || !selected.length || phase !== 'answering') return;
+  const check = useCallback(async () => {
+    if (!q || !selected.length || phase !== 'answering' || checking) return;
     if (exam) {
       // kein Feedback während des Klausur-Checks – Auswertung kommt am Ende
       const ft = { ...firstTry, [q.id]: selected };
@@ -215,8 +225,26 @@ export function Quiz({
       else finish(ft);
       return;
     }
-    const ok = checkAnswer(q, selected);
-    if (!(q.id in firstTry)) setFirstTry((f) => ({ ...f, [q.id]: selected }));
+    setChecking(true);
+    setCheckError(null);
+    let feedback: QuestionCheckResponse;
+    try {
+      feedback = await api<QuestionCheckResponse>(`/api/v2/questions/${encodeURIComponent(q.id)}/check`, {
+        method: 'POST',
+        body: { selected },
+      });
+    } catch (e) {
+      setCheckError((e as Error).message);
+      setChecking(false);
+      return;
+    }
+    setChecking(false);
+    setAnswerFeedback((current) => ({ ...current, [q.id]: feedback }));
+    if (!(q.id in firstTry)) {
+      setFirstTry((current) => ({ ...current, [q.id]: selected }));
+      setFirstTryCorrect((current) => ({ ...current, [q.id]: feedback.correct }));
+    }
+    const ok = feedback.correct;
     if (ok) {
       const nextCombo = combo + 1;
       setPhase('correct');
@@ -240,7 +268,7 @@ export function Quiz({
       setShake((n) => n + 1);
       sfx.wrong();
     }
-  }, [q, selected, phase, firstTry, exam, queue, finish, combo, t]);
+  }, [q, selected, phase, firstTry, exam, queue, finish, combo, t, checking]);
 
   const next = useCallback(() => {
     if (!q) return;
@@ -345,8 +373,8 @@ export function Quiz({
   }, [q, selected]);
 
   const segments = useMemo(
-    () => computeSegmentedProgress(questions, queue, firstTry, solved, exam),
-    [questions, queue, firstTry, solved, exam],
+    () => computeSegmentedProgress(questions, queue, firstTry, firstTryCorrect, solved, exam),
+    [questions, queue, firstTry, firstTryCorrect, solved, exam],
   );
 
   if (isLoading) {
@@ -602,6 +630,8 @@ export function Quiz({
                           <OptionCard
                             key={o.id}
                             q={q}
+                            correctOptionIds={feedback?.correctOptionIds}
+                            disabled={checking}
                             opt={o}
                             index={i}
                             selected={selected.includes(o.id)}
@@ -619,15 +649,18 @@ export function Quiz({
                     onChange={(v) => phase === 'answering' && setSelected([String(v)])}
                     reveal={phase !== 'answering'}
                     correct={phase === 'correct'}
+                    answer={feedback?.sliderAnswer}
                   />
                 ) : q.type === 'truefalse' ? (
-                  <TrueFalse q={q} selected={selected} phase={phase} onPick={toggle} />
+                  <TrueFalse q={q} correctOptionIds={feedback?.correctOptionIds} selected={selected} phase={phase} onPick={toggle} disabled={checking} />
                 ) : (
                   <div className="space-y-2.5">
                     {q.options.map((o, i) => (
                       <OptionCard
                         key={o.id}
                         q={q}
+                        correctOptionIds={feedback?.correctOptionIds}
+                        disabled={checking}
                         opt={o}
                         index={i}
                         selected={selected.includes(o.id)}
@@ -639,6 +672,10 @@ export function Quiz({
                 )}
               </div>
 
+              {checkError && phase === 'answering' && (
+                <p role="alert" className="mt-3 text-sm font-medium text-error-text">{checkError}</p>
+              )}
+
               {/* Desktop Inline Prüfen-Leiste */}
               {phase === 'answering' && (
                 <div className="mt-5 hidden items-center justify-between gap-3 md:flex">
@@ -649,7 +686,7 @@ export function Quiz({
                   </span>
                   <Button
                     variant={exam ? 'primary' : 'success'}
-                    disabled={!selected.length}
+                    disabled={!selected.length || checking}
                     onClick={check}
                     className="min-w-[160px]"
                   >
@@ -665,6 +702,7 @@ export function Quiz({
                     {phase !== 'answering' && (
                       <QuizFeedback
                         q={q}
+                        answer={feedback!}
                         phase={phase}
                         praise={praise}
                         selected={selected}
@@ -687,6 +725,7 @@ export function Quiz({
                   {phase !== 'answering' && (
                     <QuizFeedback
                       q={q}
+                      answer={feedback!}
                       phase={phase}
                       praise={praise}
                       selected={selected}
@@ -707,7 +746,7 @@ export function Quiz({
       {/* Mobile: fixierte Prüfen-Leiste nur während der Beantwortung */}
       {phase === 'answering' && (
         <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur-md md:hidden">
-          <Button full variant={exam ? 'primary' : 'success'} disabled={!selected.length} onClick={check}>
+          <Button full variant={exam ? 'primary' : 'success'} disabled={!selected.length || checking} onClick={check}>
             {exam ? (queue.length > 1 ? t('Weiter') : t('Abgeben')) : t('Prüfen')}
           </Button>
         </div>

@@ -11,6 +11,7 @@ import {
   MODULES,
   ModuleId,
   PracticeSubmitReq,
+  QuestionCheckReq,
   RegisterReq,
   ReportReq,
   RunSubmitReq,
@@ -20,6 +21,7 @@ import {
   StartExamReq,
   StartWeakReq,
   type ProfileResponse,
+  type RunStart,
 } from '@lernquest/shared';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
@@ -35,7 +37,7 @@ import {
   toPublicUser,
   verifyPassword,
 } from '../lib/auth.ts';
-import { buildDiscover, buildPath, completeLevel, completeLevelFree, completePractice, getLevel, getLevelFree, meResponse, practiceSet, unlockedAchievements, userStats } from '../lib/game.ts';
+import { buildDiscover, buildPath, checkQuestionAnswer, completeLevel, completeLevelFree, completePractice, getLevel, getLevelFree, meResponse, practiceSet, unlockedAchievements, userStats } from '../lib/game.ts';
 import { badRequest, conflict, HttpError, notFound } from '../lib/http.ts';
 import { createDuel, declineDuel, listDuels, playDuel, resolveDuel } from '../lib/duels.ts';
 import { calendarWeeks, leaderboard } from '../lib/league.ts';
@@ -52,7 +54,7 @@ import { weeklyRecap } from '../lib/recap.ts';
 import { addStarterPet, equip, purchase, validateSettings } from '../lib/shop.ts';
 import { deviceLocaleFromHeaders, preferenceFromHeaders } from '../lib/locale.ts';
 import { localeForUser } from '../lib/locale.ts';
-import { englishModuleName, localizeDiscover, localizeLevel, localizePath, localizedConcept, localizedQuestion, localizedUnitTitle } from '../lib/content-locale.ts';
+import { clientQuestion, englishModuleName, localizeDiscover, localizeLevel, localizePath, localizedConcept, localizedQuestion, localizedUnitTitle } from '../lib/content-locale.ts';
 
 export function userRoutes(app: FastifyInstance, db: DB) {
   const auth = { preHandler: requireAuth(db) };
@@ -212,6 +214,37 @@ export function userRoutes(app: FastifyInstance, db: DB) {
     return completeLevelFree(db, req.user, req.params.id, body.answers);
   });
 
+  // Versionierte Web-Quiz-Routen halten Antwortschlüssel bis zur jeweiligen Abgabe serverseitig.
+  const safeLevel = (response: ReturnType<typeof localizeLevel>) => ({
+    ...response,
+    questions: response.questions.map(clientQuestion),
+  });
+  const safeRun = (response: RunStart, locale: 'de' | 'en') => {
+    const localized = locale === 'de'
+      ? response
+      : { ...response, questions: response.questions.map((question) => localizedQuestion(question, 'en')) };
+    return { ...localized, questions: localized.questions.map(clientQuestion) };
+  };
+  app.get<{ Params: { id: string } }>('/api/v2/levels/:id', auth, async (req) => {
+    const locale = localeForUser(req.user);
+    return safeLevel(localizeLevel(getLevel(db, req.user, req.params.id), locale));
+  });
+  app.get<{ Params: { id: string } }>('/api/v2/free/levels/:id', auth, async (req) => {
+    const locale = localeForUser(req.user);
+    return safeLevel(localizeLevel(getLevelFree(db, req.params.id), locale));
+  });
+  app.get('/api/v2/practice', auth, async (req) => {
+    const locale = localeForUser(req.user);
+    return { questions: practiceSet(db, req.user).map((question) => clientQuestion(localizedQuestion(question, locale))) };
+  });
+  app.post<{ Params: { id: string } }>('/api/v2/questions/:id/check', {
+    ...auth,
+    config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
+  }, async (req) => {
+    const { selected } = QuestionCheckReq.parse(req.body);
+    return checkQuestionAnswer(db, req.user.id, req.params.id, selected, localeForUser(req.user));
+  });
+
   // ---------- Schwächen, Klausur-Check, Duelle ----------
   app.get('/api/mastery', auth, async (req) => {
     const locale = localeForUser(req.user);
@@ -259,11 +292,29 @@ export function userRoutes(app: FastifyInstance, db: DB) {
     const run = startExam(db, req.user, StartExamReq.parse(req.body));
     return localeForUser(req.user) === 'de' ? run : { ...run, title: `Exam check ${run.module}`, questions: run.questions.map((question) => localizedQuestion(question, 'en')) };
   });
+  app.post('/api/v2/runs/weak', auth, async (req) => {
+    const locale = localeForUser(req.user);
+    const run = startWeak(db, req.user, StartWeakReq.parse(req.body ?? {}).module);
+    return safeRun({ ...run, title: locale === 'en' ? 'Practise weak areas' : run.title }, locale);
+  });
+  app.post('/api/v2/runs/custom', auth, async (req) => {
+    const locale = localeForUser(req.user);
+    const run = startCustom(db, req.user, StartCustomReq.parse(req.body));
+    return safeRun({ ...run, title: locale === 'en' ? `Custom practice ${run.module}` : run.title }, locale);
+  });
+  app.post('/api/v2/runs/exam', auth, async (req) => {
+    const locale = localeForUser(req.user);
+    const run = startExam(db, req.user, StartExamReq.parse(req.body));
+    return safeRun({ ...run, title: locale === 'en' ? `Exam check ${run.module}` : run.title }, locale);
+  });
   app.get('/api/exams', auth, async (req) => examHistory(db, req.user));
   app.post<{ Params: { id: string } }>('/api/runs/:id/complete', auth, async (req) => {
     const body = RunSubmitReq.parse(req.body);
-    const result = completeRun(db, req.user, req.params.id, body.answers, body.durationSec, { afterDuelRun: (duelId) => resolveDuel(db, duelId, req.user.id) });
     const locale = localeForUser(req.user);
+    const result = completeRun(db, req.user, req.params.id, body.answers, body.durationSec, {
+      afterDuelRun: (duelId) => resolveDuel(db, duelId, req.user.id),
+      locale,
+    });
     return locale === 'de'
       ? result
       : { ...result, topics: result.topics.map((t) => ({ ...t, unitTitle: localizedUnitTitle(t.unitId, t.unitTitle, 'en') })) };
@@ -276,6 +327,11 @@ export function userRoutes(app: FastifyInstance, db: DB) {
   app.post<{ Params: { id: string } }>('/api/duels/:id/play', auth, async (req) => {
     const run = playDuel(db, req.user, req.params.id);
     return localeForUser(req.user) === 'de' ? run : { ...run, title: run.title.replace(/^Duell gegen /, 'Duel against '), questions: run.questions.map((question) => localizedQuestion(question, 'en')) };
+  });
+  app.post<{ Params: { id: string } }>('/api/v2/duels/:id/play', auth, async (req) => {
+    const locale = localeForUser(req.user);
+    const run = playDuel(db, req.user, req.params.id);
+    return safeRun({ ...run, title: locale === 'en' ? run.title.replace(/^Duell gegen /, 'Duel against ') : run.title }, locale);
   });
   app.post<{ Params: { id: string } }>('/api/duels/:id/decline', auth, async (req) => {
     declineDuel(db, req.user, req.params.id);

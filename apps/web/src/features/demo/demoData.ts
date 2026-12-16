@@ -1,6 +1,5 @@
 import type {
   CardsOverview,
-  ClientQuestion,
   ExamsResponse,
   KnowledgeEntry,
   KnowledgeEntryState,
@@ -10,6 +9,7 @@ import type {
   MasteryResponse,
   MeResponse,
   ModuleId,
+  Question,
   PathResponse,
   ProfileResponse,
   QuestionFoundationsResponse,
@@ -59,7 +59,7 @@ const DEMO_QUIZ_RAW = rawQuiz as {
     unitTitle: LocalizedText;
     module: ModuleId;
   };
-  question: { de: ClientQuestion; en: ClientQuestion };
+  question: { de: Question; en: Question };
 };
 
 export const DEMO_GRAPH_TARGET_ID = DEMO_KNOWLEDGE_RAW.targetEntryId;
@@ -76,7 +76,7 @@ export interface DemoSnapshot {
   exams: ExamsResponse;
   knowledgeDs: KnowledgeModuleResponse;
   quizLevel: LevelResponse;
-  quizQuestion: ClientQuestion;
+  quizQuestion: Question;
   questionFoundations: QuestionFoundationsResponse;
   scriptEntries: KnowledgeEntry[];
 }

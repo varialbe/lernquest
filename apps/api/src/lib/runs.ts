@@ -27,6 +27,7 @@ import {
 import type { DB } from '../db/index.ts';
 import { answers, levels, questions, quizRuns, reviewItems, units, users } from '../db/schema.ts';
 import type { AuthUser } from './auth.ts';
+import { localizedQuestion } from './content-locale.ts';
 import { activePetSnapshot, award, unlockedAchievements, type AnyDb } from './game.ts';
 import { badRequest, conflict, forbidden, notFound } from './http.ts';
 import { termMatchKeys } from './knowledge.ts';
@@ -332,7 +333,7 @@ export function completeRun(
   runId: string,
   submitted: { questionId: string; selected: string[] }[],
   durationSec: number | undefined,
-  hooks: { afterDuelRun?: (duelId: string) => RunResult['duel'] } = {},
+  hooks: { afterDuelRun?: (duelId: string) => RunResult['duel']; locale?: 'de' | 'en' } = {},
   now = Date.now(),
 ): RunResult {
   const run = db.select().from(quizRuns).where(eq(quizRuns.id, runId)).get();
@@ -368,7 +369,15 @@ export function completeRun(
       if (!entry) continue;
       const sel = given.get(qid) ?? [];
       const ok = checkAnswer(entry.data, sel);
-      review.push({ questionId: qid, selected: sel, correct: ok });
+      const localized = localizedQuestion(entry.data, hooks.locale ?? 'de');
+      review.push({
+        questionId: qid,
+        selected: sel,
+        correct: ok,
+        correctOptionIds: localized.correct,
+        explanation: localized.explanation,
+        ...(localized.slider ? { sliderAnswer: localized.slider.answer } : {}),
+      });
       const um = unitMeta.get(entry.unitId);
       const topic = byTopic.get(entry.unitId) ?? { unitId: entry.unitId, unitNumber: um?.number ?? 0, unitTitle: um?.title ?? '', correct: 0, total: 0 };
       topic.total++;

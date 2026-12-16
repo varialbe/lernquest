@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'wouter';
-import type { Question } from '@lernquest/shared';
+import type { ClientQuestion } from '@lernquest/shared';
 import { Icon } from '../../components/icons.tsx';
 import { Markdown } from '../../components/Markdown.tsx';
 import { useQuizT } from '../../i18n/features/quiz.ts';
@@ -20,7 +20,7 @@ export function GraphQuizCard({
   onPathChange,
   onSelectOption,
 }: {
-  q: Question;
+  q: ClientQuestion;
   match: GraphPathQuestionMatch;
   markedPath: string[];
   selected: string[];

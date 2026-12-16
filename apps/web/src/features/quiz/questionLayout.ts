@@ -1,5 +1,4 @@
 import {
-  checkAnswer,
   MODULES,
   QUESTION_TYPES,
   type KnowledgeModuleResponse,
@@ -81,9 +80,10 @@ export type ProgressSegment = {
 
 /** Berechnet den Status jedes Segments in der Fortschrittsleiste (richtig/falsch/offen). */
 export function computeSegmentedProgress(
-  questions: readonly Pick<Question, 'id' | 'type' | 'correct' | 'slider'>[],
+  questions: readonly Pick<Question, 'id'>[],
   queue: readonly number[],
   firstTry: Readonly<Record<string, string[]>>,
+  firstTryCorrect: Readonly<Record<string, boolean>>,
   solved: ReadonlySet<string>,
   exam: boolean,
 ): ProgressSegment[] {
@@ -99,7 +99,7 @@ export function computeSegmentedProgress(
       };
     }
     const tried = q.id in firstTry;
-    const firstOk = tried && checkAnswer(q, firstTry[q.id]!);
+    const firstOk = tried && firstTryCorrect[q.id] === true;
     const isSolved = solved.has(q.id);
     let state: SegmentState = 'open';
     if (isSolved && firstOk) state = 'correct';

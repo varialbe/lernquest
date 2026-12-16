@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import type { Question } from '@lernquest/shared';
+import type { ClientQuestion } from '@lernquest/shared';
 import { Icon } from '../../components/icons.tsx';
 import { Markdown } from '../../components/Markdown.tsx';
 
@@ -7,21 +7,25 @@ export type QuizPhase = 'answering' | 'correct' | 'wrong';
 
 export function OptionCard({
   q,
+  correctOptionIds,
+  disabled = false,
   opt,
   index,
   selected,
   phase,
   onToggle,
 }: {
-  q: Question;
-  opt: Question['options'][number];
+  q: ClientQuestion;
+  correctOptionIds?: string[];
+  disabled?: boolean;
+  opt: ClientQuestion['options'][number];
   index: number;
   selected: boolean;
   phase: QuizPhase;
   onToggle: () => void;
 }) {
   const reduced = Boolean(useReducedMotion());
-  const isRight = q.correct.includes(opt.id);
+  const isRight = correctOptionIds?.includes(opt.id) ?? false;
   const reveal = phase !== 'answering';
   const multi = q.type === 'multi';
 
@@ -45,7 +49,7 @@ export function OptionCard({
     <motion.button
       type="button"
       onClick={onToggle}
-      disabled={reveal}
+      disabled={reveal || disabled}
       whileTap={reveal || reduced ? undefined : { scale: 0.99 }}
       animate={reveal && isRight && !reduced ? { scale: [1, 1.015, 1] } : { scale: 1 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
@@ -78,11 +82,15 @@ export function OptionCard({
 
 export function TrueFalse({
   q,
+  correctOptionIds,
+  disabled = false,
   selected,
   phase,
   onPick,
 }: {
-  q: Question;
+  q: ClientQuestion;
+  correctOptionIds?: string[];
+  disabled?: boolean;
   selected: string[];
   phase: QuizPhase;
   onPick: (id: string) => void;
@@ -94,7 +102,7 @@ export function TrueFalse({
       {q.options.map((o, idx) => {
         const sel = selected.includes(o.id);
         const reveal = phase !== 'answering';
-        const right = q.correct.includes(o.id);
+        const right = correctOptionIds?.includes(o.id) ?? false;
 
         let cls = 'border-line bg-surface hover:border-line-strong hover:bg-surface-2/50';
         if (sel && !reveal) cls = 'border-primary bg-primary-soft';
@@ -106,7 +114,7 @@ export function TrueFalse({
             key={o.id}
             type="button"
             whileTap={reveal || reduced ? undefined : { scale: 0.985 }}
-            disabled={reveal}
+            disabled={reveal || disabled}
             onClick={() => onPick(o.id)}
             aria-pressed={sel}
             data-option-id={o.id}

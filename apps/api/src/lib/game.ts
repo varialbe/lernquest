@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lte, sql, sum } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, sql, sum } from 'drizzle-orm';
 import {
   ACHIEVEMENTS,
   ECONOMY,
@@ -16,11 +16,13 @@ import {
   type ModuleId,
   type DiscoverResponse,
   type FreeLevelRewardResponse,
+  type QuestionCheckResponse,
   type PathResponse,
   type Question,
   type RewardResponse,
 } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
+import { localizedQuestion } from './content-locale.ts';
 import { answers, duels, inventory, levelProgress, levels, questions, quizRuns, reviewItems, units, userPets, users, xpEvents } from '../db/schema.ts';
 import type { AuthUser } from './auth.ts';
 import { badRequest, notFound, forbidden } from './http.ts';
@@ -244,6 +246,28 @@ export function getLevel(db: DB, u: AuthUser, levelId: string) {
 /** Freies Üben: liefert jedes vorhandene Level unabhängig von der Sperre. */
 export function getLevelFree(db: DB, levelId: string) {
   return loadLevel(db, levelId);
+}
+
+/** Reveals answer feedback only after a concrete selection was submitted. */
+export function checkQuestionAnswer(db: DB, userId: number, questionId: string, selected: string[], locale: 'de' | 'en' = 'de'): QuestionCheckResponse {
+  const activeExams = db
+    .select({ questionIds: quizRuns.questionIds })
+    .from(quizRuns)
+    .where(and(eq(quizRuns.userId, userId), eq(quizRuns.kind, 'exam'), isNull(quizRuns.completedAt)))
+    .all();
+  if (activeExams.some((run) => run.questionIds.includes(questionId))) {
+    throw forbidden('Klausurfragen werden erst nach Abgabe aufgelöst.');
+  }
+  const row = db.select().from(questions).where(and(eq(questions.id, questionId), eq(questions.active, true))).get();
+  if (!row) throw notFound('Frage nicht gefunden');
+  const question = row.data as Question;
+  const localized = localizedQuestion(question, locale);
+  return {
+    correct: checkAnswer(question, selected),
+    correctOptionIds: localized.correct,
+    explanation: localized.explanation,
+    ...(localized.slider ? { sliderAnswer: localized.slider.answer } : {}),
+  };
 }
 
 export function activePetSnapshot(db: AnyDb, u: Pick<AuthUser, 'id' | 'activePet'>): RewardResponse['pet'] {

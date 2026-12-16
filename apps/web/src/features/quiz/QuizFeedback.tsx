@@ -5,7 +5,8 @@ import { Link } from 'wouter';
 import type {
   KnowledgeModuleResponse,
   ModuleId,
-  Question,
+  ClientQuestion,
+  QuestionCheckResponse,
   QuestionFoundationEntry,
   QuestionFoundationsResponse,
 } from '@lernquest/shared';
@@ -24,7 +25,7 @@ import {
   pickFoundationTargetId,
 } from './questionLayout.ts';
 
-function formatSelectedAnswer(q: Question, selected: readonly string[], emptyLabel: string, tolLabel: (t: string) => string): string {
+function formatSelectedAnswer(q: ClientQuestion, selected: readonly string[], emptyLabel: string, tolLabel: (t: string) => string): string {
   if (q.type === 'estimate' && q.slider) {
     if (!selected.length) return emptyLabel;
     const v = Number(selected[0]);
@@ -36,13 +37,13 @@ function formatSelectedAnswer(q: Question, selected: readonly string[], emptyLab
   return texts.join(' · ');
 }
 
-function formatCorrectAnswer(q: Question, tolLabel: (t: string) => string): string {
+function formatCorrectAnswer(q: ClientQuestion, answer: QuestionCheckResponse, tolLabel: (t: string) => string): string {
   if (q.type === 'estimate' && q.slider) {
-    const base = `${fmtNum(q.slider.answer)}${q.slider.unit ? ` ${q.slider.unit}` : ''}`;
+    const base = `${fmtNum(answer.sliderAnswer ?? 0)}${q.slider.unit ? ` ${q.slider.unit}` : ''}`;
     return q.slider.tolerance > 0 ? `${base} (${tolLabel(fmtNum(q.slider.tolerance))})` : base;
   }
   return q.options
-    .filter((o) => q.correct.includes(o.id))
+    .filter((o) => answer.correctOptionIds.includes(o.id))
     .map((o) => o.text)
     .join(' · ');
 }
@@ -78,7 +79,7 @@ function InternalSourceBadge({
   foundations,
   returnTo,
 }: {
-  q: Question;
+  q: ClientQuestion;
   foundations: QuestionFoundationsResponse | undefined;
   returnTo: string;
 }) {
@@ -127,6 +128,7 @@ function InternalSourceBadge({
 
 export function QuizFeedback({
   q,
+  answer,
   phase,
   praise,
   selected,
@@ -136,7 +138,8 @@ export function QuizFeedback({
   onNext,
   onOpenGraph,
 }: {
-  q: Question;
+  q: ClientQuestion;
+  answer: QuestionCheckResponse;
   phase: 'correct' | 'wrong';
   praise: string;
   selected: string[];
@@ -166,7 +169,7 @@ export function QuizFeedback({
   const mineText = formatSelectedAnswer(q, selected, t('Keine Auswahl'), (tol) =>
     t('± {tol} zählt als richtig', { tol }),
   );
-  const rightText = formatCorrectAnswer(q, (tol) => t('± {tol} zählt als richtig', { tol }));
+  const rightText = formatCorrectAnswer(q, answer, (tol) => t('± {tol} zählt als richtig', { tol }));
 
   return (
     <motion.section
@@ -264,7 +267,7 @@ export function QuizFeedback({
 
               {/* Erklärung */}
               <div className="text-[15px] leading-relaxed text-ink">
-                <Markdown text={q.explanation} className="[&_p:first-child]:mt-0 [&_p:last-child]:mb-0" />
+                <Markdown text={answer.explanation} className="[&_p:first-child]:mt-0 [&_p:last-child]:mb-0" />
               </div>
 
               {/* Grundlagen-Abschnitt bei falscher Antwort */}

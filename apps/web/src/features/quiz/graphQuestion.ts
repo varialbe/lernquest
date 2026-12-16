@@ -67,9 +67,9 @@ function extractMermaidSource(q: Pick<Question, 'prompt' | 'context'>): string |
  * vom Graph-Lab-Parser verstandener Mermaid-Quelle, deren kürzeste Distanz eindeutig auf die richtige Option passt.
  */
 export function detectGraphPathQuestion(
-  q: Pick<Question, 'type' | 'prompt' | 'context' | 'options' | 'correct'>,
+  q: Pick<Question, 'type' | 'prompt' | 'context' | 'options'>,
 ): GraphPathQuestionMatch | null {
-  if (q.type !== 'diagram' || q.correct.length !== 1 || q.options.length < 2) return null;
+  if (q.type !== 'diagram' || q.options.length < 2) return null;
   if (!DISTANCE_INTENT_RE.test(q.prompt) || FORBIDDEN_INTENT_RE.test(q.prompt)) return null;
 
   const pair = PAIR_RE.exec(q.prompt);
@@ -100,7 +100,7 @@ export function detectGraphPathQuestion(
   if (!analysis.isReachable) return null;
 
   const expectedOption = findOptionForDistance(q.options, analysis.distance);
-  if (!expectedOption || expectedOption.id !== q.correct[0]) return null;
+  if (!expectedOption) return null;
 
   return {
     mermaid,

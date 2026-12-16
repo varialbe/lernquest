@@ -28,6 +28,17 @@ const post = (token: string, url: string, payload: object = {}) => app.inject({ 
 const answer = (run: RunStart, correct: number) => run.questions.map((q, i) => ({ questionId: q.id, selected: i < correct ? ['b'] : ['a'] }));
 
 describe('klausur-check', () => {
+  it('keeps exam answer keys server-side until submission', async () => {
+    const t = await register('safequiz');
+    const run: RunStart = (await post(t, '/api/v2/runs/exam', { module: 'DS' })).json();
+    expect(run.questions[0]).not.toHaveProperty('correct');
+    expect(run.questions[0]).not.toHaveProperty('explanation');
+    expect((await post(t, `/api/v2/questions/${run.questions[0]!.id}/check`, { selected: ['b'] })).statusCode).toBe(403);
+
+    const result: RunResult = (await post(t, `/api/runs/${run.runId}/complete`, { answers: answer(run, run.questions.length) })).json();
+    expect(result.review[0]).toMatchObject({ correct: true, correctOptionIds: ['b'], explanation: 'Weil zwei richtig ist.' });
+  });
+
   it('draws questions from all units, grades once, counts unanswered as wrong and caps daily rewards', async () => {
     const t = await register('anna');
     const run: RunStart = (await post(t, '/api/runs/exam', { module: 'DS' })).json();

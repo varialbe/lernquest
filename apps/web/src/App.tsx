@@ -50,7 +50,7 @@ function RunQuiz(props: Omit<RunSpec, 'key'>) {
 function CustomQuiz() {
   const search = useSearch();
   const parsed = useMemo(() => parseCustomRunParams(search, savedModule()), [search]);
-  return <RunQuiz key={parsed.key} url="/api/runs/custom" body={parsed.body} back={parsed.back} />;
+  return <RunQuiz key={parsed.key} url="/api/v2/runs/custom" body={parsed.body} back={parsed.back} />;
 }
 
 export function App() {
@@ -212,9 +212,9 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         <Route path="/duels" component={Duels} />
         <Route path="/wissen" component={Knowledge} />
         <Route path="/karten" component={Cards} />
-        <Route path="/weak/:module">{(p) => <RunQuiz url="/api/runs/weak" body={{ module: p.module }} back="/train" />}</Route>
-        <Route path="/exam/:module">{(p) => { const sp = new URLSearchParams(location.search); const units = sp.get('units')?.split(',').filter(Boolean); const n = Number(sp.get('n')); const min = Number(sp.get('min')); return <RunQuiz url="/api/runs/exam" body={{ module: p.module.toUpperCase(), ...(units?.length ? { unitIds: units } : {}), ...([10, 20, 30, 40].includes(n) ? { questions: n } : {}), ...(Number.isFinite(min) && min >= 5 && min <= 90 ? { minutes: Math.round(min) } : {}) }} back={location.search ? '/klausur' : '/train'} />; }}</Route>
-        <Route path="/duel/:id">{(p) => <RunQuiz url={`/api/duels/${p.id}/play`} back="/duels" />}</Route>
+        <Route path="/weak/:module">{(p) => <RunQuiz url="/api/v2/runs/weak" body={{ module: p.module }} back="/train" />}</Route>
+        <Route path="/exam/:module">{(p) => { const sp = new URLSearchParams(location.search); const units = sp.get('units')?.split(',').filter(Boolean); const n = Number(sp.get('n')); const min = Number(sp.get('min')); return <RunQuiz url="/api/v2/runs/exam" body={{ module: p.module.toUpperCase(), ...(units?.length ? { unitIds: units } : {}), ...([10, 20, 30, 40].includes(n) ? { questions: n } : {}), ...(Number.isFinite(min) && min >= 5 && min <= 90 ? { minutes: Math.round(min) } : {}) }} back={location.search ? '/klausur' : '/train'} />; }}</Route>
+        <Route path="/duel/:id">{(p) => <RunQuiz url={`/api/v2/duels/${p.id}/play`} back="/duels" />}</Route>
         <Route path="/league" component={League} />
         <Route path="/pets" component={Pets} />
         <Route path="/shop" component={Shop} />

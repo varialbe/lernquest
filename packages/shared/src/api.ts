@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ModuleId, QuestionType, type LevelKind, type Question } from './quiz.ts';
+import { ModuleId, QuestionType, type LevelKind, type Question, type Slider } from './quiz.ts';
 
 // ---------- Requests ----------
 export const Username = z
@@ -72,6 +72,7 @@ export const RunSubmitReq = z.object({
   answers: z.array(AnswerSubmission).max(40),
   durationSec: z.number().int().min(0).max(24 * 3600).optional(),
 });
+export const QuestionCheckReq = z.object({ selected: z.array(z.string()).min(1).max(6) });
 export const StartWeakReq = z.object({ module: ModuleId.optional() });
 export const StartExamReq = z.object({
   module: ModuleId,
@@ -165,7 +166,18 @@ export type PathResponse = { modules: ModuleNode[] };
 export type DiscoverItem = LevelNode & { unitId: string; unitNumber: number; unitTitle: string; isNew: boolean; estimateQuestionCount?: number };
 export type DiscoverResponse = { modules: { id: ModuleId; name: string; color: string; items: DiscoverItem[] }[] };
 
-export type ClientQuestion = Omit<Question, 'source'> & { source: Question['source'] };
+export type ClientSlider = Omit<Slider, 'answer'>;
+/** Question content sent before an answer is submitted; answer keys stay server-side. */
+export type ClientQuestion = Omit<Question, 'source' | 'correct' | 'explanation' | 'slider'> & {
+  source: Question['source'];
+  slider?: ClientSlider;
+};
+export type QuestionCheckResponse = {
+  correct: boolean;
+  correctOptionIds: string[];
+  explanation: string;
+  sliderAnswer?: number;
+};
 export type LevelResponse = {
   level: { id: string; index: number; kind: LevelKind; title: string; unitId: string; unitTitle: string; module: ModuleId };
   questions: ClientQuestion[];
@@ -238,7 +250,7 @@ export type RunResult = RewardResponse & {
   kind: RunKind;
   /** false, wenn das Tageskontingent für XP/Coins dieser Art schon verbraucht war (oder bei custom / Sonder-Klausur) */
   rewarded: boolean;
-  review: { questionId: string; selected: string[]; correct: boolean }[];
+  review: ({ questionId: string; selected: string[] } & QuestionCheckResponse)[];
   /** Note (nur Klausur-Check) */
   grade: number | null;
   duel: DuelSummary | null;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Question, RunKind } from '@lernquest/shared';
+import type { ClientQuestion, RunKind } from '@lernquest/shared';
 import { Mascot } from '../../components/Pet.tsx';
 import { Button, Modal } from '../../components/ui.tsx';
 import { useQuizT } from '../../i18n/features/quiz.ts';
@@ -51,7 +51,7 @@ export function ReportDialog({
   open,
   onClose,
 }: {
-  q: Question;
+  q: ClientQuestion;
   open: boolean;
   onClose: (sent: boolean) => void;
 }) {
