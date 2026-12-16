@@ -67,7 +67,7 @@ export function HostStage({
   const hasContext = Boolean(question?.context);
 
   return (
-    <div className="flex min-h-[calc(100dvh-5.5rem)] flex-col justify-between gap-4">
+    <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col justify-between gap-4">
       {/* Kopfzeile für Beamer */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-surface px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -166,7 +166,6 @@ export function HostStage({
                     const letter = OPTION_LETTERS[idx] ?? String(idx + 1);
                     const stat = barByOption.get(opt.id);
                     const right = Boolean(stat?.isCorrect);
-                    const dimmed = isRevealed && !right;
 
                     return (
                       <div
@@ -175,7 +174,7 @@ export function HostStage({
                           isRevealed && right
                             ? 'border-success bg-success-soft'
                             : 'border-line bg-surface'
-                        } ${dimmed ? 'opacity-75' : ''}`}
+                        }`}
                       >
                         {isRevealed && stat && (
                           <motion.div

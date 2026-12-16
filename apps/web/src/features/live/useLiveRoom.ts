@@ -1,20 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LiveSnapshot } from '@lernquest/shared';
+import type { LiveGuestSnapshot, LiveSnapshot } from '@lernquest/shared';
 import { api, ApiError } from '../../lib/api.ts';
+import { getDeviceLocale, getLocalePreference } from '../../i18n/index.tsx';
 import { computeClockOffset } from './live.ts';
+import { livePollDelayMs } from '@lernquest/shared';
 
 export type LiveConnectionState = 'connecting' | 'live' | 'polling' | 'reconnecting' | 'offline' | 'gone';
+export type LiveRoomSnapshot = LiveSnapshot | LiveGuestSnapshot;
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
 const HEARTBEAT_TIMEOUT_MS = 22_000;
-const POLL_INTERVAL_MS = 2_000;
 
 function isOpenPhase(phase: LiveSnapshot['phase'] | undefined): boolean {
   return phase === 'lobby' || phase === 'question' || phase === 'revealed';
 }
 
-export function useLiveRoom(code: string | null, initialSnapshot: LiveSnapshot | null = null) {
-  const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(initialSnapshot);
+export function useLiveRoom(
+  code: string | null,
+  initialSnapshot: LiveRoomSnapshot | null = null,
+  transport: 'host' | 'guest' = 'host',
+) {
+  const [snapshot, setSnapshot] = useState<LiveRoomSnapshot | null>(initialSnapshot);
   const [clockOffsetMs, setClockOffsetMs] = useState<number>(() =>
     initialSnapshot ? computeClockOffset(initialSnapshot.serverTime) : 0,
   );
@@ -27,11 +33,13 @@ export function useLiveRoom(code: string | null, initialSnapshot: LiveSnapshot |
   const esRef = useRef<EventSource | null>(null);
   const pollTimerRef = useRef<number | null>(null);
   const watchdogRef = useRef<number | null>(null);
+  const failureCountRef = useRef(0);
+  const etagRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current !== null) {
-      window.clearInterval(pollTimerRef.current);
+      window.clearTimeout(pollTimerRef.current);
       pollTimerRef.current = null;
     }
   }, []);
@@ -43,26 +51,12 @@ export function useLiveRoom(code: string | null, initialSnapshot: LiveSnapshot |
     }
   }, []);
 
-  const applySnapshot = useCallback((next: LiveSnapshot) => {
+  const applySnapshot = useCallback((next: LiveRoomSnapshot) => {
     if (!mountedRef.current) return;
     lastEventAtRef.current = Date.now();
     phaseRef.current = next.phase;
     setClockOffsetMs(computeClockOffset(next.serverTime));
-    setSnapshot((prev) => {
-      if (
-        prev &&
-        prev.code === next.code &&
-        prev.phase === next.phase &&
-        prev.round === next.round &&
-        prev.playerCount === next.playerCount &&
-        prev.answeredCount === next.answeredCount &&
-        prev.deadline === next.deadline &&
-        Boolean(prev.result) === Boolean(next.result)
-      ) {
-        return next;
-      }
-      return next;
-    });
+    setSnapshot(next);
     if (!isOpenPhase(next.phase)) {
       stopPolling();
       closeStream();
@@ -75,39 +69,86 @@ export function useLiveRoom(code: string | null, initialSnapshot: LiveSnapshot |
     }
   }, [initialSnapshot, snapshot, applySnapshot]);
 
-  const fetchState = useCallback(async (roomCode: string) => {
+  const readGuestState = useCallback(async (roomCode: string) => {
+    const preference = getLocalePreference();
+    const deviceLocale = getDeviceLocale();
+    const locale = preference === 'auto' ? deviceLocale : preference;
+    let response: Response;
     try {
-      const next = await api<LiveSnapshot>(`/api/live/${roomCode}/state`);
+      response = await fetch(`${BASE}/api/live/${roomCode}/state`, {
+        headers: {
+          'accept-language': locale === 'de' ? 'de' : 'en',
+          'x-lq-locale': preference,
+          'x-lq-device-locale': deviceLocale,
+          ...(etagRef.current ? { 'if-none-match': etagRef.current } : {}),
+        },
+      });
+    } catch {
+      throw new ApiError(0, 'offline', locale === 'de' ? 'Keine Verbindung.' : 'No connection.');
+    }
+    if (response.status === 304) return { notModified: true as const };
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new ApiError(response.status, body?.error ?? 'error', body?.message ?? (locale === 'de' ? `Fehler ${response.status}` : `Request failed (${response.status})`));
+    }
+    etagRef.current = response.headers.get('etag');
+    return { notModified: false as const, snapshot: body as LiveGuestSnapshot };
+  }, []);
+
+  const fetchState = useCallback(async (roomCode: string) => {
+    if (transport === 'guest') {
+      const state = await readGuestState(roomCode);
       if (!mountedRef.current) return;
-      applySnapshot(next);
-      if (esRef.current?.readyState !== EventSource.OPEN && isOpenPhase(next.phase)) {
-        setConnection('polling');
-      }
+      if (!state.notModified) applySnapshot(state.snapshot);
+      lastEventAtRef.current = Date.now();
+      failureCountRef.current = 0;
+      setConnection('live');
+      return;
+    }
+    const next = await api<LiveSnapshot>(`/api/live/${roomCode}/host-state`);
+    if (!mountedRef.current) return;
+    applySnapshot(next);
+    if (esRef.current?.readyState !== EventSource.OPEN && isOpenPhase(next.phase)) setConnection('polling');
+  }, [applySnapshot, readGuestState, transport]);
+
+  const pollGuest = useCallback(async (roomCode: string, immediate = false) => {
+    if (transport !== 'guest' || !isOpenPhase(phaseRef.current)) return;
+    if (immediate) stopPolling();
+    try {
+      await fetchState(roomCode);
+      if (!mountedRef.current || !isOpenPhase(phaseRef.current)) return;
+      const delay = livePollDelayMs(phaseRef.current ?? 'lobby');
+      pollTimerRef.current = window.setTimeout(() => void pollGuest(roomCode), delay);
     } catch (err) {
       if (!mountedRef.current) return;
       if (err instanceof ApiError && err.status === 410) {
         setConnection('gone');
         stopPolling();
-        closeStream();
-      } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        setConnection('offline');
+        return;
       }
+      failureCountRef.current += 1;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) setConnection('offline');
+      else setConnection('reconnecting');
+      const delay = livePollDelayMs(phaseRef.current ?? 'lobby', failureCountRef.current);
+      pollTimerRef.current = window.setTimeout(() => void pollGuest(roomCode), delay);
     }
-  }, [applySnapshot, closeStream, stopPolling]);
+  }, [fetchState, stopPolling, transport]);
 
   const startPolling = useCallback((roomCode: string) => {
     if (pollTimerRef.current !== null || !isOpenPhase(phaseRef.current)) return;
-    void fetchState(roomCode);
-    pollTimerRef.current = window.setInterval(() => {
-      if (!isOpenPhase(phaseRef.current)) {
-        stopPolling();
-        return;
-      }
-      void fetchState(roomCode);
-    }, POLL_INTERVAL_MS);
-  }, [fetchState, stopPolling]);
+    if (transport === 'guest') {
+      void pollGuest(roomCode);
+      return;
+    }
+    void fetchState(roomCode).catch(() => undefined);
+    pollTimerRef.current = window.setTimeout(() => {
+      pollTimerRef.current = null;
+      if (isOpenPhase(phaseRef.current)) startPolling(roomCode);
+    }, livePollDelayMs(phaseRef.current ?? 'lobby'));
+  }, [fetchState, pollGuest, transport]);
 
   const openStream = useCallback((roomCode: string) => {
+    if (transport === 'guest') return;
     closeStream();
     if (phaseRef.current && !isOpenPhase(phaseRef.current)) return;
 
@@ -151,16 +192,22 @@ export function useLiveRoom(code: string | null, initialSnapshot: LiveSnapshot |
       setConnection(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'polling');
       startPolling(roomCode);
     };
-  }, [applySnapshot, closeStream, startPolling, stopPolling]);
+  }, [applySnapshot, closeStream, startPolling, stopPolling, transport]);
 
   const syncNow = useCallback(() => {
     if (!code) return;
-    void fetchState(code);
+    if (transport === 'guest') {
+      failureCountRef.current = 0;
+      setConnection('reconnecting');
+      void pollGuest(code, true);
+      return;
+    }
+    void fetchState(code).catch(() => undefined);
     if (isOpenPhase(phaseRef.current) && (!esRef.current || esRef.current.readyState === EventSource.CLOSED)) {
       setConnection('reconnecting');
       openStream(code);
     }
-  }, [code, fetchState, openStream]);
+  }, [code, fetchState, openStream, pollGuest, transport]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -170,40 +217,45 @@ export function useLiveRoom(code: string | null, initialSnapshot: LiveSnapshot |
       return;
     }
 
+    etagRef.current = null;
+    failureCountRef.current = 0;
     lastEventAtRef.current = Date.now();
+    setConnection(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'connecting');
     if (!phaseRef.current || isOpenPhase(phaseRef.current)) {
-      setConnection(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'connecting');
-      openStream(code);
+      if (transport === 'guest') void pollGuest(code, true);
+      else openStream(code);
     }
 
-    watchdogRef.current = window.setInterval(() => {
-      if (!isOpenPhase(phaseRef.current)) return;
-      const stale = Date.now() - lastEventAtRef.current > HEARTBEAT_TIMEOUT_MS;
-      if (stale) {
-        setConnection(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'polling');
-        startPolling(code);
-        if (!esRef.current || esRef.current.readyState === EventSource.CLOSED) {
-          openStream(code);
+    if (transport === 'host') {
+      watchdogRef.current = window.setInterval(() => {
+        if (!isOpenPhase(phaseRef.current)) return;
+        const stale = Date.now() - lastEventAtRef.current > HEARTBEAT_TIMEOUT_MS;
+        if (stale) {
+          setConnection(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'polling');
+          startPolling(code);
+          if (!esRef.current || esRef.current.readyState === EventSource.CLOSED) openStream(code);
         }
-      }
-    }, 5_000);
+      }, 5_000);
+    }
 
     const onOnline = () => {
       if (!isOpenPhase(phaseRef.current)) return;
       setConnection('reconnecting');
-      void fetchState(code);
-      openStream(code);
+      if (transport === 'guest') void pollGuest(code, true);
+      else {
+        void fetchState(code).catch(() => undefined);
+        openStream(code);
+      }
     };
     const onOffline = () => {
-      if (!isOpenPhase(phaseRef.current)) return;
-      setConnection('offline');
+      if (isOpenPhase(phaseRef.current)) setConnection('offline');
     };
     const onVisibility = () => {
-      if (document.visibilityState === 'visible' && isOpenPhase(phaseRef.current)) {
-        void fetchState(code);
-        if (!esRef.current || esRef.current.readyState !== EventSource.OPEN) {
-          openStream(code);
-        }
+      if (document.visibilityState !== 'visible' || !isOpenPhase(phaseRef.current)) return;
+      if (transport === 'guest') void pollGuest(code, true);
+      else {
+        void fetchState(code).catch(() => undefined);
+        if (!esRef.current || esRef.current.readyState !== EventSource.OPEN) openStream(code);
       }
     };
 
@@ -223,7 +275,7 @@ export function useLiveRoom(code: string | null, initialSnapshot: LiveSnapshot |
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [code, closeStream, fetchState, openStream, startPolling, stopPolling]);
+  }, [code, closeStream, fetchState, openStream, pollGuest, startPolling, stopPolling, transport]);
 
   return { snapshot, clockOffsetMs, connection, syncNow, applySnapshot };
 }

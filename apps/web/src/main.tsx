@@ -28,8 +28,12 @@ restoreTheme();
 // Sounds/Haptik nach Mitteilungen und Hintergrund wiederbeleben (iOS)
 initAudioLifecycle();
 
-// Service Worker nur im Web (nicht in der Capacitor-App)
-if (!isNative) registerSW({ immediate: true });
+const basePath = new URL(import.meta.env.BASE_URL, location.origin).pathname.replace(/\/$/, '');
+const appPath = location.pathname.slice(basePath.length) || '/';
+const isLiveRoute = /^\/?live(?:\/|$)/.test(appPath);
+
+// Service Worker nur im Web (nicht in der Capacitor-App oder auf Live-Routen).
+if (!isNative && !isLiveRoute) registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

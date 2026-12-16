@@ -1,7 +1,7 @@
 import { Link } from 'wouter';
-import type { LiveSnapshot } from '@lernquest/shared';
+import type { LiveGuestSnapshot } from '@lernquest/shared';
 import { Icon } from '../../components/icons.tsx';
-import { Card, Pill } from '../../components/ui.tsx';
+import { Card, Pill } from './LiveUI.tsx';
 import { useLiveT } from '../../i18n/features/live.ts';
 import { ConnectionBadge } from './ConnectionBadge.tsx';
 import { formatCodeSpaced } from './live.ts';
@@ -14,7 +14,7 @@ export function GuestLobby({
   onRetryConnection,
 }: {
   alias: string;
-  snapshot: LiveSnapshot;
+  snapshot: LiveGuestSnapshot;
   connection: LiveConnectionState;
   onRetryConnection: () => void;
 }) {

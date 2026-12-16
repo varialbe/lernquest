@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import type { LiveSnapshot } from '@lernquest/shared';
+import type { LiveGuestSnapshot } from '@lernquest/shared';
 import { Icon } from '../../components/icons.tsx';
 import { Markdown } from '../../components/Markdown.tsx';
-import { Button, Card, Pill, ProgressBar } from '../../components/ui.tsx';
+import { Button, Card, Pill, ProgressBar } from './LiveUI.tsx';
 import { useLiveT } from '../../i18n/features/live.ts';
 import { ConnectionBadge, useCountdown } from './ConnectionBadge.tsx';
 import { LiveDiagram } from './LiveDiagram.tsx';
@@ -22,7 +22,7 @@ export function GuestRound({
   onRetryConnection,
 }: {
   alias: string;
-  snapshot: LiveSnapshot;
+  snapshot: LiveGuestSnapshot;
   clockOffsetMs: number;
   connection: LiveConnectionState;
   submittedSelection: string[] | null;

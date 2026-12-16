@@ -20,21 +20,33 @@ export function liveRoutes(app: FastifyInstance, db: DB) {
     return live.create(req.user.id, body.questionIds);
   });
 
-  app.post('/api/live/:code/join', HighVolume, async (req) => {
+  app.post('/api/live/:code/join', HighVolume, async (req, reply) => {
     const { code } = CodeParams.parse(req.params);
     const body = LiveJoinReq.parse(req.body ?? {});
+    reply.header('connection', 'close').header('cache-control', 'no-store');
     return live.join(code, req.ip, body.playerKey);
   });
 
-  app.post('/api/live/:code/answer', HighVolume, async (req) => {
+  app.post('/api/live/:code/answer', HighVolume, async (req, reply) => {
     const { code } = CodeParams.parse(req.params);
     const body = LiveAnswerReq.parse(req.body);
+    reply.header('connection', 'close').header('cache-control', 'no-store');
     return live.answer(code, req.ip, body);
   });
 
-  app.get('/api/live/:code/state', HighVolume, async (req) => {
+  app.get('/api/live/:code/state', HighVolume, async (req, reply) => {
     const { code } = CodeParams.parse(req.params);
-    return live.state(code, req.ip);
+    reply.header('connection', 'close').header('cache-control', 'no-store');
+    const ifNoneMatch = Array.isArray(req.headers['if-none-match']) ? req.headers['if-none-match'].join(',') : req.headers['if-none-match'];
+    const result = live.guestState(code, req.ip, ifNoneMatch);
+    reply.header('etag', result.etag);
+    if (!result.snapshot) return reply.code(304).send();
+    return result.snapshot;
+  });
+
+  app.get('/api/live/:code/host-state', { ...auth, ...HighVolume }, async (req) => {
+    const { code } = CodeParams.parse(req.params);
+    return live.hostState(code, req.ip, req.user.id);
   });
 
   app.get('/api/live/:code/events', HighVolume, async (req, reply) => {

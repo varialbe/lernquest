@@ -1,0 +1,16 @@
+# Vorschlag für die drei SSL-vHosts. Nicht global aktivieren oder ungeprüft anwenden.
+# Die kurzen Gast-Requests schließen die Client-Verbindung und geben den prefork-Prozess frei.
+SetEnvIf Request_URI "^/(lernen/)?api/live/" nokeepalive
+
+# lern.varialbe.xyz und lernquest.app: vor der allgemeinen ProxyPass /api/-Regel einfügen.
+# SSE des Hosts erhält einen längeren Timeout; der Server sendet alle 15 s einen Heartbeat.
+ProxyPass        /api/live/ http://127.0.0.1:3460/api/live/ flushpackets=on timeout=90
+ProxyPassReverse /api/live/ http://127.0.0.1:3460/api/live/
+
+# mateenbatt.de/lernen: vor ProxyPass /lernen/api/ einfügen.
+ProxyPass        /lernen/api/live/ http://127.0.0.1:3460/api/live/ flushpackets=on timeout=90
+ProxyPassReverse /lernen/api/live/ http://127.0.0.1:3460/api/live/
+
+# mod_proxy_http (HTTP-Backend) ignoriert flushpackets laut Apache-Dokumentation derzeit;
+# die Option ist hier als gewünschte SSE-Flush-Konfiguration dokumentiert. Fastify flushHeaders()
+# und die einzelnen SSE-Schreibvorgänge bleiben aktiv. Kompression/Proxy-Cache für SSE vermeiden.
