@@ -37,6 +37,7 @@ const Community = lazy(() => import('./pages/Community.tsx'));
 const LiveHost = lazy(() => import('./pages/LiveHost.tsx'));
 const LiveJoin = lazy(() => import('./pages/LiveJoin.tsx'));
 const Demo = lazy(() => import('./pages/Demo.tsx'));
+const GlobalSearch = lazy(() => import('./features/search/GlobalSearch.tsx'));
 const Quiz = lazy(() => import('./pages/Quiz.tsx').then((module) => ({ default: module.Quiz })));
 
 /** Jede Runde bekommt beim Öffnen eine neue Server-Runde (eigener Query-Key pro Aufruf). */
@@ -161,8 +162,9 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
   if (me?.user.mustChangePassword) return <ChangePassword forced onDone={onLogin} username={me.user.username} />;
 
   return (
-    <Suspense fallback={<Spinner />}>
-      <Switch>
+    <>
+      <Suspense fallback={<Spinner />}>
+        <Switch>
         <Route path="/" component={Home} />
         <Route path="/reset">
           <ResetPassword onLogin={onLogin} />
@@ -217,7 +219,11 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         <Route>
           <Redirect to="/" />
         </Route>
-      </Switch>
-    </Suspense>
+        </Switch>
+      </Suspense>
+      <Suspense fallback={null}>
+        <GlobalSearch />
+      </Suspense>
+    </>
   );
 }
