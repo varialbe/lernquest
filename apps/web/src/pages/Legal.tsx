@@ -108,7 +108,7 @@ export function Datenschutz() {
           <p>LernQuest processes account details, learning progress and settings to provide the app. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. You can change your language preference in your profile. The German version is legally binding.</p>
         </section>
       )}
-      <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest (Web-App unter lern.varialbe.xyz und mateenbatt.de/lernen sowie die iOS-App) verarbeitet, wozu und wie lange.</p>
+      <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest (Web-App unter lernquest.app, lern.varialbe.xyz und mateenbatt.de/lernen sowie die iOS-App) verarbeitet, wozu und wie lange.</p>
 
       <H>1. Verantwortlicher</H>
       <Address />

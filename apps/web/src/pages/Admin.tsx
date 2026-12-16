@@ -280,11 +280,12 @@ function InvitesTab({ flash }: { flash: (m: string) => void }) {
   const qc = useQueryClient();
   const { data } = useAdmin<Invite[]>('invites');
   const [uses, setUses] = useState(1);
+  const inviteUrl = (code: string) => `${location.origin}${import.meta.env.BASE_URL}register?code=${code}`;
   const create = useMutation({
     mutationFn: () => api<Invite>('/api/admin/invites', { method: 'POST', body: { maxUses: uses } }),
     onSuccess: (i) => {
       void qc.invalidateQueries({ queryKey: ['admin', 'invites'] });
-      void navigator.clipboard?.writeText(`${location.origin}/register?code=${i.code}`).then(() => flash('Einladungslink kopiert'));
+      void navigator.clipboard?.writeText(inviteUrl(i.code)).then(() => flash('Einladungslink kopiert'));
     },
   });
   const revoke = useMutation({ mutationFn: (code: string) => api(`/api/admin/invites/${code}`, { method: 'DELETE' }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'invites'] }) });
@@ -312,7 +313,7 @@ function InvitesTab({ flash }: { flash: (m: string) => void }) {
             <Pill className="bg-surface-2 text-muted">Widerrufen</Pill>
           ) : (
             <div className="flex gap-1">
-              <button aria-label="Link kopieren" className="rounded-xl p-2 text-muted hover:bg-surface-2" onClick={() => void navigator.clipboard?.writeText(`${location.origin}/register?code=${i.code}`).then(() => flash('Kopiert'))}>
+              <button aria-label="Link kopieren" className="rounded-xl p-2 text-muted hover:bg-surface-2" onClick={() => void navigator.clipboard?.writeText(inviteUrl(i.code)).then(() => flash('Kopiert'))}>
                 <Icon name="copy" />
               </button>
               <button className="rounded-xl px-2 font-black text-error" onClick={() => revoke.mutate(i.code)}>
