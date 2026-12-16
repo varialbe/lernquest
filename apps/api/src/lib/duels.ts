@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { DUEL, MODULE_INFO, petStage, type DuelPlayer, type DuelsResponse, type DuelSummary, type ModuleId, type Question, type RunStart } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
 import { duels, questions, quizRuns, userPets, users } from '../db/schema.ts';
