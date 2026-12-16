@@ -34,13 +34,10 @@ export default function Labs() {
   const items = discover.data?.modules.find((module) => module.id === selectedModule)?.items ?? [];
 
   return (
-    <Page width="wide" title={t('Labs')}>
-      <header className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div>
-          <p className="mb-1 font-mono text-xs font-semibold tracking-wide text-primary-text">{t('INTERAKTIVE EXPERIMENTE')}</p>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t('Labs')}</h1>
-        </div>
-        <p className="max-w-[35rem] pb-1 text-sm leading-6 text-muted sm:text-base">
+    <Page width="wide" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Labs')}</h1>}>
+      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <p className="font-mono text-xs font-semibold tracking-wide text-primary-text">{t('INTERAKTIVE EXPERIMENTE')}</p>
+        <p className="max-w-[35rem] text-sm leading-6 text-muted sm:text-base">
           <span className="sm:hidden">{t('Probiere Wege, Code und Cache direkt aus.')}</span>
           <span className="hidden sm:inline">{t('Teste Ideen direkt: Wege finden, Code verfolgen und Speicherzugriffe verstehen.')}</span>
         </p>

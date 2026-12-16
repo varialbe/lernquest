@@ -113,7 +113,6 @@ export function Scene3Quiz() {
           <div className={`rounded-[16px] border border-line bg-surface ${phase === 'answering' ? 'p-4' : 'px-4 py-2.5'}`}>
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <Pill tone="ds">DS · VO 15</Pill>
-              <span className="font-mono text-xs text-muted">{q.id}</span>
             </div>
 
             <Markdown

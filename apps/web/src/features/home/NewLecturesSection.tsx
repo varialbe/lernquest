@@ -30,7 +30,7 @@ export function NewLecturesSection({ items }: { items: LatestUnitItem[] }) {
               <div className="flex flex-wrap items-center gap-2">
                 <Pill tone={PILL_TONE[item.module]}>{item.module}</Pill>
                 <span className="font-mono text-[13px] font-medium text-muted">
-                  {t('Unit {number}', { number: item.unit.number })}
+                  {t('Vorlesung {number}', { number: item.unit.number })}
                 </span>
                 {item.unit.isNew && <Pill tone="primary">{t('Neu')}</Pill>}
               </div>

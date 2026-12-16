@@ -108,28 +108,17 @@ export default function ExamSetup() {
   return (
     <Page
       width="wide"
-      title={t('Klausur vorbereiten')}
-      topLeft={
-        <Link href="/train" className="inline-flex items-center gap-1 font-display text-lg font-bold text-ink hover:text-primary-text">
-          <Icon name="chevronLeft" size={20} />
-          <span>{t('Klausur vorbereiten')}</span>
-        </Link>
-      }
+      title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Klausur vorbereiten')}</h1>}
     >
       <div className="w-full space-y-4 [[class~=max-w-xl]>&]:relative [[class~=max-w-xl]>&]:left-1/2 [[class~=max-w-xl]>&]:w-[min(calc(100vw-2.5rem),1080px)] [[class~=max-w-xl]>&]:-translate-x-1/2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <Link
-              href="/train"
-              className="hidden items-center gap-1 text-[13px] font-semibold text-muted transition-colors hover:text-ink md:inline-flex"
-            >
-              <Icon name="chevronLeft" size={16} />
-              {t('Zurück zum Training')}
-            </Link>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-              {t('Klausur vorbereiten')}
-            </h1>
-          </div>
+          <Link
+            href="/train"
+            className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
+          >
+            <Icon name="chevronLeft" size={16} />
+            {t('Zurück zum Training')}
+          </Link>
           <Segmented
             value={mod}
             onChange={changeModule}

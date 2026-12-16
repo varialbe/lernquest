@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { LevelNode, ModuleId, UnitNode } from '@lernquest/shared';
 import { Link } from 'wouter';
 import { Icon } from '../../components/icons.tsx';
@@ -29,9 +30,11 @@ export function UnitHeader({
   onToggleExpand: () => void;
 }) {
   const t = usePathT();
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const motif = matchUnitMotif(unit);
   const counts = levelCountSummary(levels);
   const numLabel = String(unit.number).padStart(2, '0');
+  const isLongSummary = Boolean(unit.summary && unit.summary.length > 140);
   const levelsSummary =
     counts.praxis > 0
       ? t('{learning} Lernlevel · {praxis} Praxislevel', { learning: counts.learning, praxis: counts.praxis })
@@ -71,9 +74,25 @@ export function UnitHeader({
           </h2>
 
           {expanded && unit.summary && (
-            <p className="mt-1 text-[15px] leading-relaxed text-muted sm:text-base">
-              <MathText text={unit.summary} />
-            </p>
+            <div className="mt-1">
+              <p
+                className={`text-[15px] leading-relaxed text-muted sm:text-base ${
+                  isLongSummary && !summaryOpen ? 'line-clamp-3' : ''
+                }`}
+              >
+                <MathText text={unit.summary} />
+              </p>
+              {isLongSummary && (
+                <button
+                  type="button"
+                  onClick={() => setSummaryOpen((v) => !v)}
+                  aria-expanded={summaryOpen}
+                  className="mt-1 text-[13px] font-semibold text-primary-text hover:underline"
+                >
+                  {summaryOpen ? t('Weniger anzeigen') : t('Mehr anzeigen')}
+                </button>
+              )}
+            </div>
           )}
         </div>
 

@@ -13,21 +13,21 @@ function cellClass(
   wayIndex: number,
   highlight: HighlightProps,
 ): string {
-  const base = line.valid ? 'bg-surface border-line' : 'bg-surface-2/60 border-line';
+  const base = line.valid ? 'bg-surface' : 'bg-surface-2/40';
   if (!highlight) return base;
   const { phase, result } = highlight;
-  if (result.parts.set !== setIndex) return `${base} opacity-75`;
+  if (result.parts.set !== setIndex) return `${base} opacity-70`;
   const isTargetWay = result.way === wayIndex;
-  if (phase === 0) return 'border-primary/70 bg-primary-soft/35';
+  if (phase === 0) return 'bg-primary-soft/35';
   if (phase === 1) {
-    return line.valid ? 'border-primary bg-primary-soft/55' : 'border-line bg-surface-2/70';
+    return line.valid ? 'bg-primary-soft/50' : 'bg-surface-2/60';
   }
   if (phase === 2) {
-    if (!isTargetWay) return 'border-line bg-surface/60 opacity-80';
-    return result.hit ? 'border-success bg-success-soft' : 'border-error bg-error-soft';
+    if (!isTargetWay) return 'bg-surface/60 opacity-75';
+    return result.hit ? 'bg-success-soft/80' : 'bg-error-soft/80';
   }
   if (isTargetWay) {
-    return result.hit ? 'border-success bg-success-soft/75' : 'border-primary bg-primary-soft/70';
+    return result.hit ? 'bg-success-soft/70' : 'bg-primary-soft/65';
   }
   return base;
 }
@@ -54,7 +54,7 @@ export function CacheTable({
     return (
       <div
         key={wayIndex}
-        className={`rounded-lg border px-2 py-1 lg:py-0.5 transition-colors duration-200 motion-reduce:transition-none ${cellClass(line, setIndex, wayIndex, highlight)}`}
+        className={`rounded-md px-2 py-1 lg:py-0.5 transition-colors duration-200 motion-reduce:transition-none ${useGridWays ? 'border border-line ' : ''}${cellClass(line, setIndex, wayIndex, highlight)}`}
       >
         <div className="flex items-center justify-between gap-2 text-[13px] leading-tight">
           <span className="shrink-0 whitespace-nowrap font-mono font-bold text-muted">
@@ -109,31 +109,31 @@ export function CacheTable({
 
   return (
     <div
-      className={`overflow-x-auto ${!compact && state.sets.length > 4 ? 'lg:max-h-[215px] lg:overflow-y-auto' : ''}`}
+      className={`overflow-x-auto rounded-xl border border-line ${!compact && state.sets.length > 4 ? 'lg:max-h-[215px] lg:overflow-y-auto' : ''}`}
       aria-label={t('Cache-Zeilen')}
     >
-      <table className={`w-full border-separate border-spacing-x-1.5 border-spacing-y-1 lg:border-spacing-y-0.5 text-left ${config.ways >= 4 ? 'min-w-[30rem]' : ''}`}>
+      <table className={`w-full border-collapse text-left ${config.ways >= 4 ? 'min-w-[30rem]' : ''}`}>
         <thead>
-          <tr className="text-[13px] font-semibold text-muted">
-            <th className="w-11 pb-0.5 pl-1 lg:pb-0">{t('Set')}</th>
+          <tr className="border-b border-line bg-surface-2/50 text-[13px] font-semibold text-muted">
+            <th className="w-11 px-2.5 py-1.5">{t('Set')}</th>
             {Array.from({ length: config.ways }, (_, way) => (
-              <th key={way} className="pb-0.5 lg:pb-0">{t('Weg {way}', { way })}</th>
+              <th key={way} className="border-l border-line px-2.5 py-1.5">{t('Weg {way}', { way })}</th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-line">
           {state.sets.map((set, setIndex) => {
             const setActive = highlight !== null && highlight.result.parts.set === setIndex;
             return (
               <tr key={setIndex}>
                 <th
                   scope="row"
-                  className={`whitespace-nowrap pl-1 font-mono text-sm font-bold ${setActive ? 'text-primary' : 'text-muted'}`}
+                  className={`whitespace-nowrap px-2.5 py-1 font-mono text-sm font-bold ${setActive ? 'text-primary-text' : 'text-muted'}`}
                 >
                   {setIndex}
                 </th>
                 {set.map((line, wayIndex) => (
-                  <td key={wayIndex} className="align-top">
+                  <td key={wayIndex} className="border-l border-line p-1 align-top">
                     {renderLine(line, setIndex, wayIndex)}
                   </td>
                 ))}

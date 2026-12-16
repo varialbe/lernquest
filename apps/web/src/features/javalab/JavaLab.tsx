@@ -295,8 +295,10 @@ export function JavaLab({ publicPage = false }: { publicPage?: boolean }) {
             <span className="rounded-md bg-eip-soft px-2 py-0.5 text-[13px] font-bold text-eip-text">
               {t('EIP · Java')}
             </span>
-            <h1 className="font-display text-xl font-black leading-6 text-ink sm:text-2xl">{t('Java-Labor')}</h1>
-            <p className="hidden text-sm text-muted 2xl:inline">{localized(lab.description, locale)}</p>
+            {publicPage && (
+              <h1 className="font-display text-xl font-bold leading-6 text-ink sm:text-2xl">{t('Java-Labor')}</h1>
+            )}
+            <p className={publicPage ? 'hidden text-sm text-muted 2xl:inline' : 'text-sm text-muted'}>{localized(lab.description, locale)}</p>
           </div>
         </div>
 
@@ -436,7 +438,7 @@ export function JavaLab({ publicPage = false }: { publicPage?: boolean }) {
   return publicPage ? (
     <PublicPage width="full">{content}</PublicPage>
   ) : (
-    <Page width="full" title={t('Java-Labor')}>
+    <Page width="full" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Java-Labor')}</h1>}>
       {content}
     </Page>
   );

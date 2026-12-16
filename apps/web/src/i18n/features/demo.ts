@@ -34,7 +34,7 @@ const en = {
   'Typische Hürde beim Nachlesen': 'Typical hurdle while reading',
   'Alle Symbole stehen auf dem Blatt – aber ob man $d(s,t)$ am konkreten Graphen sicher bestimmt und welche Vorlesungsgrundlage noch wackelt, bleibt offen.':
     'All symbols are on the page — yet whether you can determine $d(s,t)$ on a concrete graph and which earlier concept is still shaky remains hidden.',
-  'Sitzungspause: Weiter zu LernQuest →': 'Next: How LernQuest turns this into active practice →',
+  'So geht es mit LernQuest weiter': 'How LernQuest takes it from here',
 
   // Szene 2: Produkt
   'Drei Module, ein Lernsystem': 'Three modules, one learning system',

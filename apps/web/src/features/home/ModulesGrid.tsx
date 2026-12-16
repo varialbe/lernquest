@@ -86,7 +86,7 @@ export function ModulesGrid({
                   <span className="min-w-0 truncate">
                     {m.currentUnit ? (
                       <>
-                        {t('Unit {number}', { number: m.currentUnit.number })}:{' '}
+                        {t('Vorlesung {number}', { number: m.currentUnit.number })}:{' '}
                         <MathText text={m.currentUnit.title} />
                       </>
                     ) : (

@@ -74,7 +74,8 @@ export function Scene1Problem() {
             </div>
           </div>
           <Button size="sm" variant="primary" onClick={nextScene} className="shrink-0">
-            {t('Sitzungspause: Weiter zu LernQuest →')}
+            {t('So geht es mit LernQuest weiter')}
+            <Icon name="arrowRight" size={15} />
           </Button>
         </div>
       </article>

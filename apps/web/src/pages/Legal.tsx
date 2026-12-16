@@ -28,7 +28,7 @@ function LegalLayout({ title, children }: { title: string; children: ReactNode }
   const { locale } = useLocale();
   return (
     <div className="min-h-dvh bg-bg">
-      <header className="safe-top sticky top-0 z-20 border-b-2 border-line bg-bg/95 backdrop-blur">
+      <header className="safe-top sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-3">
           <button onClick={() => (history.length > 1 ? history.back() : navigate('/'))} aria-label={locale === 'en' ? 'Back' : 'Zurück'} className="rounded-xl p-1.5 text-muted hover:bg-surface-2">
             <Icon name="chevronLeft" size={26} weight={2.8} />
@@ -67,7 +67,7 @@ export function Impressum() {
   return (
     <LegalLayout title="Impressum">
       {locale === 'en' && (
-        <section className="rounded-2xl border-2 border-line bg-surface p-4">
+        <section className="rounded-2xl border border-line bg-surface p-4">
           <H>English summary</H>
           <p>LernQuest is a private, non-commercial learning project for students. The operator and responsible person is {OWNER.name}, {OWNER.street}, {OWNER.city}. Email: <Mail />. The German version is legally binding.</p>
         </section>
@@ -82,7 +82,7 @@ export function Impressum() {
       <p>LernQuest ist ein privates, nicht-kommerzielles Lernprojekt für Studierende. Es gibt keine Werbung und keine kostenpflichtigen Angebote.</p>
       <H>Haftung für Inhalte</H>
       <p>
-        Die Quizfragen werden automatisiert mit KI aus eigenen Vorlesungsmitschriften erzeugt und maschinell geprüft. Trotz Sorgfalt können Fehler enthalten sein. Die Inhalte ersetzen keine Vorlesung, kein Skript und keine offizielle Prüfungsvorbereitung. Fehlerhafte Fragen
+        Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade mit KI-Unterstützung erstellt und fachlich wie technisch geprüft. Trotz Sorgfalt können Fehler enthalten sein. Die Inhalte ersetzen keine Vorlesung, kein Skript und keine offizielle Prüfungsvorbereitung. Fehlerhafte Fragen
         kannst du in der App melden.
       </p>
       <H>Haftung für Links</H>
@@ -103,7 +103,7 @@ export function Datenschutz() {
   return (
     <LegalLayout title="Datenschutz">
       {locale === 'en' && (
-        <section className="rounded-2xl border-2 border-line bg-surface p-4">
+        <section className="rounded-2xl border border-line bg-surface p-4">
           <H>English summary</H>
           <p>LernQuest processes account details, learning progress and settings to provide the app. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. A running study timer is saved locally so it can continue after reloading; it is deleted when finished or discarded. You can change your language preference in your profile. The German version is legally binding.</p>
         </section>
@@ -219,7 +219,7 @@ export function Datenschutz() {
 
       <H>12. Erstellung der Lerninhalte</H>
       <p>
-        Die Quizfragen werden aus den Vorlesungsmitschriften des Betreibers mit einem KI-Dienst (OpenAI) erzeugt und geprüft. Dabei werden <strong>keine</strong> Daten von Nutzerinnen und Nutzern übertragen. Betriebsmeldungen der Generierung erhält nur der Betreiber
+        Aus Vorlesungsmitschriften und den dazugehörigen Folien werden Übungen, Karteikarten und Lernpfade mithilfe eines KI-Dienstes (OpenAI) erstellt und geprüft. Dabei werden <strong>keine</strong> Daten von Nutzerinnen und Nutzern übertragen. Technische Statusmeldungen zur Inhaltserstellung erhält nur der Betreiber
         per Telegram, ebenfalls ohne Nutzerdaten.
       </p>
 

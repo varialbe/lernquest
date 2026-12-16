@@ -61,6 +61,7 @@ export function Scene2Product() {
             profile={profile}
             dueCards={dueCards}
             activeModule={activeModule}
+            compact
           />
         </aside>
       </div>

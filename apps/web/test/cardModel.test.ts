@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardsOverview, KnowledgeEntryState, KnowledgeModuleResponse } from '@lernquest/shared';
-import { cardSessionHref, filterCardUnits, getCardCounts, parseCardRound, restoreCardQueue } from './cardModel.ts';
+import { cardSessionHref, filterCardUnits, getCardCounts, parseCardRound, restoreCardQueue } from '../src/features/cards/cardModel.ts';
 
 const units = [
   { unitId: 'ds-01', unitNumber: 1, unitTitle: 'Mengen', overview: null, entries: [{ id: 'ds-01-k01' }, { id: 'ds-01-k02' }, { id: 'ds-01-k03' }, { id: 'ds-01-k04' }] },

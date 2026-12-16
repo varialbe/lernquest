@@ -16,7 +16,7 @@ const en = {
 
   'Nächstes Level': 'Next level',
   Wiederholen: 'Practise again',
-  'Unit {number}': 'Unit {number}',
+  'Vorlesung {number}': 'Lecture {number}',
   '{count} Fragen': '{count} questions',
   'ca. {minutes} Min': 'about {minutes} min',
   Weiterlernen: 'Continue learning',

@@ -67,17 +67,16 @@ function GraphPreview({ color }: { color: string }) {
   const reduced = useReducedMotion();
   return (
     <svg viewBox="0 0 260 160" className="h-auto w-full overflow-visible">
-      <path d="M38 81 86 43 136 80 190 44M38 81l48 39 50-40 54 42M86 43l0 77M136 80l0 42M190 44v77" fill="none" stroke="var(--c-border-strong)" strokeWidth="2" />
+      <path d="M38 81 86 43 136 80 190 44M38 81l48 39 50-40 54 42M86 43l0 77M190 44v77" fill="none" stroke="var(--c-border-strong)" strokeWidth="2" />
       <motion.path d="M38 81 86 43 136 80 190 44" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeDasharray="5 5" animate={reduced ? { opacity: 1 } : { opacity: [0.55, 1, 0.55] }} transition={reduced ? { duration: 0 } : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
       {[
-        [38, 81, 's'], [86, 43, '1'], [136, 80, '2'], [190, 44, 't'], [86, 120, '3'], [190, 122, '4'],
+        [38, 81, 's'], [86, 43, 'a'], [136, 80, 'b'], [190, 44, 't'], [86, 120, 'c'], [190, 122, 'd'],
       ].map(([x, y, label]) => (
         <g key={label}>
           <circle cx={x as number} cy={y as number} r="15" fill="var(--c-surface)" stroke={label === 's' || label === 't' ? color : 'var(--c-border-strong)'} strokeWidth="2" />
           <text x={x as number} y={(y as number) + 4} textAnchor="middle" fill="var(--c-text)" fontFamily="var(--font-mono)" fontSize="11" fontWeight="600">{label}</text>
         </g>
       ))}
-      <motion.circle cx="136" cy="80" r="4" fill={color} animate={reduced ? { opacity: 1 } : { opacity: [0, 1, 0] }} transition={reduced ? { duration: 0 } : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
     </svg>
   );
 }

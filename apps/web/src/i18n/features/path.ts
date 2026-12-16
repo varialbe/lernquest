@@ -17,7 +17,7 @@ const en = {
   'Vorlesungsübersicht': 'Lecture overview',
   '{done} von {total} abgeschlossen': '{done} of {total} completed',
   '{pct} % geschafft': '{pct}% completed',
-  'Unit {number}': 'Unit {number}',
+  'Vorlesung {number}': 'Lecture {number}',
   '{learning} Lernlevel · {praxis} Praxislevel': '{learning} learning levels · {praxis} real-world level',
   '{learning} Lernlevel': '{learning} learning levels',
   Neu: 'New',
@@ -51,6 +51,8 @@ const en = {
   'Suche zurücksetzen': 'Clear search',
   'Alle aufklappen': 'Expand all',
   'Abgeschlossene einklappen': 'Collapse completed',
+  'Mehr anzeigen': 'Show more',
+  'Weniger anzeigen': 'Show less',
 } as const;
 
 export const { useT: usePathT, text: pathText } = createFeatureT(en);

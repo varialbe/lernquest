@@ -2,7 +2,7 @@ import { canonicalEntryId, type ModuleId } from '@lernquest/shared';
 import { useEffect, useState } from 'react';
 import { Icon } from '../../components/icons.tsx';
 import { Markdown } from '../../components/Markdown.tsx';
-import { MathText } from '../../components/MathText.tsx';
+import { MathText, plainMath } from '../../components/MathText.tsx';
 import { Button, Pill } from '../../components/ui.tsx';
 import { knowledgeKindLabel } from '../../i18n/catalog.ts';
 import { useKnowledgeT } from '../../i18n/features/knowledge.ts';
@@ -31,6 +31,7 @@ export function EntryDetail({
   onOpenInLibrary,
   graphReasons,
   isTargetInGraph,
+  onStartUnfold,
   defaultPracticeOpen = false,
 }: {
   item: IndexedKnowledgeEntry;
@@ -48,6 +49,7 @@ export function EntryDetail({
   onOpenInLibrary?: (id: string) => void;
   graphReasons?: { usedFor: NodeReasonItem[]; requires: NodeReasonItem[] } | null;
   isTargetInGraph?: boolean;
+  onStartUnfold?: () => void;
   defaultPracticeOpen?: boolean;
 }) {
   const { locale } = useLocale();
@@ -176,9 +178,17 @@ export function EntryDetail({
               ))}
             </ul>
           ) : isTargetInGraph ? (
-            <p className="mt-1.5 text-sm text-ink">
-              {t('Schau dir an, worauf „{term}“ aufbaut.', { term: e.term })}
-            </p>
+            <div className="mt-1.5 space-y-2.5">
+              <p className="text-sm text-ink">
+                {t('Schau dir an, worauf „{term}“ aufbaut.', { term: plainMath(e.term) })}
+              </p>
+              {onStartUnfold && (
+                <Button size="sm" variant="primary" onClick={onStartUnfold}>
+                  <Icon name="sparkle" size={15} />
+                  {t('Von Grund auf erklären')}
+                </Button>
+              )}
+            </div>
           ) : null}
 
           {graphReasons.requires.length > 0 && (

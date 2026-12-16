@@ -149,7 +149,7 @@ export function HostStage({
 
             <div className={hasContext ? 'grid grid-cols-1 items-start gap-5 lg:grid-cols-12' : 'space-y-4'}>
               {question.context && (
-                <div className="lg:col-span-6">
+                <div className="lg:col-span-7">
                   <LiveDiagram
                     key={question.id}
                     context={question.context}
@@ -160,7 +160,7 @@ export function HostStage({
                 </div>
               )}
 
-              <div className={`${hasContext ? 'lg:col-span-6' : ''} flex flex-col gap-3`}>
+              <div className={`${hasContext ? 'lg:col-span-5' : ''} flex flex-col gap-3`}>
                 <div className={hasContext ? 'flex flex-col gap-2.5' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'}>
                   {question.options.map((opt, idx) => {
                     const letter = OPTION_LETTERS[idx] ?? String(idx + 1);

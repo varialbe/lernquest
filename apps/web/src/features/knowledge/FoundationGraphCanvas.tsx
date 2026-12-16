@@ -106,12 +106,12 @@ const KnowledgeGraphNode = memo(function KnowledgeGraphNode({ data }: NodeProps<
           data.onArrowNav(data.id, e.key);
         }
       }}
-      className={`pointer-events-auto group relative flex h-full w-full cursor-pointer items-center justify-between gap-2.5 rounded-[11px] border-[1.5px] px-3 py-1 text-left transition-[opacity,border-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${stateClasses} ${dashedClass} ${selectedRing} ${highlightRing} ${dimClass}`}
+      className={`pointer-events-auto group relative flex h-full w-full cursor-pointer items-center justify-between gap-2 rounded-[11px] border-[1.5px] px-2.5 py-1 text-left transition-[opacity,border-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${stateClasses} ${dashedClass} ${selectedRing} ${highlightRing} ${dimClass}`}
     >
       <Handle type="target" position={Position.Bottom} className="!h-1.5 !w-1.5 !border-0 !bg-transparent" isConnectable={false} />
       <Handle type="source" position={Position.Top} className="!h-1.5 !w-1.5 !border-0 !bg-transparent" isConnectable={false} />
 
-      <div className="min-w-0 flex-1 break-words text-[17px] font-semibold leading-[1.18] text-ink">
+      <div className="min-w-0 flex-1 break-words text-[21px] font-semibold leading-[1.15] text-ink">
         <MathText text={data.term} />
       </div>
 
@@ -439,11 +439,11 @@ function GraphInner({
         }
 
         // Desktop / Beamer: deterministisch direkt aus Layout-Maßen einpassen (ohne ResizeObserver-Verzögerung)
-        const padX = 20;
-        const padY = visibleNodes.length === 1 ? 56 : 12;
+        const padX = 8;
+        const padY = visibleNodes.length === 1 ? 48 : 6;
         const zoom = Math.max(
           0.35,
-          Math.min((rect.width - padX * 2) / boxW, (rect.height - padY * 2) / boxH, 1.05),
+          Math.min((rect.width - padX * 2) / boxW, (rect.height - padY * 2) / boxH, 1.15),
         );
         const x = rect.width / 2 - ((minX + maxX) / 2) * zoom;
         const yOffset = visibleNodes.length === 1 ? -28 : 0;

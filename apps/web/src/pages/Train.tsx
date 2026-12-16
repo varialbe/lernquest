@@ -52,17 +52,13 @@ export default function Train() {
   return (
     <Page
       width="wide"
-      title={t('Training')}
-      topLeft={<h1 className="font-display text-xl font-bold tracking-tight text-ink">{t('Training')}</h1>}
+      topLeft={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Training')}</h1>}
     >
       <div className="w-full space-y-4 [[class~=max-w-xl]>&]:relative [[class~=max-w-xl]>&]:left-1/2 [[class~=max-w-xl]>&]:w-[min(calc(100vw-2.5rem),1120px)] [[class~=max-w-xl]>&]:-translate-x-1/2">
         {/* Kopfzeile mit Modulumschalter */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="hidden font-display text-2xl font-bold tracking-tight text-ink md:block">
-              {t('Training')}
-            </h1>
-            <p className="text-[13px] text-muted md:text-sm">{MODULE_INFO[mod].name}</p>
+            <p className="text-sm font-medium text-muted">{MODULE_INFO[mod].name}</p>
           </div>
           <Segmented
             value={mod}

@@ -173,13 +173,7 @@ export default function Knowledge() {
   return (
     <Page
       width="full"
-      title={ct('Wissen')}
-      topLeft={
-        <Link href="/train" className="flex items-center gap-1 text-xl font-black">
-          <Icon name="chevronLeft" />
-          {ct('Wissen')}
-        </Link>
-      }
+      title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{ct('Wissen')}</h1>}
     >
       <div className="w-full md:[[class~=max-w-xl]>&]:relative md:[[class~=max-w-xl]>&]:left-1/2 md:[[class~=max-w-xl]>&]:w-[min(calc(100vw-2rem),1380px)] md:[[class~=max-w-xl]>&]:-translate-x-1/2">
         {/* Obere Steuerleiste: Modul + 3 Ansichten (Bibliothek | Wissensgraph | Karteikarten) */}

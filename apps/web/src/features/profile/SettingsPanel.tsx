@@ -38,7 +38,7 @@ function Switch({ checked, label, disabled, onClick }: { checked: boolean; label
       onClick={onClick}
       className={`relative h-8 w-14 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40 ${checked ? 'bg-primary' : 'bg-line-strong'}`}
     >
-      <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
+      <span className={`absolute left-0 top-1 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-7' : 'translate-x-1'}`} />
     </button>
   );
 }

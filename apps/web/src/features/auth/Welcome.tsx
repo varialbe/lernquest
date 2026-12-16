@@ -12,7 +12,7 @@ function KnowledgePreview() {
     <div className="rounded-[16px] border border-line bg-surface px-4 py-5 sm:px-6 sm:py-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="font-mono text-xs font-semibold text-ds-text">{t('DS · Einheit 15')}</p>
+          <p className="font-mono text-xs font-semibold text-ds-text">{t('DS · Vorlesung 15')}</p>
           <h3 className="mt-1 font-display text-xl font-bold tracking-tight">{t('Distanz im Wissensgraphen')}</h3>
         </div>
         <span className="text-sm text-muted">{t('Verwandte Begriffe')}</span>
@@ -113,18 +113,18 @@ export function WelcomeLanding() {
             <p className="mt-3 max-w-[540px] text-base leading-7 text-muted sm:mt-4 sm:text-lg sm:leading-8">
               {t('Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade.')}
             </p>
-            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:max-w-[430px]">
+            <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-6 sm:flex-nowrap">
               <button
                 type="button"
                 onClick={() => navigate('/register')}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-primary bg-primary px-2 text-[15px] font-semibold text-on-primary transition-[transform,filter] hover:brightness-105 active:translate-y-px focus-visible:outline sm:px-5 sm:text-base"
+                className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl border border-primary bg-primary px-4 text-[15px] font-semibold text-on-primary transition-[transform,filter] hover:brightness-105 active:translate-y-px focus-visible:outline sm:px-5 sm:text-base"
               >
                 {t('Kostenlos starten')}
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-[15px] font-semibold text-ink transition-colors hover:bg-surface-2 focus-visible:outline sm:px-5 sm:text-base"
+                className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl border border-line-strong bg-surface px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-surface-2 focus-visible:outline sm:px-5 sm:text-base"
               >
                 {t('Ich habe schon ein Konto')}
               </button>

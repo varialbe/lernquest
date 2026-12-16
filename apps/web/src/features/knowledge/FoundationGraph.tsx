@@ -334,15 +334,21 @@ export function FoundationGraph({
     });
   }, [index, activeTargetId, includeBackground, hideKnown, localKnownIds]);
 
-  // Bei neuem Zielbegriff: zuerst Zielbegriff allein (Step 0)
+  const prevTargetRef = useRef<string | null>(null);
+
+  // Bei neuem Zielbegriff: Zielbegriff allein (Step 0) und auf Desktop direkt im Detail vorauswählen
   useEffect(() => {
+    const nextTarget = graph?.targetId ?? null;
+    if (prevTargetRef.current === nextTarget) return;
+    prevTargetRef.current = nextTarget;
     clearUnfoldTimer();
     setRevealedStep(0);
     setIsUnfolding(false);
-    setSelectedNodeId(null);
     setSelectedEdge(null);
     setIncludeBackground(false);
-  }, [activeTargetId, clearUnfoldTimer]);
+    const desktopNow = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
+    setSelectedNodeId(desktopNow ? nextTarget : null);
+  }, [graph?.targetId, clearUnfoldTimer]);
 
   // Escape schließt Overlay (wenn über onClose eingebettet) oder bricht Entfaltung ab
   useEffect(() => {
@@ -427,7 +433,7 @@ export function FoundationGraph({
     ? 'h-[calc(100dvh-11rem)] min-h-[420px]'
     : compact
       ? 'h-[450px]'
-      : 'h-[450px] md:h-[calc(100dvh-19rem)] md:min-h-[410px]';
+      : 'h-[450px] md:h-[calc(100dvh-15.5rem)] md:min-h-[430px]';
 
   return (
     <div className={wrapperClass} role={onClose ? 'dialog' : undefined} aria-modal={onClose ? true : undefined}>
@@ -611,7 +617,7 @@ export function FoundationGraph({
             </div>
 
             {/* Hauptbereich: Graph-Canvas + Rechtes Detailpanel */}
-            <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_296px] lg:grid-cols-[minmax(0,1fr)_308px] xl:grid-cols-[minmax(0,1fr)_340px]">
               {/* Canvas oder Mobile Schrittpfad */}
               <div className="relative flex flex-col overflow-hidden rounded-[16px] border border-line bg-surface">
                 {mobileMode === 'list' ? (
@@ -763,7 +769,7 @@ export function FoundationGraph({
 
               {/* Rechtes Detailpanel (Desktop & Tablet) */}
               {isDesktop && (
-                <aside className="md:max-h-[calc(100dvh-14.5rem)] md:overflow-y-auto md:rounded-[16px] md:border md:border-line md:bg-surface md:p-4">
+                <aside className="md:max-h-[calc(100dvh-12.5rem)] md:overflow-y-auto md:rounded-[16px] md:border md:border-line md:bg-surface md:p-4">
                 {selectedItem ? (
                   <EntryDetail
                     item={selectedItem}
@@ -785,6 +791,7 @@ export function FoundationGraph({
                     onOpenInLibrary={onOpenInLibrary}
                     graphReasons={selectedReasons}
                     isTargetInGraph={canonicalEntryId(selectedItem.id, index.aliases) === graph.targetId}
+                    onStartUnfold={hasPrereqs && !isUnfolding && !isFullyUnfolded ? startUnfold : undefined}
                   />
                 ) : selectedEdge ? (
                   <div className="space-y-3">

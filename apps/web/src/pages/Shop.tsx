@@ -95,7 +95,7 @@ export default function Shop() {
   };
 
   return (
-    <Page title={t('Shop')} width="wide">
+    <Page title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Shop')}</h1>} width="wide">
       {/* Kopfzeile mit Guthaben & Link zur Sammlung */}
       <header className="mb-5 flex flex-col gap-4 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex items-start gap-3.5">
@@ -104,10 +104,7 @@ export default function Shop() {
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-2.5">
-              <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-                {t('Shop')}
-              </h1>
-              <span className="inline-flex items-baseline gap-1 font-mono text-xl font-bold tabular-nums text-gold-dark">
+              <span className="inline-flex items-baseline gap-1 font-mono text-2xl font-bold tabular-nums text-gold-dark">
                 {formatNumber(me.stats.coins, locale)}
                 <span className="font-sans text-sm font-semibold">{t('Coins')}</span>
               </span>

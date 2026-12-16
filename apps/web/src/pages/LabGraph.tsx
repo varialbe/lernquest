@@ -42,11 +42,13 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
           >
             DS
           </span>
-          <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            {t('DS Graph-Labor')}
-          </h1>
-          <span className="hidden text-sm text-muted xl:inline">
-            — {t('Kürzeste Wege, Breitensuche und Adjazenzmatrix interaktiv erkunden.')}
+          {publicPage && (
+            <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+              {t('DS Graph-Labor')}
+            </h1>
+          )}
+          <span className={publicPage ? 'hidden text-sm text-muted xl:inline' : 'text-sm text-muted'}>
+            {publicPage ? '— ' : ''}{t('Kürzeste Wege, Breitensuche und Adjazenzmatrix interaktiv erkunden.')}
           </span>
         </div>
         {publicPage && (
@@ -68,7 +70,7 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
   }
 
   return (
-    <Page width="full" title={t('DS Graph-Labor')}>
+    <Page width="full" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('DS Graph-Labor')}</h1>}>
       {body}
     </Page>
   );
