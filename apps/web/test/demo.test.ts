@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDemoSnapshot, DEMO_GRAPH_TARGET_ID, DEMO_QUIZ_QUESTION_ID } from '../src/features/demo/demoData.ts';
+import { demoKnowledgeEntryId } from '../src/features/demo/demoApi.ts';
 import {
   buildSceneUrl,
   DEMO_SCENE_COUNT,
@@ -58,6 +59,15 @@ describe('demoScenes', () => {
     expect(mapDemoRouteToScene('/train')).toBe(6);
     expect(mapDemoRouteToScene('/lernpfad')).toBe(2);
     expect(mapDemoRouteToScene('/live/host')).toBeNull();
+  });
+});
+
+describe('demo API interception', () => {
+  it('recognizes the module-scoped knowledge practice route', () => {
+    expect(demoKnowledgeEntryId('/api/knowledge/DS/entry/ds-15-k19/questions')).toBe('ds-15-k19');
+    expect(demoKnowledgeEntryId('/api/knowledge/EIP/entry/eip-01-k02/questions')).toBe('eip-01-k02');
+    expect(demoKnowledgeEntryId('/api/knowledge/DS')).toBeNull();
+    expect(demoKnowledgeEntryId('/api/knowledge/DS/entry/ds-15-k19')).toBeNull();
   });
 });
 

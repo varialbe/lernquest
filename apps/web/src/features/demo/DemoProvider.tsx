@@ -19,6 +19,7 @@ import {
   DEMO_GRAPH_TARGET_ID,
   type DemoSnapshot,
 } from './demoData.ts';
+import { demoKnowledgeEntryId } from './demoApi.ts';
 import {
   buildSceneUrl,
   DEMO_SCENE_COUNT,
@@ -204,8 +205,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         if (apiPath === '/api/mastery') return jsonResponse(snap.mastery);
         if (apiPath === '/api/training/next') return jsonResponse(snap.trainingNext);
         if (apiPath === '/api/exams') return jsonResponse(snap.exams);
-        if (apiPath.startsWith('/api/knowledge/entry/') && apiPath.endsWith('/questions')) {
-          const entryId = apiPath.split('/')[4] ?? '';
+        const entryId = demoKnowledgeEntryId(apiPath);
+        if (entryId) {
           const entry = snap.knowledgeDs.units.flatMap((u) => u.entries).find((e) => e.id === entryId);
           const body: KnowledgeEntryQuestionsResponse = {
             entryId,

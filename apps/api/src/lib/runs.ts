@@ -357,7 +357,8 @@ export function completeRun(
   const day = berlinDay(now);
   const module = run.module ?? null;
   const rewardedBefore = kind === 'custom' ? 0 : completedToday(db, u.id, kind, now);
-  const usedSec = durationSec ?? Math.round((now - run.startedAt) / 1000);
+  // The client duration is useful for legacy callers, but it is never authoritative for rewards.
+  const usedSec = Math.max(0, Math.round((now - run.startedAt) / 1000));
 
   const result = db.transaction((tx) => {
     const review: RunResult['review'] = [];
@@ -404,7 +405,8 @@ export function completeRun(
       }
     } else if (kind === 'exam') {
       const normalLimit = total * EXAM.secondsPerQuestion;
-      const normalTime = (run.timeLimitSec == null || run.timeLimitSec <= normalLimit) && usedSec <= normalLimit + 10;
+      const selectedLimit = run.timeLimitSec ?? normalLimit;
+      const normalTime = selectedLimit <= normalLimit && usedSec <= Math.min(normalLimit, selectedLimit) + 10;
       rewarded = rewardedBefore < EXAM.rewardedPerDay && total >= EXAM.questions && normalTime;
       if (rewarded) {
         const passed = accuracy >= EXAM.passAt;

@@ -5,8 +5,8 @@ import { DUEL, EXAM, examGrade, pickQuests, type ExamsResponse, type MasteryResp
 import { buildApp } from '../src/app.ts';
 import { importUnit } from '../src/content/import.ts';
 import type { DB } from '../src/db/index.ts';
-import { answers, duels, reviewItems, users } from '../src/db/schema.ts';
-import { expireDuels } from '../src/lib/duels.ts';
+import { answers, duels, quizRuns, reviewItems, users } from '../src/db/schema.ts';
+import { expireDuels, listDuels } from '../src/lib/duels.ts';
 import { answersFor, makeUnit, testDb } from './helpers.ts';
 
 let db: DB;
@@ -28,6 +28,13 @@ const post = (token: string, url: string, payload: object = {}) => app.inject({ 
 const answer = (run: RunStart, correct: number) => run.questions.map((q, i) => ({ questionId: q.id, selected: i < correct ? ['b'] : ['a'] }));
 
 describe('klausur-check', () => {
+  it('rate limits repeated run creation', async () => {
+    const t = await register('runlimit');
+    for (let i = 0; i < 20; i += 1) {
+      expect((await post(t, '/api/runs/exam', { module: 'DS', questions: 10 })).statusCode).toBe(200);
+    }
+    expect((await post(t, '/api/runs/exam', { module: 'DS', questions: 10 })).statusCode).toBe(429);
+  });
   it('draws questions from all units, grades once, counts unanswered as wrong and caps daily rewards', async () => {
     const t = await register('anna');
     const run: RunStart = (await post(t, '/api/runs/exam', { module: 'DS' })).json();
@@ -38,7 +45,8 @@ describe('klausur-check', () => {
 
     // 12 richtig, 4 falsch, 4 unbeantwortet (Zeit abgelaufen)
     const submitted = answer(run, 12).slice(0, 16);
-    const r: RunResult = (await post(t, `/api/runs/${run.runId}/complete`, { answers: submitted, durationSec: 600 })).json();
+    db.update(quizRuns).set({ startedAt: Date.now() - 600_000 }).where(eq(quizRuns.id, run.runId)).run();
+    const r: RunResult = (await post(t, `/api/runs/${run.runId}/complete`, { answers: submitted, durationSec: 1 })).json();
     expect(r.correctFirstTry).toBe(12);
     expect(r.total).toBe(20);
     expect(r.grade).toBe(examGrade(0.6));
@@ -94,9 +102,17 @@ describe('klausur-check', () => {
 
     // 3) 20 Fragen mit normalem Limit, aber zu lange gebraucht -> keine Belohnung
     const slowRun: RunStart = (await post(t, '/api/runs/exam', { module: 'DS', questions: 20 })).json();
-    const slowRes: RunResult = (await post(t, `/api/runs/${slowRun.runId}/complete`, { answers: answer(slowRun, 20), durationSec: 1200 })).json();
+    db.update(quizRuns).set({ startedAt: Date.now() - 1_200_000 }).where(eq(quizRuns.id, slowRun.runId)).run();
+    const slowRes: RunResult = (await post(t, `/api/runs/${slowRun.runId}/complete`, { answers: answer(slowRun, 20), durationSec: 1 })).json();
     expect(slowRes.rewarded).toBe(false);
     expect(slowRes.xp).toBe(0);
+
+    // Ein verkürztes Zeitlimit bleibt maßgeblich; die Browserlaufzeit kann es nicht umgehen.
+    const shortTimedRun: RunStart = (await post(t, '/api/runs/exam', { module: 'DS', questions: 20, minutes: 5 })).json();
+    db.update(quizRuns).set({ startedAt: Date.now() - 311_000 }).where(eq(quizRuns.id, shortTimedRun.runId)).run();
+    const shortTimedRes: RunResult = (await post(t, `/api/runs/${shortTimedRun.runId}/complete`, { answers: answer(shortTimedRun, 20), durationSec: 1 })).json();
+    expect(shortTimedRes.rewarded).toBe(false);
+    expect(shortTimedRes.xp).toBe(0);
 
     // 4) 30 Fragen mit normaler Zeit -> belohnt
     const bigRun: RunStart = (await post(t, '/api/runs/exam', { module: 'DS', questions: 30 })).json();
@@ -107,7 +123,7 @@ describe('klausur-check', () => {
     expect(bigRes.xp).toBe(25 * EXAM.xpPerCorrect + EXAM.passBonusXp);
 
     const hist: ExamsResponse = (await app.inject({ url: '/api/exams', headers: authed(t) })).json();
-    expect(hist.exams).toHaveLength(4);
+    expect(hist.exams).toHaveLength(5);
     expect(hist.exams[0]!.id).toBe(bigRun.runId);
   });
 });
@@ -215,6 +231,31 @@ describe('freies training (custom runs)', () => {
 });
 
 describe('duelle', () => {
+  it('loads duel profiles and runs with a fixed number of queries', async () => {
+    const host = await register('duelhost');
+    await register('duelguest1');
+    await register('duelguest2');
+    await post(host, '/api/duels', { opponent: 'duelguest1', module: 'DS' });
+    await post(host, '/api/duels', { opponent: 'duelguest2', module: 'DS' });
+
+    let selects = 0;
+    const trackedDb = new Proxy(db, {
+      get(target, property) {
+        const value = Reflect.get(target, property, target);
+        if (property !== 'select') return value;
+        return (...args: unknown[]) => {
+          selects += 1;
+          return Reflect.apply(value, target, args);
+        };
+      },
+    }) as DB;
+    const response = listDuels(trackedDb, user('duelhost') as Parameters<typeof listDuels>[1]);
+
+    expect(selects).toBe(3);
+    expect(response.duels).toHaveLength(2);
+    expect(response.opponents.map((opponent) => opponent.username).sort()).toEqual(['duelguest1', 'duelguest2']);
+  });
+
   it('hides the score until you played, decides by correct answers and pays the winner', async () => {
     const a = await register('anna');
     const b = await register('bob');
