@@ -12,6 +12,7 @@ function CommunityCard({
   detail,
   icon,
   status,
+  primaryAction,
   action,
 }: {
   to: string;
@@ -19,6 +20,7 @@ function CommunityCard({
   detail: string;
   icon: IconName;
   status?: string;
+  primaryAction?: { to: string; label: string };
   action?: { to: string; label: string };
 }) {
   return (
@@ -35,7 +37,26 @@ function CommunityCard({
       </Link>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         {status ? <span className="text-sm font-medium text-muted">{status}</span> : <span aria-hidden="true" />}
-        {action && <Link href={action.to} className="rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary">{action.label}</Link>}
+        {(primaryAction || action) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {primaryAction && (
+              <Link
+                href={primaryAction.to}
+                className="rounded-lg border border-primary-dark/30 bg-primary px-3 py-1.5 text-[13px] font-semibold text-on-primary transition-[filter] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {primaryAction.label}
+              </Link>
+            )}
+            {action && (
+              <Link
+                href={action.to}
+                className="rounded-lg border border-line px-2.5 py-1.5 text-[13px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {action.label}
+              </Link>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
@@ -102,6 +123,7 @@ export default function Community() {
           title={t('Live-Challenge')}
           detail={t('Starte eine gemeinsame Runde oder tritt mit einem Code bei.')}
           icon="live"
+          primaryAction={{ to: '/live/host', label: t('Runde starten') }}
           action={{ to: '/live', label: t('Mit Code beitreten') }}
         />
       </section>
