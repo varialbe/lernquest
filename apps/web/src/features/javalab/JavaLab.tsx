@@ -45,7 +45,7 @@ function CodePanel({
       className="flex min-h-[176px] min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-full"
     >
       <header className="flex h-10 shrink-0 items-center justify-between border-b border-line px-3.5">
-        <h2 className="text-[13px] font-bold text-ink">{t('Programm')}</h2>
+        <h2 className="font-display text-[13px] font-bold text-ink">{t('Programm')}</h2>
         <span className="font-mono text-[13px] tabular-nums text-muted">
           {t('Zeile {line} von {total}', { line: step.line + 1, total: lab.code.length })}
         </span>
@@ -107,7 +107,7 @@ function StatePanel({
       className="flex min-h-[248px] min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-full"
     >
       <header className="flex h-10 shrink-0 items-center justify-between border-b border-line px-3.5">
-        <h2 className="text-[13px] font-bold text-ink">{t('Laufzeit-Zustand')}</h2>
+        <h2 className="font-display text-[13px] font-bold text-ink">{t('Laufzeit-Zustand')}</h2>
         <span className="rounded-lg bg-surface-2 px-2.5 py-0.5 text-[13px] font-semibold text-muted">
           {badgeLabel}
         </span>
@@ -158,10 +158,10 @@ function PredictionPanel({
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="shrink-0 rounded-lg bg-primary/12 px-2 py-0.5 text-[13px] font-bold text-primary">
+          <span className="shrink-0 rounded-lg bg-primary-soft px-2 py-0.5 text-[13px] font-bold text-primary-text">
             {t('Vorhersage')}
           </span>
-          <h2 id="prediction-title" className="min-w-0 flex-1 text-[15px] font-bold leading-5 text-ink lg:text-base">
+          <h2 id="prediction-title" className="font-display min-w-0 flex-1 text-[15px] font-bold leading-5 text-ink lg:text-base">
             {localized(question.prompt, locale)}
           </h2>
         </div>
@@ -288,21 +288,19 @@ export function JavaLab({ publicPage = false }: { publicPage?: boolean }) {
   }, [canAdvance, maxStep]);
 
   const content = (
-    <div
-      className="w-full space-y-2.5 sm:relative sm:left-1/2 sm:w-[min(1440px,calc(100vw-3rem))] sm:-translate-x-1/2"
-    >
+    <div className="w-full space-y-2">
       <header className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <span className="rounded-md bg-primary/12 px-2 py-0.5 text-[13px] font-bold text-primary">
+            <span className="rounded-md bg-eip-soft px-2 py-0.5 text-[13px] font-bold text-eip-text">
               {t('EIP · Java')}
             </span>
-            <h1 className="text-xl font-black leading-6 text-ink sm:text-2xl">{t('Java-Labor')}</h1>
-            <p className="hidden text-sm text-muted xl:inline">{localized(lab.description, locale)}</p>
+            <h1 className="font-display text-xl font-black leading-6 text-ink sm:text-2xl">{t('Java-Labor')}</h1>
+            <p className="hidden text-sm text-muted 2xl:inline">{localized(lab.description, locale)}</p>
           </div>
         </div>
 
-        <nav aria-label={t('Beispiel wählen')} className="flex gap-1.5 overflow-x-auto pb-0.5">
+        <nav aria-label={t('Beispiel wählen')} className="flex flex-wrap gap-1.5 pb-0.5">
           {JAVA_LABS.map((item) => {
             const active = item.id === labId;
             return (
@@ -324,7 +322,7 @@ export function JavaLab({ publicPage = false }: { publicPage?: boolean }) {
         </nav>
       </header>
 
-      <div className="grid gap-2.5 lg:h-[clamp(275px,40vh,380px)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="grid gap-2.5 lg:h-[clamp(260px,39vh,380px)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <CodePanel lab={lab} step={step} t={t} />
         <StatePanel lab={lab} step={step} t={t} reducedMotion={reducedMotion} />
       </div>
@@ -367,7 +365,7 @@ export function JavaLab({ publicPage = false }: { publicPage?: boolean }) {
               title={t('Weiter')}
               onClick={next}
               disabled={!canAdvance || stepIndex === maxStep}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border border-primary bg-primary px-3 text-[13px] font-bold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-primary bg-primary px-3 text-[13px] font-bold text-on-primary transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span className="hidden sm:inline">{t('Weiter')}</span> <Icon name="chevronRight" size={17} />
             </button>
@@ -436,9 +434,9 @@ export function JavaLab({ publicPage = false }: { publicPage?: boolean }) {
   );
 
   return publicPage ? (
-    <PublicPage>{content}</PublicPage>
+    <PublicPage width="full">{content}</PublicPage>
   ) : (
-    <Page noNav topLeft={<span className="text-[13px] font-bold text-muted">{t('EIP · Java')}</span>}>
+    <Page width="full" title={t('Java-Labor')}>
       {content}
     </Page>
   );

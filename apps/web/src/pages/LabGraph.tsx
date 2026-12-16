@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useSearch } from 'wouter';
 import { Icon } from '../components/icons.tsx';
+import { PublicPage } from '../components/PublicPage.tsx';
 import { Page } from '../components/Shell.tsx';
 import { GraphPlayground, parseMermaidGraph } from '../features/graphlab/index.ts';
 import { useLabGraphT } from '../i18n/features/labGraph.ts';
@@ -23,7 +24,7 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
   }, [search]);
 
   const body = (
-    <div className="w-full [[class~=max-w-xl]>&]:relative [[class~=max-w-xl]>&]:left-1/2 [[class~=max-w-xl]>&]:w-[min(calc(100vw-2rem),1360px)] [[class~=max-w-xl]>&]:-translate-x-1/2">
+    <div className="w-full">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           {!publicPage && (
@@ -36,7 +37,7 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
             </Link>
           )}
           <span
-            className="rounded-[7px] px-2 py-0.5 font-mono text-xs font-bold text-white"
+            className="rounded-[7px] px-2 py-0.5 font-mono text-xs font-bold text-on-primary"
             style={{ backgroundColor: dsColor }}
           >
             DS
@@ -48,6 +49,14 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
             — {t('Kürzeste Wege, Breitensuche und Adjazenzmatrix interaktiv erkunden.')}
           </span>
         </div>
+        {publicPage && (
+          <Link
+            href="/login"
+            className="rounded-[9px] border border-line bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-primary hover:text-primary-text"
+          >
+            {t('Anmelden')}
+          </Link>
+        )}
       </div>
 
       <GraphPlayground initial={initialGraph} mode="explore" />
@@ -55,31 +64,7 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
   );
 
   if (publicPage) {
-    return (
-      <div className="min-h-dvh bg-bg text-ink">
-        <header className="border-b border-line bg-surface/90 backdrop-blur-md">
-          <div className="mx-auto flex h-13 max-w-[1360px] items-center justify-between px-4 md:px-6">
-            <Link href="/" className="flex items-center gap-2 font-display text-base font-bold text-ink">
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: dsColor }}
-                aria-hidden
-              />
-              <span>LernQuest</span>
-              <span className="text-muted">/</span>
-              <span>{t('Graph-Labor')}</span>
-            </Link>
-            <Link
-              href="/login"
-              className="rounded-[9px] border border-line bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-primary hover:text-primary"
-            >
-              {t('Anmelden')}
-            </Link>
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-[1360px] px-4 py-4 md:px-6">{body}</main>
-      </div>
-    );
+    return <PublicPage width="full">{body}</PublicPage>;
   }
 
   return (

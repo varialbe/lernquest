@@ -140,7 +140,7 @@ export function GraphPathTask({
           clickToRemoveEdge: '',
         }}
         onNodeClick={handleNodeClick}
-        className="aspect-[720/440] w-full max-h-[360px]"
+        className="aspect-[720/550] w-full max-h-[360px] sm:aspect-[720/440]"
       />
 
       {/* Compact status + controls bar */}
@@ -158,7 +158,7 @@ export function GraphPathTask({
               {path.map((id, idx) => (
                 <span key={`${id}-${idx}`} className="inline-flex items-center gap-1">
                   {idx > 0 && <span className="text-muted">{resolvedGraph.directed ? '→' : '–'}</span>}
-                  <span className="rounded-[6px] bg-primary-soft px-1.5 py-0.5 text-primary">
+                  <span className="rounded-[6px] bg-primary-soft px-1.5 py-0.5 text-primary-text">
                     {nodeLabel(id)}
                   </span>
                 </span>

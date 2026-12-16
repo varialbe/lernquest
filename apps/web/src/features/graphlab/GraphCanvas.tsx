@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, edgesAlongPath, type GraphAnalysis, type GraphData, type GraphEdge, type GraphNode } from './graph.ts';
 
 export type ExploreTool = 'select' | 'edge' | 'start' | 'target' | 'delete';
@@ -42,11 +42,14 @@ export interface GraphCanvasProps {
   className?: string;
 }
 
-const NODE_H = 48;
-const NODE_R = NODE_H / 2;
+const NODE_H_DEFAULT = 48;
+const NODE_H_COMPACT = 66;
 
-function nodeWidth(label: string): number {
-  return Math.max(NODE_H, Math.round(label.length * 10 + 24));
+function nodeWidth(label: string, compact: boolean): number {
+  const h = compact ? NODE_H_COMPACT : NODE_H_DEFAULT;
+  const charW = compact ? 16 : 10.5;
+  const pad = compact ? 30 : 26;
+  return Math.max(h, Math.round(label.length * charW + pad));
 }
 
 /**
@@ -106,25 +109,30 @@ function computeEdgeGeometry(
   toNode: GraphNode,
   hasOpposite: boolean,
   directed: boolean,
+  compact: boolean,
 ): EdgeGeometry {
+  const nodeH = compact ? NODE_H_COMPACT : NODE_H_DEFAULT;
+  const nodeR = nodeH / 2;
   if (edge.from === edge.to) {
     const x = fromNode.x;
     const y = fromNode.y;
-    const topY = y - NODE_R;
-    const sx = x - 11;
+    const topY = y - nodeR;
+    const sx = x - (compact ? 14 : 11);
     const sy = topY + 1;
-    const ex = x + 12;
+    const ex = x + (compact ? 15 : 12);
     const ey = topY - (directed ? 3 : 0);
+    const loopLift = compact ? 98 : 84;
+    const labelLift = compact ? 80 : 68;
     return {
-      d: `M ${sx} ${sy} C ${x - 36} ${y - 84}, ${x + 36} ${y - 84}, ${ex} ${ey}`,
+      d: `M ${sx} ${sy} C ${x - 38} ${y - loopLift}, ${x + 38} ${y - loopLift}, ${ex} ${ey}`,
       labelX: x,
-      labelY: y - 68,
+      labelY: y - labelLift,
       isSelfLoop: true,
     };
   }
 
-  const wFrom = nodeWidth(fromNode.label);
-  const wTo = nodeWidth(toNode.label);
+  const wFrom = nodeWidth(fromNode.label, compact);
+  const wTo = nodeWidth(toNode.label, compact);
   const dx = toNode.x - fromNode.x;
   const dy = toNode.y - fromNode.y;
   const len = Math.hypot(dx, dy) || 1;
@@ -135,8 +143,8 @@ function computeEdgeGeometry(
     const curveOffset = Math.min(36, Math.max(22, len * 0.16));
     const ctrlX = (fromNode.x + toNode.x) / 2 + nx * curveOffset * 1.45;
     const ctrlY = (fromNode.y + toNode.y) / 2 + ny * curveOffset * 1.45;
-    const p1 = pillBoundaryPoint(fromNode.x, fromNode.y, wFrom, NODE_H, ctrlX, ctrlY, 1);
-    const p2 = pillBoundaryPoint(toNode.x, toNode.y, wTo, NODE_H, ctrlX, ctrlY, directed ? 4 : 1);
+    const p1 = pillBoundaryPoint(fromNode.x, fromNode.y, wFrom, nodeH, ctrlX, ctrlY, 1);
+    const p2 = pillBoundaryPoint(toNode.x, toNode.y, wTo, nodeH, ctrlX, ctrlY, directed ? 4 : 1);
     return {
       d: `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
       labelX: 0.25 * p1.x + 0.5 * ctrlX + 0.25 * p2.x,
@@ -145,12 +153,12 @@ function computeEdgeGeometry(
     };
   }
 
-  const p1 = pillBoundaryPoint(fromNode.x, fromNode.y, wFrom, NODE_H, toNode.x, toNode.y, 1);
-  const p2 = pillBoundaryPoint(toNode.x, toNode.y, wTo, NODE_H, fromNode.x, fromNode.y, directed ? 4 : 1);
+  const p1 = pillBoundaryPoint(fromNode.x, fromNode.y, wFrom, nodeH, toNode.x, toNode.y, 1);
+  const p2 = pillBoundaryPoint(toNode.x, toNode.y, wTo, nodeH, fromNode.x, fromNode.y, directed ? 4 : 1);
   return {
     d: `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
-    labelX: (p1.x + p2.x) / 2 + nx * 12,
-    labelY: (p1.y + p2.y) / 2 + ny * 12,
+    labelX: (p1.x + p2.x) / 2 + nx * (compact ? 16 : 12),
+    labelY: (p1.y + p2.y) / 2 + ny * (compact ? 16 : 12),
     isSelfLoop: false,
   };
 }
@@ -179,10 +187,29 @@ export function GraphCanvas({
   className = '',
 }: GraphCanvasProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const [compact, setCompact] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 640 : false));
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const update = () => setCompact(el.clientWidth > 0 && el.clientWidth < 520);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const nodeH = compact ? NODE_H_COMPACT : NODE_H_DEFAULT;
+  const nodeR = nodeH / 2;
+  const viewBoxY = compact ? -55 : 0;
+  const viewBoxH = compact ? 550 : CANVAS_HEIGHT;
 
   const [dragNode, setDragNode] = useState<{
     id: string;
+    startX: number;
+    startY: number;
     offsetX: number;
     offsetY: number;
     moved: boolean;
@@ -213,15 +240,15 @@ export function GraphCanvas({
     const r = svg.getBoundingClientRect();
     return {
       x: ((clientX - r.left) / Math.max(1, r.width)) * CANVAS_WIDTH,
-      y: ((clientY - r.top) / Math.max(1, r.height)) * CANVAS_HEIGHT,
+      y: viewBoxY + ((clientY - r.top) / Math.max(1, r.height)) * viewBoxH,
     };
   };
 
   const findNodeAt = (x: number, y: number): GraphNode | undefined => {
     for (let i = graph.nodes.length - 1; i >= 0; i--) {
       const n = graph.nodes[i]!;
-      const halfW = nodeWidth(n.label) / 2 + 8;
-      const halfH = NODE_H / 2 + 8;
+      const halfW = nodeWidth(n.label, compact) / 2 + 8;
+      const halfH = nodeH / 2 + 8;
       if (Math.abs(x - n.x) <= halfW && Math.abs(y - n.y) <= halfH) {
         return n;
       }
@@ -274,11 +301,14 @@ export function GraphCanvas({
       const pt = toSvgCoords(e.clientX, e.clientY);
       const nx = pt.x - dragNode.offsetX;
       const ny = pt.y - dragNode.offsetY;
-      const dist = Math.hypot(nx - (nodeMap.get(dragNode.id)?.x ?? nx), ny - (nodeMap.get(dragNode.id)?.y ?? ny));
-      if (dist > 1.5 && !dragNode.moved) {
-        setDragNode((prev) => (prev ? { ...prev, moved: true } : null));
+      const threshold = e.pointerType === 'touch' ? 6 : 2;
+      const totalDist = Math.hypot(nx - dragNode.startX, ny - dragNode.startY);
+      if (dragNode.moved || totalDist > threshold) {
+        if (!dragNode.moved) {
+          setDragNode((prev) => (prev ? { ...prev, moved: true } : null));
+        }
+        onMoveNode?.(dragNode.id, nx, ny);
       }
-      onMoveNode?.(dragNode.id, nx, ny);
       return;
     }
     if (edgeDraft) {
@@ -322,9 +352,15 @@ export function GraphCanvas({
     }
     if (tool === 'select') {
       const pt = toSvgCoords(e.clientX, e.clientY);
-      svgRef.current?.setPointerCapture?.(e.pointerId);
+      try {
+        svgRef.current?.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* ignore synthetic pointer capture errors */
+      }
       setDragNode({
         id: node.id,
+        startX: node.x,
+        startY: node.y,
         offsetX: pt.x - node.x,
         offsetY: pt.y - node.y,
         moved: false,
@@ -334,7 +370,11 @@ export function GraphCanvas({
     }
     if (tool === 'edge') {
       const pt = toSvgCoords(e.clientX, e.clientY);
-      svgRef.current?.setPointerCapture?.(e.pointerId);
+      try {
+        svgRef.current?.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* ignore synthetic pointer capture errors */
+      }
       setEdgeDraft({
         fromId: node.id,
         startX: pt.x,
@@ -361,7 +401,7 @@ export function GraphCanvas({
   const canDeleteEdgeOnClick = mode === 'explore' && (tool === 'select' || tool === 'delete');
 
   return (
-    <div className={`relative select-none overflow-hidden rounded-[16px] border border-line bg-surface ${className}`}>
+    <div ref={containerRef} className={`relative select-none overflow-hidden rounded-[16px] border border-line bg-surface ${className}`}>
       <style>{`
         @keyframes lqEdgeFlow {
           from { stroke-dashoffset: 1; }
@@ -381,7 +421,7 @@ export function GraphCanvas({
       `}</style>
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
+        viewBox={`0 ${viewBoxY} ${CANVAS_WIDTH} ${viewBoxH}`}
         className="block h-full w-full touch-none"
         role="img"
         aria-label={ariaLabel}
@@ -426,7 +466,7 @@ export function GraphCanvas({
           ))}
         </defs>
 
-        <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill={`url(#${uid}-grid)`} />
+        <rect x={0} y={viewBoxY} width={CANVAS_WIDTH} height={viewBoxH} fill={`url(#${uid}-grid)`} />
 
         {/* Edges */}
         <g>
@@ -441,6 +481,7 @@ export function GraphCanvas({
               toNode,
               edgeDirections.has(edge.id),
               graph.directed,
+              compact,
             );
             const shortestInfo = highlightedEdgeOrder.get(edge.id);
             const isUserEdge = userEdgeSet.has(edge.id);
@@ -541,11 +582,11 @@ export function GraphCanvas({
                 {edge.label && (
                   <g transform={`translate(${geom.labelX}, ${geom.labelY})`} className="pointer-events-none">
                     <rect
-                      x={-Math.max(14, edge.label.length * 4.5 + 8)}
-                      y={-11}
-                      width={Math.max(28, edge.label.length * 9 + 16)}
-                      height={22}
-                      rx={8}
+                      x={-Math.max(compact ? 22 : 14, edge.label.length * (compact ? 8 : 4.5) + (compact ? 12 : 8))}
+                      y={compact ? -16 : -11}
+                      width={Math.max(compact ? 44 : 28, edge.label.length * (compact ? 16 : 9) + (compact ? 24 : 16))}
+                      height={compact ? 32 : 22}
+                      rx={compact ? 10 : 8}
                       fill="var(--c-surface)"
                       stroke="var(--c-border-strong)"
                       strokeWidth={1.2}
@@ -553,7 +594,7 @@ export function GraphCanvas({
                     <text
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fontSize="12"
+                      fontSize={compact ? 26 : 12}
                       fontWeight="700"
                       className="font-mono"
                       fill="var(--c-text)"
@@ -586,7 +627,7 @@ export function GraphCanvas({
         {/* Nodes */}
         <g>
           {graph.nodes.map((node) => {
-            const w = nodeWidth(node.label);
+            const w = nodeWidth(node.label, compact);
             const isStart = graph.startId === node.id;
             const isTarget = graph.targetId === node.id;
             const isSelected = selectedNodeId === node.id || pendingEdgeFrom === node.id;
@@ -659,11 +700,11 @@ export function GraphCanvas({
                 {(isSelected || isCurrentTip) && (
                   <rect
                     x={-w / 2 - 5}
-                    y={-NODE_H / 2 - 5}
+                    y={-nodeH / 2 - 5}
                     width={w + 10}
-                    height={NODE_H + 10}
-                    rx={NODE_R + 5}
-                    ry={NODE_R + 5}
+                    height={nodeH + 10}
+                    rx={nodeR + 5}
+                    ry={nodeR + 5}
                     fill="none"
                     stroke="var(--c-primary)"
                     strokeWidth={2}
@@ -673,11 +714,11 @@ export function GraphCanvas({
 
                 <rect
                   x={-w / 2}
-                  y={-NODE_H / 2}
+                  y={-nodeH / 2}
                   width={w}
-                  height={NODE_H}
-                  rx={NODE_R}
-                  ry={NODE_R}
+                  height={nodeH}
+                  rx={nodeR}
+                  ry={nodeR}
                   fill={fill}
                   stroke={stroke}
                   strokeWidth={strokeWidth}
@@ -687,7 +728,7 @@ export function GraphCanvas({
                 <text
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fontSize={node.label.length > 3 ? 14 : 18}
+                  fontSize={compact ? (node.label.length > 3 ? 27 : 28) : node.label.length > 3 ? 16 : 18}
                   fontWeight="700"
                   fill={textFill}
                   className="pointer-events-none font-mono"
@@ -697,13 +738,13 @@ export function GraphCanvas({
 
                 {/* Start / Target badge cleanly centered below the node */}
                 {roleTag && (
-                  <g transform={`translate(0, ${NODE_H / 2 + 13})`} className="pointer-events-none">
+                  <g transform={`translate(0, ${nodeH / 2 + (compact ? 21 : 13)})`} className="pointer-events-none">
                     <rect
-                      x={-Math.max(22, roleTag.length * 4.2 + 10)}
-                      y={-10}
-                      width={Math.max(44, roleTag.length * 8.4 + 20)}
-                      height={20}
-                      rx={10}
+                      x={-Math.max(compact ? 38 : 22, roleTag.length * (compact ? 7.6 : 4.2) + (compact ? 14 : 10))}
+                      y={compact ? -16 : -10}
+                      width={Math.max(compact ? 76 : 44, roleTag.length * (compact ? 15.2 : 8.4) + (compact ? 28 : 20))}
+                      height={compact ? 32 : 20}
+                      rx={compact ? 14 : 10}
                       fill="var(--c-surface)"
                       stroke={tagColor}
                       strokeWidth={1.4}
@@ -711,7 +752,7 @@ export function GraphCanvas({
                     <text
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fontSize="11"
+                      fontSize={compact ? 27 : 11}
                       fontWeight="700"
                       fill={tagColor}
                     >
@@ -722,14 +763,14 @@ export function GraphCanvas({
 
                 {/* BFS distance level badge at top-right when BFS step-by-step is active */}
                 {bfsStep !== null && dist !== undefined && dist <= bfsStep && (
-                  <g transform={`translate(${w / 2 - 2}, ${-NODE_H / 2 + 2})`} className="pointer-events-none">
-                    <circle r="11" fill="var(--c-primary)" stroke="var(--c-surface)" strokeWidth="2" />
+                  <g transform={`translate(${w / 2 - 2}, ${-nodeH / 2 + 2})`} className="pointer-events-none">
+                    <circle r={compact ? 17 : 11} fill="var(--c-primary)" stroke="var(--c-surface)" strokeWidth="2" />
                     <text
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fontSize="11"
+                      fontSize={compact ? 22 : 11}
                       fontWeight="700"
-                      className="fill-white font-mono"
+                      className="fill-on-primary font-mono"
                     >
                       {dist}
                     </text>

@@ -50,7 +50,7 @@ function ComparisonCard({
     <section className="min-w-0 rounded-2xl border border-line bg-surface p-3 lg:p-2.5" aria-label={name}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[13px] font-bold text-primary">{name}</div>
+          <div className="text-[13px] font-bold text-primary-text">{name}</div>
           <div className="truncate text-[13px] text-muted">{configSummary(config, t)}</div>
         </div>
         <div className="shrink-0 text-right">
@@ -90,7 +90,7 @@ export function CompareView({
       <section className="rounded-2xl border border-line bg-surface p-3 lg:p-2.5">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 className="text-base font-extrabold text-ink">{t('Zwei Konfigurationen · dieselbe Zugriffsfolge')}</h2>
+            <h2 className="font-display text-base font-extrabold text-ink">{t('Zwei Konfigurationen · dieselbe Zugriffsfolge')}</h2>
             <p className="text-[13px] text-muted">{t('Verglichen über dieselben {count} Zugriffe.', { count: accessCount })}</p>
           </div>
           <span className="font-mono text-[13px] font-bold text-muted">{t('Zweite Konfiguration')}</span>

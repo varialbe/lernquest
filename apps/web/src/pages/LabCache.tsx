@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Icon } from '../components/icons.tsx';
-import { BottomNav, TopBar } from '../components/Shell.tsx';
+import { PublicPage } from '../components/PublicPage.tsx';
+import { Page } from '../components/Shell.tsx';
 import { BitBreakdown } from '../features/cachelab/BitBreakdown.tsx';
 import { CacheTable } from '../features/cachelab/CacheTable.tsx';
 import { CompareView } from '../features/cachelab/CompareView.tsx';
@@ -16,12 +17,12 @@ import {
   type PatternName,
 } from '../features/cachelab/cache.ts';
 import { useLabCacheT } from '../i18n/features/labCache.ts';
-import { moduleColor } from '../lib/theme.ts';
+import { moduleTextColor } from '../lib/theme.ts';
 
 const initialConfig: CacheConfig = { addressBits: 12, sizeBytes: 64, blockSize: 8, ways: 2, replacement: 'LRU' };
 const initialCompareConfig: CacheConfig = { ...initialConfig, ways: 1, replacement: 'FIFO' };
 
-const panel = 'rounded-2xl border border-line bg-surface p-3.5 lg:p-2.5';
+const panel = 'rounded-2xl border border-line bg-surface p-3.5 lg:p-2';
 const button =
   'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-bold text-ink transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-8 lg:py-1';
 const inputClass =
@@ -273,33 +274,31 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
   const activeBlock = cursor < addresses.length ? Math.floor(currentAddress / config.blockSize) : -1;
   const predictionRequired = showPrediction && !playing && cursor < addresses.length && phase === 0 && currentGuess === null;
 
-  return (
-    <div className="min-h-dvh bg-bg">
-      {!publicPage && <TopBar left={<span className="text-sm font-extrabold text-ink">{t('Cache-Labor')}</span>} />}
-      <main className={`mx-auto max-w-screen-2xl px-3 pt-2.5 sm:px-5 lg:px-6 lg:pt-2 ${publicPage ? 'pb-6 lg:pb-2' : 'pb-24 lg:pb-2'}`}>
-        <header className="mb-2 flex flex-wrap items-center justify-between gap-2 lg:mb-1.5">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <span className="text-[13px] font-bold" style={{ color: moduleColor('ERA') }}>{t('ERA · Speicherhierarchie')}</span>
-            <h1 className="text-xl font-black tracking-tight text-ink sm:text-2xl">{t('Cache-Zugriffe nachvollziehen')}</h1>
-          </div>
-          <button
-            type="button"
-            className={`${button} ${compare ? 'border-primary bg-primary-soft text-primary' : ''}`}
-            aria-pressed={compare}
-            onClick={() => setCompare((value) => !value)}
-          >
-            {compare ? t('Vergleich schließen') : t('Vergleichsmodus')}
-          </button>
-        </header>
+  const content = (
+    <div className="space-y-2 lg:space-y-1">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="text-[13px] font-bold" style={{ color: moduleTextColor('ERA') }}>{t('ERA · Speicherhierarchie')}</span>
+          <h1 className="font-display text-xl font-black tracking-tight text-ink sm:text-2xl">{t('Cache-Zugriffe nachvollziehen')}</h1>
+        </div>
+        <button
+          type="button"
+          className={`${button} ${compare ? 'border-primary bg-primary-soft text-primary-text' : ''}`}
+          aria-pressed={compare}
+          onClick={() => setCompare((value) => !value)}
+        >
+          {compare ? t('Vergleich schließen') : t('Vergleichsmodus')}
+        </button>
+      </header>
 
-        <section className={`${panel} mb-2 lg:mb-1.5 lg:py-1.5`} aria-labelledby="cache-config-title">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:gap-2.5">
-            <div className="flex items-center justify-between gap-2 lg:hidden">
-              <h2 id="cache-config-title" className="text-base font-extrabold text-ink">{t('Konfiguration')}</h2>
-              <span className="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-[13px] text-muted">
-                {t(geometry.setCount === 1 ? '{count} Set' : '{count} Sets', { count: geometry.setCount })}
-              </span>
-            </div>
+      <section className={`${panel} lg:py-1.5`} aria-labelledby="cache-config-title">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:gap-2.5">
+          <div className="flex items-center justify-between gap-2 lg:hidden">
+            <h2 id="cache-config-title" className="font-display text-base font-extrabold text-ink">{t('Konfiguration')}</h2>
+            <span className="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-[13px] text-muted">
+              {t(geometry.setCount === 1 ? '{count} Set' : '{count} Sets', { count: geometry.setCount })}
+            </span>
+          </div>
             <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               <SelectField
                 label={t('Adressbreite')}
@@ -336,7 +335,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
               />
             </div>
             <div className="hidden shrink-0 items-center lg:flex">
-              <span className="rounded-lg border border-line bg-surface-2 px-2.5 py-2 font-mono text-[13px] font-bold text-ink">
+              <span className="inline-flex min-h-8 items-center rounded-lg border border-line bg-surface-2 px-2.5 py-1 font-mono text-[13px] font-bold text-ink">
                 {t(geometry.setCount === 1 ? '{count} Set' : '{count} Sets', { count: geometry.setCount })}
               </span>
             </div>
@@ -344,10 +343,10 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
         </section>
 
         <div className="grid grid-cols-1 items-start gap-2.5 lg:gap-2 lg:grid-cols-[minmax(330px,0.82fr)_minmax(0,1.18fr)]">
-          <div className="min-w-0 space-y-2.5 lg:space-y-2">
+          <div className="min-w-0 space-y-2.5 lg:space-y-1.5">
             <section className={panel} aria-label={t('Zugriffsmuster')}>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <h2 className="text-base font-extrabold text-ink">{t('Folge')}</h2>
+                <h2 className="font-display text-base font-extrabold text-ink">{t('Folge')}</h2>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[13px] font-bold text-muted">{cursor}/{addresses.length}</span>
                   {addresses.length > 0 && (
@@ -386,11 +385,11 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                         key={`${index}-${address}`}
                         className={`rounded-md px-1.5 py-0.5 font-mono text-[13px] font-bold ${
                           isCurrent
-                            ? 'bg-primary text-white'
+                            ? 'bg-primary text-on-primary'
                             : pastAccess
                               ? pastAccess.hit
-                                ? 'bg-success-soft text-success'
-                                : 'bg-error-soft text-error'
+                                ? 'bg-success-soft text-success-text'
+                                : 'bg-error-soft text-error-text'
                               : 'bg-surface-2 text-muted'
                         }`}
                       >
@@ -456,7 +455,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                     </button>
                     <button
                       type="button"
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-extrabold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-8 lg:py-1"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-extrabold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-8 lg:py-1"
                       onClick={() => advance()}
                       disabled={cursor >= addresses.length || predictionRequired}
                     >
@@ -502,9 +501,9 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                     {stageLabels.map((label, index) => (
                       <div
                         key={index}
-                        className={`rounded-md px-2 py-1 text-center text-[13px] font-bold leading-tight transition-colors duration-200 motion-reduce:transition-none ${
+                        className={`flex items-center justify-center rounded-md px-2 py-1 text-center text-[13px] font-bold leading-tight transition-colors duration-200 motion-reduce:transition-none ${
                           index <= phase && cursor < addresses.length
-                            ? 'bg-primary-soft text-primary'
+                            ? 'bg-primary-soft text-primary-text'
                             : 'bg-surface-2 text-muted'
                         }`}
                       >
@@ -552,7 +551,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
             </section>
           </div>
 
-          <div className="min-w-0 space-y-2.5 lg:space-y-2">
+          <div className="min-w-0 space-y-2.5 lg:space-y-1.5">
             {compare ? (
               <CompareView
                 config={config}
@@ -570,7 +569,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h2 className="text-base font-extrabold text-ink">{t('Aktuelle Adresse')}</h2>
+                          <h2 className="font-display text-base font-extrabold text-ink">{t('Aktuelle Adresse')}</h2>
                           <p className="text-[13px] text-muted">
                             {cursor < addresses.length
                               ? <><span className="font-mono font-bold text-ink">{cursor + 1}/{addresses.length}</span> · {patternLabel(pattern, t)}</>
@@ -609,7 +608,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                             <button
                               key={block}
                               type="button"
-                              className={`rounded-md border px-2 py-0.5 font-mono text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
+                              className={`rounded-md border px-2 py-0.5 font-mono text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-primary lg:px-1.5 ${
                                 isActive
                                   ? 'border-primary bg-primary-soft text-primary'
                                   : 'border-line bg-bg text-ink hover:border-primary'
@@ -700,8 +699,16 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
             )}
           </div>
         </div>
-      </main>
-      {!publicPage && <BottomNav />}
     </div>
+  );
+
+  if (publicPage) {
+    return <PublicPage width="full">{content}</PublicPage>;
+  }
+
+  return (
+    <Page width="full" title={t('Cache-Labor')}>
+      {content}
+    </Page>
   );
 }

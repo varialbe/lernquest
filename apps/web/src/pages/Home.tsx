@@ -1,53 +1,113 @@
-import { useLocale } from '../i18n/index.tsx';
-import { translateGameText } from '../i18n/catalog.ts';
-import { useCommonT } from '../i18n/common.ts';
-import { Link } from 'wouter';
-import { PETS, petStage } from '@lernquest/shared';
-import { Icon } from '../components/icons.tsx';
-import { Mascot, PetImage } from '../components/Pet.tsx';
-import { QuestsCard } from '../components/Quests.tsx';
+import { useMemo } from 'react';
 import { Page } from '../components/Shell.tsx';
-import { Card, ProgressBar } from '../components/ui.tsx';
-import { useMe } from '../lib/queries.ts';
-import { LearningPathContent } from './LearningPath.tsx';
+import {
+  buildHomeContext,
+  ContinueHero,
+  ExploreSection,
+  getGreetingKey,
+  HomeAside,
+  MobileTodayBar,
+  ModulesGrid,
+  NewLecturesSection,
+  selectContinueTarget,
+  selectLatestUnits,
+  selectModuleOverviews,
+  totalDueCardsCount,
+  type HomeContextSpec,
+} from '../features/home/index.ts';
+import { useHomeT } from '../i18n/features/home.ts';
+import { savedModule, useCardsOverview, useMe, usePath, useProfile } from '../lib/queries.ts';
 
-function DailyCard() {
-  const { locale } = useLocale();
-  const ct = useCommonT();
-  const { data: me } = useMe();
-  if (!me) return null;
-  const pet = me.pets.find((p) => p.petId === me.settings.activePet);
-  const def = PETS.find((p) => p.id === pet?.petId);
-  const s = me.stats;
-  const done = s.todayXp >= s.dailyGoal;
-  return (
-    <Card className="flex items-center gap-3">
-      <Link href="/pets" className="animate-float">
-        {pet ? <PetImage petId={pet.petId} stage={petStage(pet.xp)} accessory={pet.accessory} size={76} /> : <Mascot size={76} />}
-      </Link>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-extrabold text-muted">
-          {done ? ct("{p0} ist stolz auf dich!", { p0: (def ? translateGameText(def.name, locale) : ct("Dein Pet")) }) : ct("Hallo {p0}!", { p0: me.user.displayName })}
-        </p>
-        <p className="font-black">{done ? ct("Tagesziel geschafft 🎉") : ct("Tagesziel: {p0} / {p1} XP", { p0: s.todayXp, p1: s.dailyGoal })}</p>
-        <ProgressBar value={s.todayXp / s.dailyGoal} className="mt-2" height={12} color={done ? 'var(--c-gold)' : 'var(--c-success)'} />
-      </div>
-      {s.dueReviews > 0 && (
-        <Link href="/practice" className="flex shrink-0 flex-col items-center rounded-2xl border-2 border-line px-2 py-1.5 text-center" aria-label={ct("{p0} Fehler üben", { p0: s.dueReviews })}>
-          <Icon name="dumbbell" className="text-error" />
-          <span className="text-xs font-black text-error">{s.dueReviews}</span>
-        </Link>
-      )}
-    </Card>
-  );
+function renderContextLine(spec: HomeContextSpec, t: ReturnType<typeof useHomeT>): string {
+  switch (spec.kind) {
+    case 'goal_done_due':
+      return t('Tagesziel erreicht · {due} fällig', { due: spec.due });
+    case 'goal_done_streak':
+      return t('Tagesziel erreicht · {streak} Tage Streak', { streak: spec.streak });
+    case 'goal_done_plain':
+      return t('Tagesziel von {goal} XP heute erreicht', { goal: spec.goal });
+    case 'remaining_streak_due':
+      return t('Noch {remaining} XP bis zum Tagesziel · {due} fällig', {
+        remaining: spec.remaining,
+        due: spec.due,
+      });
+    case 'remaining_streak':
+      return t('Noch {remaining} XP bis zum Tagesziel · {streak} Tage Streak', {
+        remaining: spec.remaining,
+        streak: spec.streak,
+      });
+    case 'today_progress':
+      return t('Heute {today} von {goal} XP gesammelt', { today: spec.today, goal: spec.goal });
+    case 'due_only':
+      return t('{due} Wiederholungen und Karten warten auf dich', { due: spec.due });
+    case 'start_fresh':
+      return t('Wähle dein Modul und starte die nächste Runde');
+  }
 }
 
 export function Home() {
+  const t = useHomeT();
+  const { data: me } = useMe();
+  const { data: path, isLoading: pathLoading } = usePath();
+  const { data: cardsOverview } = useCardsOverview();
+  const { data: profile } = useProfile('me');
+
+  const activeModule = savedModule();
+  const dueCards = useMemo(() => totalDueCardsCount(cardsOverview), [cardsOverview]);
+
+  const greeting = useMemo(() => {
+    const key = getGreetingKey(new Date().getHours());
+    const name = me?.user.displayName ?? 'LernQuest';
+    return t(key, { name });
+  }, [me?.user.displayName, t]);
+
+  const contextLine = useMemo(
+    () => renderContextLine(buildHomeContext(me?.stats, dueCards), t),
+    [me?.stats, dueCards, t],
+  );
+
+  const continueTarget = useMemo(
+    () => selectContinueTarget(path, activeModule),
+    [path, activeModule],
+  );
+  const moduleOverviews = useMemo(() => selectModuleOverviews(path), [path]);
+  const latestUnits = useMemo(() => selectLatestUnits(path), [path]);
+
   return (
-    <Page topLeft={<span className="text-xl font-black tracking-tight text-primary">LernQuest</span>}>
-      <DailyCard />
-      <QuestsCard />
-      <LearningPathContent />
+    <Page
+      aside={
+        <HomeAside
+          me={me}
+          profile={profile}
+          dueCards={dueCards}
+          activeModule={activeModule}
+        />
+      }
+    >
+      <header className="mb-4">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
+          {greeting}
+        </h1>
+        <p className="mt-1 text-[15px] text-muted sm:text-base">{contextLine}</p>
+      </header>
+
+      <div className="space-y-4">
+        <ContinueHero target={continueTarget} loading={pathLoading} />
+
+        {me && (
+          <MobileTodayBar
+            todayXp={me.stats.todayXp}
+            dailyGoal={me.stats.dailyGoal}
+            dueReviews={me.stats.dueReviews}
+            dueCards={dueCards}
+            activeModule={activeModule}
+          />
+        )}
+      </div>
+
+      <ModulesGrid modules={moduleOverviews} activeModule={activeModule} />
+      <NewLecturesSection items={latestUnits} />
+      <ExploreSection activeModule={activeModule} />
     </Page>
   );
 }
