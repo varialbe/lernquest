@@ -10,6 +10,8 @@ import { corePool, insertRun, stratified } from './runs.ts';
 
 type DuelRow = typeof duels.$inferSelect;
 type RunRow = typeof quizRuns.$inferSelect;
+type PlayerIndex = Map<number, DuelPlayer>;
+type SummaryIndex = { players: PlayerIndex; runsByDuel: Map<string, RunRow[]> };
 
 function player(db: DB, userId: number): DuelPlayer {
   const u = db.select().from(users).where(eq(users.id, userId)).get()!;
@@ -27,8 +29,8 @@ function decide(a: RunRow, b: RunRow): number | null {
   return null;
 }
 
-export function summarize(db: DB, d: DuelRow, meId: number): DuelSummary {
-  const runs = runsOf(db, d.id);
+export function summarize(db: DB, d: DuelRow, meId: number, index?: SummaryIndex): DuelSummary {
+  const runs = index?.runsByDuel.get(d.id) ?? runsOf(db, d.id);
   const otherId = d.challengerId === meId ? d.opponentId : d.challengerId;
   const mine = doneRun(runs, meId);
   const theirs = doneRun(runs, otherId);
@@ -41,7 +43,7 @@ export function summarize(db: DB, d: DuelRow, meId: number): DuelSummary {
     expiresAt: new Date(d.expiresAt).toISOString(),
     questionCount: d.questionIds.length,
     challengedByMe: d.challengerId === meId,
-    opponent: player(db, otherId),
+    opponent: index?.players.get(otherId) ?? player(db, otherId),
     me: { played: !!mine, correct: mine?.correct ?? null, durationSec: mine?.durationSec ?? null },
     them: { played: !!theirs, correct: reveal ? (theirs?.correct ?? null) : null, durationSec: reveal ? (theirs?.durationSec ?? null) : null },
     winner: d.status !== 'done' ? null : d.winnerId === null ? 'draw' : d.winnerId === meId ? 'me' : 'them',
@@ -57,13 +59,38 @@ export function listDuels(db: DB, u: AuthUser, now = Date.now()): DuelsResponse 
     .orderBy(desc(duels.createdAt))
     .limit(40)
     .all();
-  const opponents = db
-    .select({ id: users.id })
+  const playerRows = db
+    .select({
+      id: users.id,
+      disabled: users.disabled,
+      username: users.username,
+      displayName: users.displayName,
+      pet: users.activePet,
+      frame: users.frame,
+      petXp: userPets.xp,
+    })
     .from(users)
-    .where(and(ne(users.id, u.id), eq(users.disabled, false)))
-    .all()
-    .map((x) => player(db, x.id));
-  return { duels: rows.map((d) => summarize(db, d, u.id)), opponents };
+    .leftJoin(userPets, and(eq(userPets.userId, users.id), eq(userPets.petId, users.activePet)))
+    .all();
+  const players: PlayerIndex = new Map(playerRows.map((row) => [row.id, {
+    username: row.username,
+    displayName: row.displayName,
+    pet: row.pet,
+    petStage: row.petXp === null ? 1 : petStage(row.petXp),
+    frame: row.frame,
+  }]));
+  const runRows = rows.length
+    ? db.select().from(quizRuns).where(inArray(quizRuns.duelId, rows.map((row) => row.id))).all()
+    : [];
+  const runsByDuel = new Map<string, RunRow[]>(rows.map((row) => [row.id, []]));
+  for (const run of runRows) {
+    if (run.duelId) runsByDuel.set(run.duelId, [...(runsByDuel.get(run.duelId) ?? []), run]);
+  }
+  const index = { players, runsByDuel };
+  const opponents = playerRows
+    .filter((row) => row.id !== u.id && !row.disabled)
+    .map((row) => players.get(row.id)!);
+  return { duels: rows.map((d) => summarize(db, d, u.id, index)), opponents };
 }
 
 export function createDuel(db: DB, u: AuthUser, opponentUsername: string, module: ModuleId, now = Date.now()): DuelSummary {

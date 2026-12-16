@@ -6,7 +6,7 @@ import { buildApp } from '../src/app.ts';
 import { importUnit } from '../src/content/import.ts';
 import type { DB } from '../src/db/index.ts';
 import { answers, duels, quizRuns, reviewItems, users } from '../src/db/schema.ts';
-import { expireDuels } from '../src/lib/duels.ts';
+import { expireDuels, listDuels } from '../src/lib/duels.ts';
 import { answersFor, makeUnit, testDb } from './helpers.ts';
 
 let db: DB;
@@ -244,6 +244,31 @@ describe('freies training (custom runs)', () => {
 });
 
 describe('duelle', () => {
+  it('loads duel profiles and runs with a fixed number of queries', async () => {
+    const host = await register('duelhost');
+    await register('duelguest1');
+    await register('duelguest2');
+    await post(host, '/api/duels', { opponent: 'duelguest1', module: 'DS' });
+    await post(host, '/api/duels', { opponent: 'duelguest2', module: 'DS' });
+
+    let selects = 0;
+    const trackedDb = new Proxy(db, {
+      get(target, property) {
+        const value = Reflect.get(target, property, target);
+        if (property !== 'select') return value;
+        return (...args: unknown[]) => {
+          selects += 1;
+          return Reflect.apply(value, target, args);
+        };
+      },
+    }) as DB;
+    const response = listDuels(trackedDb, user('duelhost') as Parameters<typeof listDuels>[1]);
+
+    expect(selects).toBe(3);
+    expect(response.duels).toHaveLength(2);
+    expect(response.opponents.map((opponent) => opponent.username).sort()).toEqual(['duelguest1', 'duelguest2']);
+  });
+
   it('hides the score until you played, decides by correct answers and pays the winner', async () => {
     const a = await register('anna');
     const b = await register('bob');
