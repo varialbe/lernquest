@@ -244,6 +244,17 @@ describe('freies training (custom runs)', () => {
 });
 
 describe('duelle', () => {
+  it('keeps new duel answer keys hidden until submission', async () => {
+    const host = await register('safehost');
+    await register('safeguest');
+    const duel = (await post(host, '/api/duels', { opponent: 'safeguest', module: 'DS' })).json();
+    const run: RunStart = (await post(host, `/api/v2/duels/${duel.id}/play`)).json();
+
+    expect(run.questions[0]).not.toHaveProperty('correct');
+    expect(run.questions[0]).not.toHaveProperty('explanation');
+    expect((await post(host, `/api/v2/questions/${run.questions[0]!.id}/check`, { selected: ['b'] })).statusCode).toBe(403);
+  });
+
   it('loads duel profiles and runs with a fixed number of queries', async () => {
     const host = await register('duelhost');
     await register('duelguest1');
