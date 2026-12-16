@@ -1,13 +1,26 @@
-import { Link } from 'wouter';
+import { useMemo } from 'react';
+import { Link, useSearch } from 'wouter';
 import { Icon } from '../components/icons.tsx';
 import { Page } from '../components/Shell.tsx';
-import { GraphPlayground } from '../features/graphlab/index.ts';
+import { GraphPlayground, parseMermaidGraph } from '../features/graphlab/index.ts';
 import { useLabGraphT } from '../i18n/features/labGraph.ts';
 import { moduleColor } from '../lib/theme.ts';
 
 export default function LabGraph({ publicPage = false }: { publicPage?: boolean }) {
   const t = useLabGraphT();
   const dsColor = moduleColor('DS');
+  const search = useSearch();
+
+  const initialGraph = useMemo(() => {
+    const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+    const mermaid = params.get('mermaid');
+    if (!mermaid) return 'lecture' as const;
+    const parsed = parseMermaidGraph(mermaid, {
+      startId: params.get('start') ?? undefined,
+      targetId: params.get('target') ?? undefined,
+    });
+    return parsed.nodes.length >= 2 ? parsed : ('lecture' as const);
+  }, [search]);
 
   const body = (
     <div className="w-full [[class~=max-w-xl]>&]:relative [[class~=max-w-xl]>&]:left-1/2 [[class~=max-w-xl]>&]:w-[min(calc(100vw-2rem),1360px)] [[class~=max-w-xl]>&]:-translate-x-1/2">
@@ -37,7 +50,7 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
         </div>
       </div>
 
-      <GraphPlayground initial="lecture" mode="explore" />
+      <GraphPlayground initial={initialGraph} mode="explore" />
     </div>
   );
 
