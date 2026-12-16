@@ -298,7 +298,7 @@ export function FoundationGraph({
   const [isUnfolding, setIsUnfolding] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<FoundationEdgeData | null>(null);
-  const [mobileMode, setMobileMode] = useState<'graph' | 'list'>('list');
+  const [mobileMode, setMobileMode] = useState<'graph' | 'list'>(() => (onClose ? 'graph' : 'list'));
   const [bookmarks, setBookmarks] = useState<string[]>(() => loadBookmarks());
   const [localKnownList, setLocalKnownList] = useState<string[]>(() => loadSelfKnownIds());
   const localKnownIds = useMemo(() => new Set(localKnownList), [localKnownList]);

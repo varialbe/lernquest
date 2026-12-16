@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { Redirect, Route, Switch, useLocation } from 'wouter';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Redirect, Route, Switch, useLocation, useSearch } from 'wouter';
 import { Spinner } from './components/ui.tsx';
+import { parseCustomRunParams } from './features/quiz/questionLayout.ts';
 import { getToken, setToken, setUnauthorizedHandler } from './lib/api.ts';
 import { flushPending } from './lib/offline.ts';
-import { useMe } from './lib/queries.ts';
+import { savedModule, useMe } from './lib/queries.ts';
 import { setMuted } from './lib/sound.ts';
 import { ChangePassword, Forgot, knownDevice, Login, Register, rememberDevice, ResetPassword, Welcome } from './pages/Auth.tsx';
 import { Home } from './pages/Home.tsx';
@@ -42,6 +43,13 @@ const Quiz = lazy(() => import('./pages/Quiz.tsx').then((module) => ({ default: 
 function RunQuiz(props: Omit<RunSpec, 'key'>) {
   const [key] = useState(() => `${props.url}:${Date.now()}`);
   return <Quiz key={key} run={{ ...props, key }} />;
+}
+
+/** Individuelles Training über URL-Parameter (/custom?m=DS&units=…&concepts=…&count=…). */
+function CustomQuiz() {
+  const search = useSearch();
+  const parsed = useMemo(() => parseCustomRunParams(search, savedModule()), [search]);
+  return <RunQuiz key={parsed.key} url="/api/runs/custom" body={parsed.body} back={parsed.back} />;
 }
 
 export function App() {
@@ -180,7 +188,8 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         <Route path="/live/:code">{({ code }) => <LiveJoin key={code} />}</Route>
         <Route path="/impressum" component={Impressum} />
         <Route path="/datenschutz" component={Datenschutz} />
-        <Route path="/free/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
+        <Route path="/free/:id">{(p) => <Quiz key={`free:${p.id}`} levelId={p.id} free />}</Route>
+        <Route path="/custom" component={CustomQuiz} />
         <Route path="/level/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
         <Route path="/practice">
           <Quiz key="practice" practice />

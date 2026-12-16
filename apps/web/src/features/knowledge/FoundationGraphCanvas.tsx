@@ -457,7 +457,7 @@ function GraphInner({
   useEffect(() => {
     const justBecameVisible = prevWidthRef.current === 0 && canvasWidth > 0;
     prevWidthRef.current = canvasWidth;
-    if (!layoutBusy && layouts.size > 0 && canvasWidth > 0) {
+    if (layouts.size > 0 && canvasWidth > 0) {
       doFitView(justBecameVisible || reducedMotion ? 0 : 240);
     }
   }, [layoutBusy, layouts, revealedStep, canvasWidth, doFitView, reducedMotion]);
