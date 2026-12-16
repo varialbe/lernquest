@@ -36,6 +36,7 @@ const Community = lazy(() => import('./pages/Community.tsx'));
 const LiveHost = lazy(() => import('./pages/LiveHost.tsx'));
 const LiveJoin = lazy(() => import('./pages/LiveJoin.tsx'));
 const Demo = lazy(() => import('./pages/Demo.tsx'));
+const GlobalSearch = lazy(() => import('./features/search/GlobalSearch.tsx'));
 const Quiz = lazy(() => import('./pages/Quiz.tsx').then((module) => ({ default: module.Quiz })));
 
 /** Jede Runde bekommt beim Öffnen eine neue Server-Runde (eigener Query-Key pro Aufruf). */
@@ -153,62 +154,67 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
   if (me?.user.mustChangePassword) return <ChangePassword forced onDone={onLogin} username={me.user.username} />;
 
   return (
-    <Suspense fallback={<Spinner />}>
-      <Switch>
-        <Route path="/" component={Home} />
-        <Route path="/reset">
-          <ResetPassword onLogin={onLogin} />
-        </Route>
-        <Route path="/lernpfad" component={LearningPath} />
-        <Route path="/labs" component={Labs} />
-        <Route path="/labs/graph">
-          <LabGraph />
-        </Route>
-        <Route path="/labs/cache">
-          <LabCache />
-        </Route>
-        <Route path="/labs/java">
-          <LabJava />
-        </Route>
-        <Route path="/klausur" component={ExamSetup} />
-        <Route path="/einstellungen" component={Settings} />
-        <Route path="/community" component={Community} />
-        <Route path="/live/host" component={LiveHost} />
-        <Route path="/live">
-          <LiveJoin />
-        </Route>
-        <Route path="/live/:code">{({ code }) => <LiveJoin key={code} />}</Route>
-        <Route path="/impressum" component={Impressum} />
-        <Route path="/datenschutz" component={Datenschutz} />
-        <Route path="/free/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
-        <Route path="/level/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
-        <Route path="/practice">
-          <Quiz key="practice" practice />
-        </Route>
-        <Route path="/praxis" component={Praxis} />
-        <Route path="/train" component={Train} />
-        <Route path="/mastery" component={Mastery} />
-        <Route path="/duels" component={Duels} />
-        <Route path="/wissen" component={Knowledge} />
-        <Route path="/karten" component={Cards} />
-        <Route path="/weak/:module">{(p) => <RunQuiz url="/api/runs/weak" body={{ module: p.module }} back="/train" />}</Route>
-        <Route path="/exam/:module">{(p) => { const sp = new URLSearchParams(location.search); const units = sp.get('units')?.split(',').filter(Boolean); const n = Number(sp.get('n')); const min = Number(sp.get('min')); return <RunQuiz url="/api/runs/exam" body={{ module: p.module.toUpperCase(), ...(units?.length ? { unitIds: units } : {}), ...([10, 20, 30, 40].includes(n) ? { questions: n } : {}), ...(Number.isFinite(min) && min >= 5 && min <= 90 ? { minutes: Math.round(min) } : {}) }} back={location.search ? '/klausur' : '/train'} />; }}</Route>
-        <Route path="/duel/:id">{(p) => <RunQuiz url={`/api/duels/${p.id}/play`} back="/duels" />}</Route>
-        <Route path="/league" component={League} />
-        <Route path="/pets" component={Pets} />
-        <Route path="/shop" component={Shop} />
-        <Route path="/profile">
-          <Profile onLogout={onLogout} onLogin={onLogin} />
-        </Route>
-        <Route path="/u/:username">{(p) => <Profile username={p.username} onLogout={onLogout} onLogin={onLogin} />}</Route>
-        <Route path="/admin">{me?.user.role === 'admin' ? <Admin /> : <Redirect to="/" />}</Route>
-        <Route path="/login">
-          <Redirect to="/" />
-        </Route>
-        <Route>
-          <Redirect to="/" />
-        </Route>
-      </Switch>
-    </Suspense>
+    <>
+      <Suspense fallback={<Spinner />}>
+        <Switch>
+          <Route path="/" component={Home} />
+          <Route path="/reset">
+            <ResetPassword onLogin={onLogin} />
+          </Route>
+          <Route path="/lernpfad" component={LearningPath} />
+          <Route path="/labs" component={Labs} />
+          <Route path="/labs/graph">
+            <LabGraph />
+          </Route>
+          <Route path="/labs/cache">
+            <LabCache />
+          </Route>
+          <Route path="/labs/java">
+            <LabJava />
+          </Route>
+          <Route path="/klausur" component={ExamSetup} />
+          <Route path="/einstellungen" component={Settings} />
+          <Route path="/community" component={Community} />
+          <Route path="/live/host" component={LiveHost} />
+          <Route path="/live">
+            <LiveJoin />
+          </Route>
+          <Route path="/live/:code">{({ code }) => <LiveJoin key={code} />}</Route>
+          <Route path="/impressum" component={Impressum} />
+          <Route path="/datenschutz" component={Datenschutz} />
+          <Route path="/free/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
+          <Route path="/level/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>
+          <Route path="/practice">
+            <Quiz key="practice" practice />
+          </Route>
+          <Route path="/praxis" component={Praxis} />
+          <Route path="/train" component={Train} />
+          <Route path="/mastery" component={Mastery} />
+          <Route path="/duels" component={Duels} />
+          <Route path="/wissen" component={Knowledge} />
+          <Route path="/karten" component={Cards} />
+          <Route path="/weak/:module">{(p) => <RunQuiz url="/api/runs/weak" body={{ module: p.module }} back="/train" />}</Route>
+          <Route path="/exam/:module">{(p) => { const sp = new URLSearchParams(location.search); const units = sp.get('units')?.split(',').filter(Boolean); const n = Number(sp.get('n')); const min = Number(sp.get('min')); return <RunQuiz url="/api/runs/exam" body={{ module: p.module.toUpperCase(), ...(units?.length ? { unitIds: units } : {}), ...([10, 20, 30, 40].includes(n) ? { questions: n } : {}), ...(Number.isFinite(min) && min >= 5 && min <= 90 ? { minutes: Math.round(min) } : {}) }} back={location.search ? '/klausur' : '/train'} />; }}</Route>
+          <Route path="/duel/:id">{(p) => <RunQuiz url={`/api/duels/${p.id}/play`} back="/duels" />}</Route>
+          <Route path="/league" component={League} />
+          <Route path="/pets" component={Pets} />
+          <Route path="/shop" component={Shop} />
+          <Route path="/profile">
+            <Profile onLogout={onLogout} onLogin={onLogin} />
+          </Route>
+          <Route path="/u/:username">{(p) => <Profile username={p.username} onLogout={onLogout} onLogin={onLogin} />}</Route>
+          <Route path="/admin">{me?.user.role === 'admin' ? <Admin /> : <Redirect to="/" />}</Route>
+          <Route path="/login">
+            <Redirect to="/" />
+          </Route>
+          <Route>
+            <Redirect to="/" />
+          </Route>
+        </Switch>
+      </Suspense>
+      <Suspense fallback={null}>
+        <GlobalSearch />
+      </Suspense>
+    </>
   );
 }
