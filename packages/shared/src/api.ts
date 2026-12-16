@@ -213,6 +213,7 @@ export type LeaderboardResponse = {
 
 export type ProfileResponse = {
   user: PublicUser;
+  pet: PetState | null;
   joinedAt: string;
   stats: MeResponse['stats'] & { levelsDone: number; perfectLevels: number; questionsAnswered: number; accuracy: number };
   calendar: { day: string; xp: number }[];

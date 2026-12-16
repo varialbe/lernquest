@@ -179,7 +179,9 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
           <LabJava />
         </Route>
         <Route path="/klausur" component={ExamSetup} />
-        <Route path="/einstellungen" component={Settings} />
+        <Route path="/einstellungen">
+          <Settings onLogout={onLogout} onLogin={onLogin} />
+        </Route>
         <Route path="/community" component={Community} />
         <Route path="/live/host" component={LiveHost} />
         <Route path="/live">
@@ -207,9 +209,9 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         <Route path="/pets" component={Pets} />
         <Route path="/shop" component={Shop} />
         <Route path="/profile">
-          <Profile onLogout={onLogout} onLogin={onLogin} />
+          <Profile />
         </Route>
-        <Route path="/u/:username">{(p) => <Profile username={p.username} onLogout={onLogout} onLogin={onLogin} />}</Route>
+        <Route path="/u/:username">{(p) => <Profile username={p.username} />}</Route>
         <Route path="/admin">{me?.user.role === 'admin' ? <Admin /> : <Redirect to="/" />}</Route>
         <Route path="/login">
           <Redirect to="/" />

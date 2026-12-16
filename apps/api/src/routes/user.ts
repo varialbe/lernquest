@@ -38,7 +38,7 @@ import {
 import { buildDiscover, buildPath, completeLevel, completeLevelFree, completePractice, getLevel, getLevelFree, meResponse, practiceSet, unlockedAchievements, userStats } from '../lib/game.ts';
 import { badRequest, conflict, HttpError, notFound } from '../lib/http.ts';
 import { createDuel, declineDuel, listDuels, playDuel, resolveDuel } from '../lib/duels.ts';
-import { calendar, leaderboard } from '../lib/league.ts';
+import { calendarWeeks, leaderboard } from '../lib/league.ts';
 import { pushEnabled } from '../lib/push.ts';
 import { emailFields, emailOf, requestNewsletter, sendVerify, stopNewsletter, userByIdentifier } from '../lib/account.ts';
 import { appUrl } from '../lib/mail.ts';
@@ -332,9 +332,10 @@ export function userRoutes(app: FastifyInstance, db: DB) {
     const path = buildPath(db, target);
     return {
       user: toPublicUser(target),
+      pet: me.pets.find((pet) => pet.petId === me.settings.activePet) ?? null,
       joinedAt: new Date(target.createdAt).toISOString(),
       stats: { ...me.stats, levelsDone: s.levelsDone, perfectLevels: s.perfectLevels, questionsAnswered: s.questionsAnswered, accuracy: s.accuracy },
-      calendar: calendar(db, target.id),
+      calendar: calendarWeeks(db, target.id),
       achievements: ACHIEVEMENTS.map((a) => ({ id: a.id, unlocked: unlocked.has(a.id) })),
       moduleProgress: MODULES.map((m) => {
         const mod = path.modules.find((x) => x.id === m)!;
