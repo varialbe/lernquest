@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LeaderboardEntry } from '@lernquest/shared';
-import { activeLeagueEntries, leaguePodium } from './leagueView.ts';
+import { activeLeagueEntries, leaguePodium } from '../src/features/community/leagueView.ts';
 
 const entry = (rank: number, value: number): LeaderboardEntry => ({
   rank,

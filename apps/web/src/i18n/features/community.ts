@@ -34,6 +34,7 @@ const en = {
   '{league} · {xp} XP diese Woche': '{league} · {xp} XP this week',
   'Ligadaten gerade nicht verfügbar': 'League details are unavailable right now',
   'Starte eine Runde oder tritt mit einem Code bei.': 'Host a round or join with a code.',
+  'Runde starten': 'Start round',
   'Mit Code beitreten': 'Join with a code',
   Herausfordern: 'Challenge',
   'Einladung per QR-Code': 'Invite with QR code',
