@@ -3,6 +3,7 @@ import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { NetworkFirst } from 'workbox-strategies';
+import { isCacheableApiPath } from './lib/apiCache.ts';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -34,7 +35,7 @@ const localizedApiCache = {
   },
 };
 registerRoute(
-  ({ url, request }) => request.method === 'GET' && new RegExp(`^${BASE}api/(levels/|knowledge/|path$|me$|config$|shop$|practice$)`).test(url.pathname),
+  ({ url, request }) => request.method === 'GET' && isCacheableApiPath(url.pathname, BASE),
   new NetworkFirst({ cacheName: 'lq-api-v3', networkTimeoutSeconds: 4, plugins: [localizedApiCache] }),
 );
 

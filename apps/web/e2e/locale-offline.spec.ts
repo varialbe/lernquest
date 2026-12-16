@@ -19,7 +19,7 @@ test('offline API cache separates languages and login sessions', async ({ page, 
 
     const fetchLevel = (locale: string, session = token) => page.evaluate(async ({ locale, session }) => {
       try {
-        const response = await fetch('/api/levels/ds-01-l1', { headers: {
+        const response = await fetch('/api/v2/levels/ds-01-l1', { headers: {
           authorization: `Bearer ${session}`, 'accept-language': locale,
           'x-lq-locale': locale, 'x-lq-device-locale': 'en',
         } });
@@ -29,7 +29,7 @@ test('offline API cache separates languages and login sessions', async ({ page, 
 
     const english = await fetchLevel('en');
     expect(english.ok).toBe(true);
-    await expect.poll(() => page.evaluate(async () => (await (await caches.open('lq-api-v3')).keys()).some((r) => new URL(r.url).pathname === '/api/levels/ds-01-l1'))).toBe(true);
+    await expect.poll(() => page.evaluate(async () => (await (await caches.open('lq-api-v3')).keys()).some((r) => new URL(r.url).pathname === '/api/v2/levels/ds-01-l1'))).toBe(true);
     await page.request.patch('/api/me/settings', { headers, data: { locale: 'de' } });
     const german = await fetchLevel('de');
     expect(german.ok).toBe(true);
@@ -39,7 +39,7 @@ test('offline API cache separates languages and login sessions', async ({ page, 
     await expect.poll(() => page.evaluate(async () => {
       const cache = await caches.open('lq-api-v3');
       const requests = await cache.keys();
-      return requests.filter((r) => new URL(r.url).pathname === '/api/levels/ds-01-l1').length;
+      return requests.filter((r) => new URL(r.url).pathname === '/api/v2/levels/ds-01-l1').length;
     })).toBeGreaterThanOrEqual(2);
 
     await context.setOffline(true);
