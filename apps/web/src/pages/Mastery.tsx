@@ -65,13 +65,7 @@ export default function Mastery() {
   return (
     <Page
       width="wide"
-      title={t('Kompetenzübersicht')}
-      topLeft={
-        <Link href="/train" className="inline-flex items-center gap-1 font-display text-lg font-bold text-ink hover:text-primary-text">
-          <Icon name="chevronLeft" size={20} />
-          <span>{t('Konzepte')}</span>
-        </Link>
-      }
+      title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Kompetenzübersicht')}</h1>}
     >
       <div className="w-full space-y-4 [[class~=max-w-xl]>&]:relative [[class~=max-w-xl]>&]:left-1/2 [[class~=max-w-xl]>&]:w-[min(calc(100vw-2.5rem),1120px)] [[class~=max-w-xl]>&]:-translate-x-1/2">
         {/* Kopfzeile */}
@@ -79,15 +73,12 @@ export default function Mastery() {
           <div>
             <Link
               href="/train"
-              className="hidden items-center gap-1 text-[13px] font-semibold text-muted transition-colors hover:text-ink md:inline-flex"
+              className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
             >
               <Icon name="chevronLeft" size={16} />
               {t('Zurück zum Training')}
             </Link>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-              {t('Kompetenzübersicht')}
-            </h1>
-            <p className="text-[14px] text-muted">
+            <p className="mt-0.5 text-[14px] text-muted">
               {t('Nach Vorlesung gruppiert — direkt üben oder im Wissen nachschlagen')}
             </p>
           </div>

@@ -14,7 +14,7 @@ import { Icon } from './icons.tsx';
 import { ProgressBar } from './ui.tsx';
 
 /** Drei Tagesaufgaben, einklappbar mit Coin-Belohnung zum Abholen. */
-export function QuestsCard({ defaultOpen, className = '' }: { defaultOpen?: boolean; className?: string }) {
+export function QuestsCard({ defaultOpen, compact = false, className = '' }: { defaultOpen?: boolean; compact?: boolean; className?: string }) {
   const { locale } = useLocale();
   const ct = useCommonT();
   const ht = useHomeT();
@@ -58,7 +58,7 @@ export function QuestsCard({ defaultOpen, className = '' }: { defaultOpen?: bool
 
   return (
     <section
-      className={`rounded-[16px] border border-line bg-surface p-4 ${className}`}
+      className={`rounded-[16px] border border-line bg-surface ${compact ? 'p-2.5' : 'p-4'} ${className}`}
       aria-label={ct('Tagesaufgaben')}
     >
       <button
@@ -99,12 +99,12 @@ export function QuestsCard({ defaultOpen, className = '' }: { defaultOpen?: bool
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
             transition={{ duration: reduced ? 0 : 0.16 }}
-            className="mt-3 border-t border-line pt-3"
+            className={`border-t border-line ${compact ? 'mt-1.5 pt-1.5' : 'mt-3 pt-3'}`}
           >
-            <ul className="space-y-3">
+            <ul className={compact ? 'space-y-1.5' : 'space-y-3'}>
               {data.quests.map((q) => (
                 <li key={q.id} className={`flex items-center gap-2.5 ${q.claimed ? 'opacity-60' : ''}`}>
-                  <img src={assetUrl(q.icon)} alt="" className="h-8 w-8 shrink-0 object-contain" />
+                  <img src={assetUrl(q.icon)} alt="" className={`shrink-0 object-contain ${compact ? 'h-6 w-6' : 'h-8 w-8'}`} />
                   <div className="min-w-0 flex-1">
                     <p className={`truncate text-[13px] font-semibold text-ink ${q.claimed ? 'line-through' : ''}`}>
                       {translateGameText(q.title, locale)}

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { parseStudyTimer, pauseStudyTimer, resumeStudyTimer, timerBlocksReady, timerElapsedMs, timerIsComplete, type StudyTimerState } from './studyTimer.ts';
+import {
+  parseStudyTimer,
+  pauseStudyTimer,
+  resumeStudyTimer,
+  timerBlocksReady,
+  timerElapsedMs,
+  timerIsComplete,
+  type StudyTimerState,
+} from '../src/features/profile/studyTimer.ts';
 
 describe('Lernblock-Timer', () => {
   it('trägt einen Block erst nach vollen 90 Minuten ein', () => {

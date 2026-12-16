@@ -36,7 +36,7 @@ function getMeasureCtx(): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas');
   measureCtx = canvas.getContext('2d');
   if (measureCtx) {
-    measureCtx.font = '600 17px "Inter Variable", system-ui, -apple-system, sans-serif';
+    measureCtx.font = '600 21px "Inter Variable", system-ui, -apple-system, sans-serif';
   }
   return measureCtx;
 }
@@ -44,7 +44,7 @@ function getMeasureCtx(): CanvasRenderingContext2D | null {
 function measureTextWidth(text: string): number {
   const ctx = getMeasureCtx();
   if (ctx) return ctx.measureText(text).width;
-  return text.length * 9.8;
+  return text.length * 11.7;
 }
 
 function getElk(): ElkInstance | null {
@@ -62,7 +62,7 @@ export function estimateNodeSize(term: string, extraBadgeWidth = 0): { width: nu
   const clean = plainMath(term).trim();
   const hasMath = term.includes('$');
   const mathBuffer = hasMath ? 14 : 0;
-  const chromeWidth = 94 + extraBadgeWidth + mathBuffer;
+  const chromeWidth = 88 + extraBadgeWidth + mathBuffer;
 
   const words = clean.split(/\s+/).filter(Boolean);
   if (!words.length) return { width: 176 + extraBadgeWidth, height: 35 };
@@ -73,7 +73,7 @@ export function estimateNodeSize(term: string, extraBadgeWidth = 0): { width: nu
   const fullLineWidth = wordWidths.reduce((a, b) => a + b, 0) + Math.max(0, words.length - 1) * spaceWidth;
 
   // Einzelne lange Wörter (z. B. „Teilmengenbeziehungen“) nie umbrechen/abschneiden; Mehrwortbegriffe kompakt umbrechen
-  const maxTextCol = Math.max(longestWord, 260);
+  const maxTextCol = Math.max(longestWord, 195);
   let lines = 1;
   let currentLineW = 0;
   let widestLine = 0;
@@ -96,7 +96,7 @@ export function estimateNodeSize(term: string, extraBadgeWidth = 0): { width: nu
   }
 
   const width = Math.max(176, Math.ceil(widestLine + chromeWidth));
-  const height = lines <= 1 ? 35 : lines === 2 ? 48 : 64;
+  const height = lines <= 1 ? 35 : lines === 2 ? 52 : 70;
   return { width, height };
 }
 
@@ -162,13 +162,13 @@ export async function computeElkLayout(
       'elk.layered.crossingMinimization.greedySwitch.type': 'TWO_SIDED',
       'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
       'elk.layered.thoroughness': '25',
-      'elk.spacing.nodeNode': '14',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '10',
-      'elk.spacing.edgeNode': '10',
+      'elk.spacing.nodeNode': '10',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '12',
+      'elk.spacing.edgeNode': '8',
       'elk.layered.spacing.edgeNodeBetweenLayers': '8',
       'elk.spacing.edgeEdge': '6',
       'elk.layered.spacing.edgeEdgeBetweenLayers': '6',
-      'elk.padding': '[top=4,left=6,bottom=4,right=6]',
+      'elk.padding': '[top=2,left=2,bottom=2,right=2]',
     },
     children: nodes.map((n) => {
       const sz = sizes.get(n.id)!;

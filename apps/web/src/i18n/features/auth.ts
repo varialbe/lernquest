@@ -31,7 +31,7 @@ const en = {
   'Speicherzugriffe im Experiment verstehen': 'Understand memory accesses in an experiment',
   'Starte mit einer Frage, die du selbst lösen kannst.': 'Start with a question you can solve yourself.',
   'Ein Konto ist kostenlos.': 'An account is free.',
-  'DS · Einheit 15': 'DS · Unit 15',
+  'DS · Vorlesung 15': 'DS · Lecture 15',
   'Distanz im Wissensgraphen': 'Distance in the knowledge graph',
   'Verwandte Begriffe': 'Related concepts',
   'Gerichteter Pfad': 'Directed path',

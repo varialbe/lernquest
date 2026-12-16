@@ -60,7 +60,7 @@ function ComparisonCard({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
         <span>{t('{hits} Treffer von {count} Zugriffen', { hits: result.hits, count: result.accesses.length })}</span>
         <span className="font-mono">
-          {t('3C-Misses')}: {compulsory} / {conflict} / {capacity}
+          {t('Fehlzugriffe')}: {compulsory} / {conflict} / {capacity}
         </span>
       </div>
       <CacheTable state={result.state} config={config} t={t} compact />

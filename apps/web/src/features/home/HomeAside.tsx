@@ -18,11 +18,13 @@ export function HomeAside({
   profile,
   dueCards,
   activeModule,
+  compact = false,
 }: {
   me: MeResponse | undefined;
   profile: ProfileResponse | undefined;
   dueCards: number;
   activeModule: ModuleId;
+  compact?: boolean;
 }) {
   const t = useHomeT();
   const { locale } = useLocale();
@@ -40,17 +42,17 @@ export function HomeAside({
   const dueReviews = stats?.dueReviews ?? 0;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={`flex flex-col ${compact ? 'gap-1.5' : 'gap-3'}`}>
       {/* Pet-Begleiter mit Stufe & Entwicklungsfortschritt */}
       {me && (
         <Link
           href="/pets"
-          className="order-2 flex items-center gap-3 rounded-[16px] border border-line bg-surface p-3.5 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary min-[1280px]:order-1"
+          className={`order-2 flex items-center gap-3 rounded-[16px] border border-line bg-surface transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary min-[1280px]:order-1 ${compact ? 'p-2' : 'p-3.5'}`}
         >
           {evo ? (
-            <PetImage petId={evo.petId} stage={evo.stage} accessory={evo.accessory} size={56} />
+            <PetImage petId={evo.petId} stage={evo.stage} accessory={evo.accessory} size={compact ? 40 : 56} />
           ) : (
-            <Mascot size={56} />
+            <Mascot size={compact ? 40 : 56} />
           )}
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
@@ -87,9 +89,9 @@ export function HomeAside({
       )}
 
       {/* Tagesziel + XP der letzten 7 Tage */}
-      <section className="order-3 rounded-[16px] border border-line bg-surface p-4 min-[1280px]:order-2" aria-label={t('XP letzte 7 Tage')}>
+      <section className={`order-3 rounded-[16px] border border-line bg-surface min-[1280px]:order-2 ${compact ? 'p-2.5' : 'p-4'}`} aria-label={t('XP letzte 7 Tage')}>
         {/* Tagesziel auf Desktop (auf Mobil zeigt MobileTodayBar bereits das Tagesziel) */}
-        <div className="mb-4 hidden border-b border-line pb-3.5 min-[1280px]:block">
+        <div className={`hidden border-b border-line min-[1280px]:block ${compact ? 'mb-2 pb-2' : 'mb-4 pb-3.5'}`}>
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink">
               <Icon name="target" size={15} className="text-primary-text" />
@@ -132,7 +134,7 @@ export function HomeAside({
                 const pct = d.xp > 0 ? Math.max(14, Math.round((d.xp / scaleMax) * 100)) : 6;
                 return (
                   <div key={d.day} className="flex flex-col items-center gap-1" title={`${d.day}: ${d.xp} XP`}>
-                    <div className="flex h-14 w-full items-end rounded-[6px] bg-surface-2/70 p-0.5">
+                    <div className={`flex w-full items-end rounded-[6px] bg-surface-2/70 p-0.5 ${compact ? 'h-8' : 'h-14'}`}>
                       <div
                         className="w-full rounded-[4px] transition-[height] duration-200"
                         style={{
@@ -166,38 +168,38 @@ export function HomeAside({
       </section>
 
       {/* Fällige Wiederholungen + Karten (Desktop-Aside; auf Mobil bereits oben in MobileTodayBar) */}
-      <section className="hidden rounded-[16px] border border-line bg-surface p-3.5 min-[1280px]:order-3 min-[1280px]:block" aria-label={t('Fällig')}>
-        <div className="mb-2 flex items-center justify-between px-0.5">
+      <section className={`hidden rounded-[16px] border border-line bg-surface min-[1280px]:order-3 min-[1280px]:block ${compact ? 'p-2' : 'p-3.5'}`} aria-label={t('Fällig')}>
+        <div className={`${compact ? 'mb-1.5' : 'mb-2'} flex items-center justify-between px-0.5`}>
           <h2 className="font-display text-sm font-bold text-ink">{t('Fällig')}</h2>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Link
             href={dueReviews > 0 ? '/practice' : '/train'}
-            className="flex flex-col justify-between rounded-[12px] border border-line bg-surface-2/60 p-2.5 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary"
+            className={`flex flex-col justify-between rounded-[12px] border border-line bg-surface-2/60 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary ${compact ? 'px-2 py-1.5' : 'p-2.5'}`}
           >
             <div className="flex items-center justify-between text-muted">
               <Icon name="dumbbell" size={15} className={dueReviews > 0 ? 'text-primary-text' : 'text-muted'} />
               <span className="font-mono text-base font-bold tabular-nums text-ink">{dueReviews}</span>
             </div>
-            <span className="mt-1.5 text-[13px] font-medium text-muted">{t('Wiederholungen')}</span>
+            <span className={`${compact ? 'mt-0.5' : 'mt-1.5'} text-[13px] font-medium text-muted`}>{t('Wiederholungen')}</span>
           </Link>
 
           <Link
             href={`/karten?m=${activeModule}`}
-            className="flex flex-col justify-between rounded-[12px] border border-line bg-surface-2/60 p-2.5 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary"
+            className={`flex flex-col justify-between rounded-[12px] border border-line bg-surface-2/60 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary ${compact ? 'px-2 py-1.5' : 'p-2.5'}`}
           >
             <div className="flex items-center justify-between text-muted">
               <Icon name="cards" size={15} className={dueCards > 0 ? 'text-primary-text' : 'text-muted'} />
               <span className="font-mono text-base font-bold tabular-nums text-ink">{dueCards}</span>
             </div>
-            <span className="mt-1.5 text-[13px] font-medium text-muted">{t('Karteikarten')}</span>
+            <span className={`${compact ? 'mt-0.5' : 'mt-1.5'} text-[13px] font-medium text-muted`}>{t('Karteikarten')}</span>
           </Link>
         </div>
       </section>
 
       {/* Tagesaufgaben: auf Mobil zuerst + eingeklappt, auf Desktop unten + ausgeklappt */}
       <div className="order-1 min-[1280px]:order-4">
-        <QuestsCard />
+        <QuestsCard compact={compact} />
       </div>
     </div>
   );

@@ -32,7 +32,7 @@ export function PracticeSection({
         <div>
           <p className="mb-1 hidden font-mono text-xs font-semibold tracking-wide text-muted sm:block">{t('ANWENDEN')}</p>
           <h2 id="practice-heading" className="font-display text-2xl font-bold tracking-tight text-ink">{t('Praxislevel')}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-5 text-muted">{t('Wende Ideen aus den Units in Alltagsszenarien an.')}</p>
+          <p className="mt-1 max-w-2xl text-sm leading-5 text-muted">{t('Wende Ideen aus den Vorlesungen in Alltagsszenarien an.')}</p>
         </div>
         <Segmented
           value={selectedModule}
@@ -103,7 +103,7 @@ export function PracticeSection({
             {item.isNew && <span className="rounded-full border border-primary/20 bg-primary-soft px-2 py-0.5 text-[13px] font-semibold text-primary-text">{t('Neu')}</span>}
           </div>
           <p className="mt-1 truncate text-[13px] leading-5 text-muted">
-            {t('Unit {number}', { number: item.unitNumber })} · <MathText text={item.unitTitle} />
+            {t('Vorlesung {number}', { number: item.unitNumber })} · <MathText text={item.unitTitle} />
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-5">
             {locked ? (

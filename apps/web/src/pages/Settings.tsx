@@ -12,11 +12,10 @@ export default function Settings({ onLogout, onLogin }: { onLogout: () => void; 
   if (isLoading || !me) return <Spinner />;
 
   return (
-    <Page width="wide" title={t('Einstellungen')}>
+    <Page width="wide" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Einstellungen')}</h1>}>
       <Link href="/profile" className="mb-4 inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-bold text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
         <Icon name="chevronLeft" size={18} /> {t('Zurück zum Profil')}
       </Link>
-      <h1 className="mb-5 text-3xl font-display font-bold tracking-tight">{t('Einstellungen')}</h1>
       <SettingsPanel me={me} onLogout={onLogout} onLogin={onLogin} />
     </Page>
   );

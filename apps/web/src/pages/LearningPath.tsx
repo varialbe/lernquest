@@ -419,8 +419,7 @@ export default function LearningPath() {
   return (
     <Page
       width="wide"
-      title={t('Lernpfad')}
-      topLeft={<h1 className="font-display text-xl font-bold tracking-tight text-ink">{t('Lernpfad')}</h1>}
+      topLeft={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Lernpfad')}</h1>}
     >
       <LearningPathContent standalone />
     </Page>

@@ -157,7 +157,11 @@ export function HostPreparation({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Pill tone="ds">DS</Pill>
-                <Pill tone="primary">{t('Standard: {id}', { id: PRESET_SHORTEST_PATH_ID })}</Pill>
+                <Pill tone="primary">
+                  {t('Vorlesung {num}', { num: units.find((u) => u.id === 'ds-15')?.number ?? 15 })}
+                  {' · '}
+                  {presetLevelQuery.data?.level.unitTitle ?? t('Gerichtete Graphen und Wege')}
+                </Pill>
               </div>
               <h2 className="font-display text-xl font-bold text-ink">{t('Kürzeste Wege')}</h2>
               <p className="text-base leading-relaxed text-muted">
@@ -317,7 +321,7 @@ export function HostPreparation({
                 <Spinner size="sm" label={t('Aufgaben werden geladen …')} />
               ) : (
                 <div className="max-h-[340px] space-y-2 overflow-y-auto pr-1">
-                  {eligibleQuestions.map((q) => {
+                  {eligibleQuestions.map((q, idx) => {
                     const selected = customIds.includes(q.id);
                     const disabled = !selected && customIds.length >= 10;
                     return (
@@ -335,7 +339,7 @@ export function HostPreparation({
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-xs text-muted">{q.id}</span>
+                            <span className="font-mono text-xs text-muted">{t('Frage {num}', { num: idx + 1 })}</span>
                             {q.context?.type === 'mermaid' && <Pill tone="primary">{t('Diagramm')}</Pill>}
                             {q.context?.type === 'code' && <Pill>{t('Code')}</Pill>}
                             {q.context?.type === 'table' && <Pill>{t('Tabelle')}</Pill>}
@@ -395,13 +399,13 @@ export function HostPreparation({
                           <div className="flex min-w-0 items-center gap-2">
                             <span className="font-mono text-xs font-semibold text-muted">{idx + 1}.</span>
                             <span className="truncate font-medium text-ink">
-                              {q ? <MathText text={q.prompt} /> : <span className="font-mono">{id}</span>}
+                              {q ? <MathText text={q.prompt} /> : <span>{t('Vorbereitete Frage')}</span>}
                             </span>
                           </div>
                           <button
                             type="button"
                             onClick={() => toggleQuestion(id)}
-                            aria-label={`${id} entfernen`}
+                            aria-label={t('Frage entfernen')}
                             className="shrink-0 rounded-[6px] p-1 text-muted hover:bg-surface hover:text-error-text"
                           >
                             <Icon name="x" size={14} />

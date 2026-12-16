@@ -10,7 +10,7 @@ import { Markdown } from '../components/Markdown.tsx';
 import { MathText } from '../components/MathText.tsx';
 import { Mascot } from '../components/Pet.tsx';
 import { QuestionContext } from '../components/QuestionContext.tsx';
-import { Button, Pill, ProgressBar, Stat } from '../components/ui.tsx';
+import { Button, Pill, ProgressBar } from '../components/ui.tsx';
 import { inferExamModule, isWeakConcept, weakestExamTopic } from '../features/train/logic.ts';
 import { assetUrl } from '../lib/api.ts';
 import { knowledgeHref } from '../lib/knowledge.ts';
@@ -177,15 +177,6 @@ export function ExamResult({
                 +{r.coins} Coins
               </span>
             </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Stat label={t('Note')} value={formattedGrade} accent={passed ? 'var(--c-success)' : 'var(--c-error)'} />
-            <Stat
-              label={t('Punkte')}
-              value={t('{correct} von {total}', { correct: r.correctFirstTry, total: r.total })}
-              hint={t('{accuracy} % Trefferquote', { accuracy: accuracyPct })}
-            />
           </div>
 
           {!r.rewarded && (

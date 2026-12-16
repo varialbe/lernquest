@@ -50,7 +50,7 @@ export function LiveDiagram({
             startTarget: `${t('Start')} / ${t('Ziel')}`,
             clickToRemoveEdge: '',
           }}
-          className={`aspect-[720/440] w-full ${beamer ? 'max-h-[340px]' : 'max-h-[240px]'}`}
+          className={`aspect-[720/440] w-full ${beamer ? 'max-h-[460px]' : 'max-h-[380px]'}`}
         />
         {reveal && parsed.hasShortestPath && activePath.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-success/30 bg-success-soft px-3 py-1.5 text-sm">

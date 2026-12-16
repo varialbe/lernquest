@@ -43,18 +43,20 @@ export function DesktopSidebar({ path, hidden }: { path: string; hidden: boolean
   if (hidden) return null;
 
   return (
-    <aside className="safe-top fixed inset-y-0 left-0 z-40 hidden w-[220px] flex-col border-r border-line bg-surface px-3 pb-3 pt-3 lg:flex max-[1279px]:w-[72px] max-[1279px]:px-2">
-      <Link
-        href="/"
-        aria-label={t('LernQuest Übersicht')}
-        title="LernQuest"
-        className="mb-5 flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2 font-display text-lg font-bold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-[1279px]:justify-center max-[1279px]:px-0"
-      >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white" aria-hidden="true">
-          LQ
-        </span>
-        <span className="max-[1279px]:sr-only">LernQuest</span>
-      </Link>
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[220px] flex-col border-r border-line bg-surface px-3 pb-3 pt-[env(safe-area-inset-top)] lg:flex max-[1279px]:w-[72px] max-[1279px]:px-2">
+      <div className="mb-3 flex h-16 shrink-0 items-center">
+        <Link
+          href="/"
+          aria-label={t('LernQuest Übersicht')}
+          title="LernQuest"
+          className="flex h-10 w-full items-center gap-2.5 rounded-lg px-2 font-display text-lg font-bold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-[1279px]:justify-center max-[1279px]:px-0"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white" aria-hidden="true">
+            LQ
+          </span>
+          <span className="max-[1279px]:sr-only">LernQuest</span>
+        </Link>
+      </div>
 
       <nav aria-label={t('Hauptnavigation')} className="min-h-0 flex-1 space-y-3 overflow-y-auto">
         {DESKTOP_GROUPS.map((group, index) => (

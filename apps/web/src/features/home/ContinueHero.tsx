@@ -104,7 +104,7 @@ export function ContinueHero({
           </div>
 
           <p className="mt-2.5 text-[13px] text-muted sm:text-sm">
-            {moduleName(target.module, locale)} · {t('Unit {number}', { number: target.unit.number })}
+            {moduleName(target.module, locale)} · {t('Vorlesung {number}', { number: target.unit.number })}
           </p>
 
           <h2 className="mt-1 font-display text-xl font-bold leading-snug text-ink sm:text-[1.45rem]">

@@ -20,7 +20,7 @@ function Field({ label, hint, ...rest }: React.InputHTMLAttributes<HTMLInputElem
       <span className="mb-1 block px-1 text-sm font-extrabold text-muted">{label}</span>
       <input
         {...rest}
-        className="h-13 w-full rounded-2xl border-2 border-line bg-surface-2 px-4 text-base font-bold text-ink outline-none transition-colors placeholder:font-semibold placeholder:text-muted/70 focus:border-primary focus:bg-surface"
+        className="h-13 w-full rounded-2xl border border-line bg-surface-2 px-4 text-base font-semibold text-ink outline-none transition-colors placeholder:font-medium placeholder:text-muted/70 focus:border-primary focus:bg-surface"
       />
       {hint && <span className="mt-1 block px-1 text-xs font-semibold text-muted">{hint}</span>}
     </label>

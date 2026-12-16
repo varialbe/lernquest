@@ -64,9 +64,9 @@ function SelectField({
 }
 
 function missText(missType: MissType, t: ReturnType<typeof useLabCacheT>) {
-  if (missType === 'compulsory') return t('Compulsory Miss · erster Zugriff auf diesen Block');
-  if (missType === 'conflict') return t('Conflict Miss · Set-Konflikt (voll-assoziativ wäre der Block noch da)');
-  return t('Capacity Miss · auch voll-assoziativ gleicher Größe fehlt Platz');
+  if (missType === 'compulsory') return t('Erstzugriff · erster Zugriff auf diesen Block');
+  if (missType === 'conflict') return t('Konflikt · Set-Konflikt (voll-assoziativ wäre der Block noch da)');
+  return t('Kapazität · auch voll-assoziativ gleicher Größe fehlt Platz');
 }
 
 function phaseNarration(
@@ -95,7 +95,7 @@ function phaseNarration(
   }
   if (phase === 2) {
     if (result.hit) {
-      return t('Block {block} ist bereits als Treffer (Hit) in Weg {way} vorhanden.', {
+      return t('Block {block} ist bereits als Treffer in Weg {way} vorhanden.', {
         block: result.parts.blockNumber,
         way: result.way,
       });
@@ -263,8 +263,8 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
   const stageLabels = [
     t('Index wählen'),
     t('Tag vergleichen'),
-    t('Treffer / Miss'),
-    currentResult?.hit ? t('Hit bestätigen') : t('Block laden'),
+    t('Treffer / Fehlzugriff'),
+    currentResult?.hit ? t('Treffer bestätigen') : t('Block laden'),
   ];
 
   const shownMiss = (type: MissType) => trace.accesses.filter((access) => access.missType === type).length;
@@ -279,7 +279,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span className="text-[13px] font-bold" style={{ color: moduleTextColor('ERA') }}>{t('ERA · Speicherhierarchie')}</span>
-          <h1 className="font-display text-xl font-black tracking-tight text-ink sm:text-2xl">{t('Cache-Zugriffe nachvollziehen')}</h1>
+          <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">{t('Cache-Zugriffe nachvollziehen')}</h1>
         </div>
         <button
           type="button"
@@ -471,7 +471,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                       aria-label={playing ? t('Pausieren') : t('Automatisch abspielen')}
                     >
                       {playing ? <PauseIcon /> : <Icon name="play" size={16} />}
-                      <span>{playing ? t('Pausieren') : t('Auto')}</span>
+                      <span>{playing ? t('Pausieren') : t('Abspielen')}</span>
                     </button>
                     <button
                       type="button"
@@ -480,7 +480,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                       aria-label={t('Zurücksetzen')}
                     >
                       <Icon name="refresh" size={16} />
-                      <span>{t('Reset')}</span>
+                      <span>{t('Zurücksetzen')}</span>
                     </button>
                   </div>
 
@@ -514,33 +514,33 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                   </div>
 
                   {showPrediction && !playing && cursor < addresses.length && (
-                    <div className="mt-2 rounded-xl border border-line bg-bg p-2.5 lg:p-2">
+                    <div className="mt-2.5 border-t border-line pt-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-base font-bold text-ink">{t('Treffer oder Fehlzugriff?')}</span>
-                        <div className="flex flex-1 gap-2 sm:max-w-52">
+                        <span className="text-sm font-bold text-ink">{t('Treffer oder Fehlzugriff?')}</span>
+                        <div className="flex flex-1 gap-2 sm:max-w-60">
                           <button
                             type="button"
-                            className={`${button} flex-1 ${currentGuess === true ? 'border-success bg-success-soft text-success' : ''}`}
+                            className={`${button} flex-1 ${currentGuess === true ? 'border-success bg-success-soft text-success-text' : ''}`}
                             onClick={() => setGuess(true)}
                             disabled={phase > 0}
                           >
-                            {t('Hit')}
+                            {t('Treffer')}
                           </button>
                           <button
                             type="button"
-                            className={`${button} flex-1 ${currentGuess === false ? 'border-error bg-error-soft text-error' : ''}`}
+                            className={`${button} flex-1 ${currentGuess === false ? 'border-error bg-error-soft text-error-text' : ''}`}
                             onClick={() => setGuess(false)}
                             disabled={phase > 0}
                           >
-                            {t('Miss')}
+                            {t('Fehlzugriff')}
                           </button>
                         </div>
                       </div>
                       {predictionRequired && (
-                        <p className="mt-1 text-[13px] text-muted">{t('Wähle Hit oder Miss, bevor du diesen Zugriff startest.')}</p>
+                        <p className="mt-1 text-[13px] text-muted">{t('Wähle Treffer oder Fehlzugriff, bevor du diesen Zugriff startest.')}</p>
                       )}
                       {phase >= 2 && currentResult && currentGuess !== null && (
-                        <p className={`mt-1 text-[13px] font-bold ${currentGuess === currentResult.hit ? 'text-success' : 'text-error'}`}>
+                        <p className={`mt-1 text-[13px] font-bold ${currentGuess === currentResult.hit ? 'text-success-text' : 'text-error-text'}`}>
                           {currentGuess === currentResult.hit ? t('Vorhersage richtig') : t('Vorhersage daneben')}
                         </p>
                       )}
@@ -577,8 +577,8 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                           </p>
                         </div>
                         {currentResult && phase >= 2 && (
-                          <span className={`rounded-lg px-2.5 py-1 text-sm font-extrabold ${currentResult.hit ? 'bg-success-soft text-success' : 'bg-error-soft text-error'}`}>
-                            {currentResult.hit ? t('Hit') : t('Miss')}
+                          <span className={`rounded-lg px-2.5 py-1 text-sm font-bold ${currentResult.hit ? 'bg-success-soft text-success-text' : 'bg-error-soft text-error-text'}`}>
+                            {currentResult.hit ? t('Treffer') : t('Fehlzugriff')}
                           </span>
                         )}
                       </div>
@@ -645,22 +645,22 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                       <div className="font-mono text-xl font-bold tabular-nums text-ink">{trace.accesses.length}</div>
                     </div>
                     <div className="flex items-baseline justify-between gap-2 sm:block">
-                      <div className="text-[13px] font-semibold text-muted">{t('Compulsory')}</div>
+                      <div className="text-[13px] font-semibold text-muted">{t('Erstzugriff')}</div>
                       <div className="font-mono text-xl font-bold tabular-nums text-ink">{shownMiss('compulsory')}</div>
                     </div>
                     <div className="flex items-baseline justify-between gap-2 sm:block">
-                      <div className="text-[13px] font-semibold text-muted">{t('Conflict')} / {t('Capacity')}</div>
+                      <div className="text-[13px] font-semibold text-muted">{t('Konflikt')} / {t('Kapazität')}</div>
                       <div className="font-mono text-xl font-bold tabular-nums text-ink">{shownMiss('conflict')} / {shownMiss('capacity')}</div>
                     </div>
                   </div>
 
                   <div
-                    className={`rounded-lg border px-2.5 py-1.5 lg:py-1 text-sm font-semibold transition-colors duration-200 motion-reduce:transition-none ${
+                    className={`rounded-lg border-l-2 px-3 py-1.5 text-sm font-semibold transition-colors duration-200 motion-reduce:transition-none ${
                       cursor < addresses.length && phase >= 2 && currentResult
                         ? currentResult.hit
-                          ? 'border-success/40 bg-success-soft/60 text-success'
-                          : 'border-error/40 bg-error-soft/60 text-error'
-                        : 'border-line bg-bg text-ink'
+                          ? 'border-l-success bg-success-soft/50 text-success-text'
+                          : 'border-l-error bg-error-soft/50 text-error-text'
+                        : 'border-l-primary bg-surface-2/70 text-ink'
                     }`}
                   >
                     {phaseNarration(cursor, addresses.length, phase, currentResult, config, t)}
@@ -683,12 +683,12 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
                         return (
                           <span
                             key={`${number}-${access.address}`}
-                            className={`rounded-md px-2 py-0.5 font-mono text-[13px] font-bold ${
-                              access.hit ? 'bg-success-soft text-success' : 'bg-error-soft text-error'
+                            className={`rounded-md px-2 py-0.5 font-mono text-[13px] font-semibold ${
+                              access.hit ? 'bg-success-soft text-success-text' : 'bg-error-soft text-error-text'
                             }`}
-                            title={access.missType ? missText(access.missType, t) : t('Hit')}
+                            title={access.missType ? missText(access.missType, t) : t('Treffer')}
                           >
-                            {number}. {addressHex(access.address, config.addressBits)} {access.hit ? t('Hit') : t('Miss')}
+                            {number}. {addressHex(access.address, config.addressBits)} {access.hit ? t('Treffer') : t('Fehlzugriff')}
                           </span>
                         );
                       })
