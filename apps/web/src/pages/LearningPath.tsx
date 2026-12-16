@@ -1,177 +1,428 @@
-import type { LevelNode, ModuleId, UnitNode } from '@lernquest/shared';
-import { motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'wouter';
+import { MODULES, type LevelNode, type ModuleId, type UnitNode } from '@lernquest/shared';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearch } from 'wouter';
 import { Icon } from '../components/icons.tsx';
-import { Mascot } from '../components/Pet.tsx';
 import { Page } from '../components/Shell.tsx';
-import { Button, Modal, Pill, Segmented, Spinner } from '../components/ui.tsx';
-import { MathText } from '../components/MathText.tsx';
-import { useCommonT } from '../i18n/common.ts';
+import { Button, EmptyState, ProgressBar, Segmented, Skeleton } from '../components/ui.tsx';
+import {
+  buildPathSearch,
+  findCurrentLevelId,
+  findCurrentUnitId,
+  isUnitCompleted,
+  LectureJumpSheet,
+  LectureSidebar,
+  LevelDetailModal,
+  loadCollapsedOverrides,
+  loadPathViewMode,
+  mergeUnitLevels,
+  parsePathSearch,
+  resolveUnitExpanded,
+  saveCollapsedOverrides,
+  saveModuleChoice,
+  savePathViewMode,
+  UnitListCard,
+  UnitPathCard,
+  useDiscover,
+  type PathPlayMode,
+  type PathViewMode,
+} from '../features/path/index.ts';
+import { moduleName } from '../i18n/catalog.ts';
 import { usePathT } from '../i18n/features/path.ts';
 import { useLocale } from '../i18n/index.tsx';
-import { moduleName } from '../i18n/catalog.ts';
-import { assetUrl } from '../lib/api.ts';
-import { usePath } from '../lib/queries.ts';
-import { moduleColor } from '../lib/theme.ts';
+import { savedModule, usePath } from '../lib/queries.ts';
+import { moduleColor, moduleTextColor } from '../lib/theme.ts';
 
-const OFFSETS = [0, 56, 84, 56, 0, -56, -84, -56];
-const KIND_ICON = { basics: 'star', apply: 'dumbbell', deepen: 'book' } as const;
-
-function LevelButton({ level, color, current, onOpen }: { level: LevelNode; color: string; current: boolean; onOpen: () => void }) {
-  const ct = useCommonT();
-  const locked = level.status === 'locked';
-  const gold = level.status === 'gold';
-  const done = level.status === 'done' || gold;
-  const boss = level.kind === 'boss';
-  const bg = locked ? 'var(--c-locked)' : gold ? 'var(--c-gold)' : color;
-  const shadow = locked ? 'var(--c-locked-dark)' : gold ? 'var(--c-gold-dark)' : `color-mix(in oklab, ${color} 70%, black)`;
-  const size = boss ? 84 : 72;
+function PathSkeleton() {
   return (
-    <div className="relative flex flex-col items-center">
-      {current && (
-        <motion.div
-          className="absolute -top-12 z-10 whitespace-nowrap rounded-xl border-2 border-line bg-surface px-3 py-1.5 text-sm font-black uppercase tracking-wide shadow-card"
-          style={{ color }}
-          animate={{ y: [0, -5, 0] }}
-          transition={{ repeat: Infinity, duration: 1.6, ease: 'easeInOut' }}
-        >{ct('Start')}<span className="absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-line bg-surface" />
-        </motion.div>
-      )}
-      <button
-        onClick={onOpen}
-        aria-label={`${level.title}${locked ? ct(' (gesperrt)') : done ? ct(' (abgeschlossen)') : ''}`}
-        className={`relative flex items-center justify-center rounded-full transition-transform active:translate-y-[6px] ${current ? 'animate-ring' : ''}`}
-        style={{ width: size, height: size - 6, background: bg, boxShadow: `0 6px 0 ${shadow}` }}
-      >
-        <span className="absolute inset-x-3 top-2 h-3 rounded-full bg-white/25" />
-        {boss ? (
-          <img src={assetUrl('item-chest')} alt="" className={`h-14 w-14 object-contain ${locked ? 'opacity-50 grayscale' : ''}`} />
-        ) : locked ? (
-          <Icon name="lock" size={30} className="text-white/90" weight={2.8} />
-        ) : done ? (
-          <Icon name={gold ? 'star' : 'check'} size={34} className="text-white" weight={3.2} fill={gold ? 'white' : undefined} />
-        ) : (
-          <Icon name={KIND_ICON[level.kind as keyof typeof KIND_ICON]} size={32} className="text-white" weight={2.8} fill={level.kind === 'basics' ? 'white' : undefined} />
-        )}
-      </button>
-      {done && (
-        <div className="mt-2 flex gap-0.5" aria-label={ct('{p0} von 3 Sternen', { p0: level.stars })}>
-          {[1, 2, 3].map((s) => <Icon key={s} name="star" size={14} weight={1.5} className={s <= level.stars ? 'text-gold' : 'text-locked-dark'} fill="currentColor" />)}
+    <div className="space-y-4">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="rounded-[16px] border border-line bg-surface p-5">
+          <div className="flex items-start gap-3.5">
+            <Skeleton width={40} height={40} />
+            <div className="flex-1 space-y-2">
+              <Skeleton width="45%" height={20} />
+              <Skeleton width="80%" height={14} />
+            </div>
+          </div>
+          <div className="mt-4 space-y-2.5 border-t border-line pt-3">
+            <Skeleton width="100%" height={36} />
+            <Skeleton width="100%" height={36} />
+          </div>
         </div>
-      )}
+      ))}
     </div>
   );
 }
 
-function UnitSection({ unit, color, currentId, onOpen, index }: { unit: UnitNode; color: string; currentId: string | null; onOpen: (u: UnitNode, l: LevelNode) => void; index: number }) {
-  const ct = useCommonT();
-  const [info, setInfo] = useState(false);
-  const allLocked = unit.levels.every((l) => l.status === 'locked');
-  return (
-    <section className="mb-6">
-      <div className="relative overflow-hidden rounded-3xl p-4 text-white shadow-card" style={{ background: allLocked ? 'var(--c-locked-dark)' : color }}>
-        <div className="absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/10" />
-        <div className="absolute -bottom-10 right-10 h-20 w-20 rounded-full bg-white/10" />
-        <div className="relative flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white/80">
-              Unit {unit.number}
-              {unit.isNew && <Pill className="bg-white text-[11px]"><span style={{ color }}>{ct('Neu')}</span></Pill>}
-            </div>
-            <h2 className="mt-0.5 text-xl font-black leading-tight"><MathText text={unit.title} /></h2>
-          </div>
-          <button onClick={() => setInfo(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-white/30 bg-white/15" aria-label={ct("Worum geht's?")}>
-            <Icon name="book" size={22} />
-          </button>
-        </div>
-      </div>
-      <div className="relative mt-12 flex flex-col items-center gap-9">
-        {unit.levels.map((l, i) => (
-          <div key={l.id} style={{ transform: `translateX(${OFFSETS[(i + index * 2) % OFFSETS.length]}px)` }}>
-            <LevelButton level={l} color={color} current={l.id === currentId} onOpen={() => onOpen(unit, l)} />
-          </div>
-        ))}
-      </div>
-      <Modal open={info} onClose={() => setInfo(false)} title={unit.title}>
-        <p className="font-semibold text-muted"><MathText text={unit.summary} /></p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {unit.concepts.map((c) => <span key={c} className="rounded-xl bg-surface-2 px-2.5 py-1 text-sm font-bold"><MathText text={c} /></span>)}
-        </div>
-        <Button full className="mt-6" onClick={() => setInfo(false)}>{ct('Verstanden')}</Button>
-      </Modal>
-    </section>
-  );
-}
-
-export function LearningPathContent() {
+export function LearningPathContent({ standalone = false }: { standalone?: boolean }) {
   const { locale } = useLocale();
-  const ct = useCommonT();
-  const { data, isLoading } = usePath();
+  const t = usePathT();
+  const searchStr = useSearch();
   const [, navigate] = useLocation();
-  const [mod, setMod] = useState<ModuleId>(() => (localStorage.getItem('lq.module') as ModuleId) || 'DS');
-  const [sel, setSel] = useState<{ unit: UnitNode; level: LevelNode } | null>(null);
-  const currentRef = useRef<HTMLDivElement>(null);
+  const { data: pathData, isLoading: pathLoading, error: pathError } = usePath();
+  const { data: discoverData } = useDiscover();
 
-  useEffect(() => localStorage.setItem('lq.module', mod), [mod]);
-  const module = data?.modules.find((m) => m.id === mod);
-  const color = moduleColor(mod);
-  const currentId = useMemo(() => module?.units.flatMap((u) => u.levels).find((l) => l.status === 'open')?.id ?? null, [module]);
+  const urlState = useMemo(
+    () => (standalone ? parsePathSearch(searchStr, savedModule()) : null),
+    [standalone, searchStr],
+  );
+  const [embeddedMod, setEmbeddedMod] = useState<ModuleId>(savedModule);
+  const mod = urlState ? urlState.mod : embeddedMod;
+  const focusedUnitId = urlState?.unitId ?? null;
 
+  const [viewMode, setViewMode] = useState<PathViewMode>(loadPathViewMode);
+  const [playMode, setPlayMode] = useState<PathPlayMode>('guided');
+  const [collapsedOverrides, setCollapsedOverrides] = useState<Record<string, boolean>>(loadCollapsedOverrides);
+  const [activeUnitId, setActiveUnitId] = useState<string | null>(focusedUnitId);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const [selectedLevel, setSelectedLevel] = useState<{ unit: UnitNode; level: LevelNode } | null>(null);
+
+  const ignoreSpyUntilRef = useRef(0);
+  const didInitialScrollRef = useRef<string | null>(null);
+
+  const module = useMemo(() => pathData?.modules.find((m) => m.id === mod), [pathData, mod]);
+  const units = module?.units ?? [];
+  const discoverItems = useMemo(
+    () => discoverData?.modules.find((m) => m.id === mod)?.items ?? [],
+    [discoverData, mod],
+  );
+
+  const accentColor = moduleColor(mod);
+  const textColor = moduleTextColor(mod);
+
+  const currentUnitId = useMemo(() => findCurrentUnitId(units), [units]);
+  const currentLevelId = useMemo(
+    () => findCurrentLevelId(units, discoverItems),
+    [units, discoverItems],
+  );
+
+  // Modulwechsel (inkl. URL-Sync auf /lernpfad und localStorage)
+  const handleChangeModule = useCallback(
+    (nextMod: ModuleId) => {
+      saveModuleChoice(nextMod);
+      setSelectedLevel(null);
+      setActiveUnitId(null);
+      didInitialScrollRef.current = null;
+      if (standalone) {
+        navigate(`/lernpfad${buildPathSearch(nextMod)}`);
+      } else {
+        setEmbeddedMod(nextMod);
+      }
+    },
+    [standalone, navigate],
+  );
+
+  const handleChangeView = useCallback((next: PathViewMode) => {
+    setViewMode(next);
+    savePathViewMode(next);
+  }, []);
+
+  const handleToggleExpand = useCallback((unit: UnitNode, currentlyExpanded: boolean) => {
+    setCollapsedOverrides((prev) => {
+      const next = { ...prev, [unit.id]: !currentlyExpanded };
+      saveCollapsedOverrides(next);
+      return next;
+    });
+  }, []);
+
+  const scrollToUnit = useCallback((unitId: string, instant = false) => {
+    const el = document.querySelector<HTMLElement>(`[data-unit-id="${CSS.escape(unitId)}"]`);
+    if (!el) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const farJump = Math.abs(el.getBoundingClientRect().top) > 1600;
+    el.scrollIntoView({
+      block: 'start',
+      behavior: instant || reduced || farJump ? 'instant' : 'smooth',
+    });
+  }, []);
+
+  const handleJumpToUnit = useCallback(
+    (unitId: string) => {
+      ignoreSpyUntilRef.current = Date.now() + 650;
+      didInitialScrollRef.current = `${mod}:${unitId}`;
+      setActiveUnitId(unitId);
+      setCollapsedOverrides((prev) => {
+        if (prev[unitId] === true) return prev;
+        const next = { ...prev, [unitId]: true };
+        saveCollapsedOverrides(next);
+        return next;
+      });
+      if (standalone) {
+        navigate(`/lernpfad${buildPathSearch(mod, unitId)}`, { replace: true });
+      }
+      requestAnimationFrame(() => scrollToUnit(unitId));
+    },
+    [mod, standalone, navigate, scrollToUnit],
+  );
+
+  // Deep-Link ?u=<unitId> oder automatischer Sprung bei späteren aktuellen Vorlesungen
   useEffect(() => {
-    const el = document.querySelector('[data-current="1"]');
-    el?.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
-  }, [mod, data]);
+    if (!standalone || !units.length) return;
+    const key = `${mod}:${focusedUnitId ?? ''}`;
+    if (didInitialScrollRef.current === key) return;
+    didInitialScrollRef.current = key;
+
+    if (focusedUnitId && units.some((u) => u.id === focusedUnitId)) {
+      setActiveUnitId(focusedUnitId);
+      setCollapsedOverrides((prev) => {
+        if (prev[focusedUnitId] === true) return prev;
+        const next = { ...prev, [focusedUnitId]: true };
+        saveCollapsedOverrides(next);
+        return next;
+      });
+      requestAnimationFrame(() => scrollToUnit(focusedUnitId, true));
+      return;
+    }
+
+    const currentIdx = currentUnitId ? units.findIndex((u) => u.id === currentUnitId) : -1;
+    setActiveUnitId(currentUnitId ?? units[0]!.id);
+    if (currentIdx >= 2 && currentUnitId) {
+      requestAnimationFrame(() => scrollToUnit(currentUnitId, true));
+    }
+  }, [standalone, mod, units, focusedUnitId, currentUnitId, scrollToUnit]);
+
+  // Scroll-Spy für die linke Vorlesungsübersicht
+  useEffect(() => {
+    if (!units.length) return;
+    let rafId = 0;
+
+    const updateActive = () => {
+      rafId = 0;
+      if (Date.now() < ignoreSpyUntilRef.current) return;
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-unit-id]'));
+      if (!sections.length) return;
+
+      const nearBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+      if (nearBottom) {
+        const lastId = sections[sections.length - 1]!.dataset.unitId ?? null;
+        if (lastId) setActiveUnitId(lastId);
+        return;
+      }
+
+      let candidate = sections[0]!.dataset.unitId ?? null;
+      for (const section of sections) {
+        const top = section.getBoundingClientRect().top;
+        if (top <= 148) {
+          candidate = section.dataset.unitId ?? candidate;
+        } else {
+          break;
+        }
+      }
+      if (candidate) setActiveUnitId(candidate);
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateActive);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [units]);
+
+  const progressPct = module ? Math.round(module.progress * 100) : 0;
 
   return (
-    <>
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <Segmented value={mod} onChange={setMod} options={(['DS', 'EIP', 'ERA'] as const).map((m) => ({ value: m, label: m, color: moduleColor(m) }))} />
-        {module && <span className="shrink-0 text-sm font-black text-muted">{Math.round(module.progress * 100)} %</span>}
-      </div>
-      <p className="mb-4 mt-1 px-1 text-sm font-bold text-muted">{moduleName(mod, locale)}</p>
-      {isLoading && <Spinner />}
-      {module && module.units.length === 0 && (
-        <div className="flex flex-col items-center py-10 text-center">
-          <Mascot pose="sleep" size={160} />
-          <p className="mt-3 text-lg font-black">{ct('Noch keine Vorlesungen')}</p>
-          <p className="max-w-xs font-semibold text-muted">{ct('Sobald eine neue Mitschrift im Studium-Repo landet, entsteht hier über Nacht eine neue Unit.')}</p>
-        </div>
-      )}
-      {module?.units.map((u, i) => (
-        <div key={u.id} ref={u.levels.some((l) => l.id === currentId) ? currentRef : undefined} data-current={u.levels.some((l) => l.id === currentId) ? '1' : undefined}>
-          <UnitSection unit={u} color={color} currentId={currentId} index={i} onOpen={(unit, level) => setSel({ unit, level })} />
-        </div>
-      ))}
-      {module && module.units.length > 0 && (
-        <div className="flex flex-col items-center pb-4 pt-2 text-center">
-          <Mascot pose="think" size={110} />
-          <p className="max-w-[16rem] text-sm font-bold text-muted">{ct('Die nächste Unit erscheint, sobald die nächste Vorlesung mitgeschrieben ist.')}</p>
-        </div>
-      )}
-      <Modal open={!!sel} onClose={() => setSel(null)} title={sel?.level.title}>
-        {sel && (
-          <div>
-            <p className="font-bold text-muted">Unit {sel.unit.number} · <MathText text={sel.unit.title} /></p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-surface-2 p-3"><p className="text-xs font-extrabold uppercase text-muted">{ct('Fragen')}</p><p className="text-2xl font-black">{sel.level.questionCount}</p></div>
-              <div className="rounded-2xl bg-surface-2 p-3"><p className="text-xs font-extrabold uppercase text-muted">{ct('Bestwert')}</p><p className="text-2xl font-black">{sel.level.bestAccuracy != null ? `${Math.round(sel.level.bestAccuracy * 100)} %` : '–'}</p></div>
+    <div className="space-y-4">
+      {/* Steuerleiste: Modul, Fortschritt, Liste/Pfad, Geführt/Frei, Mobil-Sprung */}
+      <div className="rounded-[16px] border border-line bg-surface p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Segmented
+                value={mod}
+                onChange={handleChangeModule}
+                options={MODULES.map((m) => ({
+                  value: m,
+                  label: m,
+                  color: moduleColor(m),
+                }))}
+              />
+              {module && (
+                <span className="font-mono text-sm font-semibold tabular-nums text-muted">
+                  {t('{pct} % geschafft', { pct: progressPct })}
+                </span>
+              )}
             </div>
-            {sel.level.status === 'locked' ? (
-              <p className="mt-5 flex items-center gap-2 rounded-2xl bg-surface-2 p-3 font-bold text-muted"><Icon name="lock" />{ct('Schließe zuerst das vorherige Level ab.')}</p>
-            ) : (
-              <Button full className="mt-5" style={{ background: color, boxShadow: `0 4px 0 color-mix(in oklab, ${color} 70%, black)` }} onClick={() => navigate(`/level/${sel.level.id}`)}>
-                {sel.level.status === 'open' ? ct('Starten') : ct('Wiederholen')}
-              </Button>
+            <p className="mt-1.5 truncate text-sm text-muted">
+              {moduleName(mod, locale)}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented
+              value={viewMode}
+              onChange={handleChangeView}
+              options={[
+                { value: 'list', label: t('Liste') },
+                { value: 'path', label: t('Pfad') },
+              ]}
+            />
+            <Segmented
+              value={playMode}
+              onChange={setPlayMode}
+              options={[
+                { value: 'guided', label: t('Geführt') },
+                { value: 'free', label: t('Frei') },
+              ]}
+            />
+            {units.length > 0 && (
+              <div className={standalone ? 'lg:hidden' : ''}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setJumpOpen(true)}
+                >
+                  <Icon name="search" size={15} />
+                  <span>{t('Vorlesungen ({count})', { count: units.length })}</span>
+                </Button>
+              </div>
             )}
           </div>
+        </div>
+
+        {module && (
+          <div className="mt-3">
+            <ProgressBar value={module.progress} color={accentColor} height={6} />
+          </div>
         )}
-      </Modal>
-    </>
+      </div>
+
+      {playMode === 'free' && (
+        <div
+          role="note"
+          className="flex items-center gap-2.5 rounded-[12px] border border-primary/25 bg-primary-soft px-3.5 py-2.5 text-sm text-ink"
+        >
+          <Icon name="info" size={17} className="shrink-0 text-primary-text" />
+          <span>{t('Zählt für deine Wiederholungen, nicht für XP und Freischaltungen.')}</span>
+        </div>
+      )}
+
+      {pathLoading && <PathSkeleton />}
+
+      {pathError && !pathData && (
+        <EmptyState
+          icon={<Icon name="alert" size={22} />}
+          title={t('Lernpfad konnte nicht geladen werden.')}
+        />
+      )}
+
+      {module && units.length === 0 && (
+        <EmptyState
+          icon={<Icon name="route" size={22} />}
+          title={t('Noch keine Vorlesungen')}
+          description={t(
+            'Aus Vorlesungsmitschriften und den dazugehörigen Folien entstehen hier interaktive Übungen, Karteikarten und Lernpfade.',
+          )}
+        />
+      )}
+
+      {module && units.length > 0 && (
+        <div
+          className={
+            standalone
+              ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)]'
+              : 'space-y-4'
+          }
+        >
+          {standalone && (
+            <LectureSidebar
+              units={units}
+              discoverItems={discoverItems}
+              activeUnitId={activeUnitId}
+              currentUnitId={currentUnitId}
+              accentColor={accentColor}
+              textColor={textColor}
+              onSelectUnit={handleJumpToUnit}
+            />
+          )}
+
+          <div className="min-w-0 space-y-4">
+            {units.map((unit, idx) => {
+              const levels = mergeUnitLevels(unit, discoverItems);
+              const completed = isUnitCompleted(unit);
+              const isCurrentUnit = unit.id === currentUnitId;
+              const expanded = resolveUnitExpanded(
+                unit,
+                currentUnitId,
+                focusedUnitId,
+                collapsedOverrides,
+              );
+
+              return viewMode === 'list' ? (
+                <UnitListCard
+                  key={unit.id}
+                  unit={unit}
+                  mod={mod}
+                  levels={levels}
+                  accentColor={accentColor}
+                  textColor={textColor}
+                  completed={completed}
+                  isCurrentUnit={isCurrentUnit}
+                  currentLevelId={currentLevelId}
+                  expanded={expanded}
+                  playMode={playMode}
+                  onToggleExpand={() => handleToggleExpand(unit, expanded)}
+                  onNavigate={(href) => navigate(href)}
+                />
+              ) : (
+                <UnitPathCard
+                  key={unit.id}
+                  unit={unit}
+                  unitIndex={idx}
+                  mod={mod}
+                  levels={levels}
+                  accentColor={accentColor}
+                  textColor={textColor}
+                  completed={completed}
+                  isCurrentUnit={isCurrentUnit}
+                  currentLevelId={currentLevelId}
+                  expanded={expanded}
+                  playMode={playMode}
+                  onToggleExpand={() => handleToggleExpand(unit, expanded)}
+                  onSelectLevel={(u, l) => setSelectedLevel({ unit: u, level: l })}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <LectureJumpSheet
+        open={jumpOpen}
+        onClose={() => setJumpOpen(false)}
+        units={units}
+        discoverItems={discoverItems}
+        activeUnitId={activeUnitId}
+        currentUnitId={currentUnitId}
+        accentColor={accentColor}
+        textColor={textColor}
+        onSelectUnit={handleJumpToUnit}
+      />
+
+      <LevelDetailModal
+        selection={selectedLevel}
+        accentColor={accentColor}
+        playMode={playMode}
+        onClose={() => setSelectedLevel(null)}
+        onNavigate={(href) => navigate(href)}
+      />
+    </div>
   );
 }
 
 export default function LearningPath() {
   const t = usePathT();
-  return <Page topLeft={<span className="text-xl font-black tracking-tight text-primary">{t('Lernpfad')}</span>}><LearningPathContent /></Page>;
+  return (
+    <Page
+      width="wide"
+      title={t('Lernpfad')}
+      topLeft={<h1 className="font-display text-xl font-bold tracking-tight text-ink">{t('Lernpfad')}</h1>}
+    >
+      <LearningPathContent standalone />
+    </Page>
+  );
 }
