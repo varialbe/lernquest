@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Erzeugt die kompakten statischen Demo-Daten unter `apps/web/src/features/demo/data/*.json`
+ * Erzeugt die kompakten statischen Demo-Daten unter `apps/web/src/features/demo/fixtures/*.json`
  * direkt aus den echten Inhalten in `content/` und `wissen/`.
  *
  * Aufruf: `node apps/web/scripts/gen-demo.mjs`
@@ -11,7 +11,7 @@ import { resolve } from 'node:path';
 const ROOT = resolve(import.meta.dirname, '../../..');
 const CONTENT_DIR = resolve(ROOT, 'content');
 const WISSEN_DIR = resolve(ROOT, 'wissen');
-const OUT_DIR = resolve(import.meta.dirname, '../src/features/demo/data');
+const OUT_DIR = resolve(import.meta.dirname, '../src/features/demo/fixtures');
 
 mkdirSync(OUT_DIR, { recursive: true });
 

@@ -19,9 +19,9 @@ import type {
 } from '@lernquest/shared';
 import { MODULE_INFO, MODULES } from '@lernquest/shared';
 import type { Locale } from '../../i18n/index.tsx';
-import rawKnowledgeDs from './data/demo-knowledge-ds.json';
-import rawPath from './data/demo-path.json';
-import rawQuiz from './data/demo-quiz.json';
+import rawKnowledgeDs from './fixtures/demo-knowledge-ds.json';
+import rawPath from './fixtures/demo-path.json';
+import rawQuiz from './fixtures/demo-quiz.json';
 
 type LocalizedText = { de: string; en: string };
 type LocalizedList = { de: string[]; en: string[] };
