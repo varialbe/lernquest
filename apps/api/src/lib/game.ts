@@ -250,13 +250,13 @@ export function getLevelFree(db: DB, levelId: string) {
 
 /** Reveals answer feedback only after a concrete selection was submitted. */
 export function checkQuestionAnswer(db: DB, userId: number, questionId: string, selected: string[], locale: 'de' | 'en' = 'de'): QuestionCheckResponse {
-  const activeExams = db
+  const activeRuns = db
     .select({ questionIds: quizRuns.questionIds })
     .from(quizRuns)
-    .where(and(eq(quizRuns.userId, userId), eq(quizRuns.kind, 'exam'), isNull(quizRuns.completedAt)))
+    .where(and(eq(quizRuns.userId, userId), isNull(quizRuns.completedAt)))
     .all();
-  if (activeExams.some((run) => run.questionIds.includes(questionId))) {
-    throw forbidden('Klausurfragen werden erst nach Abgabe aufgelöst.');
+  if (activeRuns.some((run) => run.questionIds.includes(questionId))) {
+    throw forbidden('Fragen einer laufenden Runde werden erst nach Abgabe aufgelöst.');
   }
   const row = db.select().from(questions).where(and(eq(questions.id, questionId), eq(questions.active, true))).get();
   if (!row) throw notFound('Frage nicht gefunden');

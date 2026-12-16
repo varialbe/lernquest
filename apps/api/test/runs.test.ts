@@ -229,6 +229,7 @@ describe('freies training (custom runs)', () => {
     expect(run.kind).toBe('custom');
     expect(run.questions).toHaveLength(6);
     expect(run.questions.every((q) => q.id.startsWith('ds-01-') && q.type === 'single' && q.difficulty === 2)).toBe(true);
+    expect((await post(t, `/api/v2/questions/${run.questions[0]!.id}/check`, { selected: ['b'] })).statusCode).toBe(403);
 
     const done: RunResult = (await post(t, `/api/runs/${run.runId}/complete`, { answers: answer(run, 4) })).json();
     expect(done).toMatchObject({ kind: 'custom', rewarded: false, xp: 0, coins: 0, streak: 0, streakIncreased: false, correctFirstTry: 4, total: 6 });
