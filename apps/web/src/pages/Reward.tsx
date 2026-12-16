@@ -8,6 +8,7 @@ import {
   type ModuleId,
   type PetDef,
   type RewardResponse,
+  type RunResult,
 } from '@lernquest/shared';
 import { Icon } from '../components/icons.tsx';
 import { Mascot, PetImage } from '../components/Pet.tsx';
@@ -102,7 +103,7 @@ export function Reward({
   note,
   duel,
 }: {
-  result: RewardResponse | FreeLevelRewardResponse | 'offline';
+  result: RewardResponse | FreeLevelRewardResponse | RunResult | 'offline';
   practice: boolean;
   free?: boolean;
   custom?: boolean;
@@ -175,6 +176,10 @@ export function Reward({
   }
 
   const r = result;
+  const hasWrongAnswers = r.total > r.correctFirstTry;
+  const canRepeatErrors =
+    hasWrongAnswers &&
+    (!practice || isFree || custom || ('kind' in r && r.kind === 'duel'));
   const pet = r.pet ? petName(r.pet.petId) : undefined;
   const nextLevel = r.unlocked[0];
   const isPerfect = r.accuracy >= 1;
@@ -350,8 +355,8 @@ export function Reward({
                 {t('Nächstes Level')}
                 <Icon name="arrowRight" size={16} />
               </Button>
-              <Button full variant="secondary" onClick={() => onContinue('/')}>
-                {t('Zum Lernpfad')}
+              <Button full variant="secondary" onClick={() => onContinue(canRepeatErrors ? '/practice' : '/')}>
+                {canRepeatErrors ? t('Fehler wiederholen') : t('Zum Lernpfad')}
               </Button>
             </>
           ) : isFree || custom ? (
@@ -366,7 +371,12 @@ export function Reward({
                   {t('Weiter')}
                 </Button>
               )}
-              {module && r.accuracy < 0.8 ? (
+              {canRepeatErrors ? (
+                <Button full variant="secondary" onClick={() => onContinue('/practice')}>
+                  <Icon name="refresh" size={16} />
+                  {t('Fehler wiederholen')}
+                </Button>
+              ) : module && r.accuracy < 0.8 ? (
                 <Button full variant="secondary" onClick={() => onContinue(`/wissen?m=${module}`)}>
                   <Icon name="book" size={16} />
                   {t('In die Wissenssammlung')}
@@ -378,10 +388,18 @@ export function Reward({
               )}
             </>
           ) : (
-            <Button full onClick={() => onContinue('/')}>
-              {t('Weiter')}
-              <Icon name="arrowRight" size={16} />
-            </Button>
+            <>
+              <Button full onClick={() => onContinue('/')}>
+                {t('Weiter')}
+                <Icon name="arrowRight" size={16} />
+              </Button>
+              {canRepeatErrors && (
+                <Button full variant="secondary" onClick={() => onContinue('/practice')}>
+                  <Icon name="refresh" size={16} />
+                  {t('Fehler wiederholen')}
+                </Button>
+              )}
+            </>
           )}
         </div>
       </motion.main>

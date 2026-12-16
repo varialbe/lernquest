@@ -141,6 +141,7 @@ const en = {
   'Jetzt: {name}': 'Now: {name}',
   'Neues Abzeichen': 'New achievement',
   'Nächstes Level': 'Next level',
+  'Fehler wiederholen': 'Review mistakes',
   'Noch einmal üben': 'Practise again',
   'Zum Training': 'To training',
   'In die Wissenssammlung': 'Open Knowledge',
