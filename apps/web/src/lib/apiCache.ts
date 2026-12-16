@@ -1,12 +1,12 @@
 const CACHEABLE_API_ROUTES = [
   /^levels\//,
+  /^free\/levels\//,
   /^knowledge\//,
   /^path$/,
   /^me$/,
   /^config$/,
   /^shop$/,
   /^practice$/,
-  /^v2\/(?:levels\/|free\/levels\/|practice$)/,
 ] as const;
 
 /** Recognizes authenticated GET paths whose localized responses may be kept for offline use. */

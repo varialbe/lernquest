@@ -211,28 +211,6 @@ describe('praxis area (bonus levels with estimate questions)', () => {
     const unit = makeUnit('DS', 1, { bonus: true });
     importUnit(db, unit);
     const { token } = (await register('nina')).json();
-    await app.inject({ method: 'PATCH', url: '/api/me/settings', headers: authed(token), payload: { locale: 'de' } });
-    const safeLevel = await app.inject({ url: '/api/v2/levels/ds-01-l1', headers: authed(token) });
-    expect(safeLevel.statusCode).toBe(200);
-    expect(safeLevel.json().questions[0]).not.toHaveProperty('correct');
-    expect(safeLevel.json().questions[0]).not.toHaveProperty('explanation');
-    const checked = await app.inject({
-      method: 'POST',
-      url: '/api/v2/questions/ds-01-l1-q01/check',
-      headers: authed(token),
-      payload: { selected: ['b'] },
-    });
-    expect(checked.json()).toMatchObject({ correct: true, correctOptionIds: ['b'], explanation: 'Weil zwei richtig ist.' });
-    const safeBonus = await app.inject({ url: '/api/v2/free/levels/ds-01-l5', headers: authed(token) });
-    const estimate = safeBonus.json().questions.find((question: { type: string }) => question.type === 'estimate');
-    expect(estimate.slider).not.toHaveProperty('answer');
-    const checkedEstimate = await app.inject({
-      method: 'POST',
-      url: '/api/v2/questions/ds-01-l5-q01/check',
-      headers: authed(token),
-      payload: { selected: ['64'] },
-    });
-    expect(checkedEstimate.json()).toMatchObject({ correct: true, sliderAnswer: 64 });
     const path = (await app.inject({ url: '/api/path', headers: authed(token) })).json();
     expect(path.modules[0].units[0].levels).toHaveLength(4); // Bonus nicht im Pfad
     let disc = (await app.inject({ url: '/api/discover', headers: authed(token) })).json();

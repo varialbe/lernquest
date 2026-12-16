@@ -1,4 +1,4 @@
-import { type ClientQuestion, type KnowledgeEntryQuestionsResponse, type ModuleId, type QuestionCheckResponse } from '@lernquest/shared';
+import { checkAnswer, type ClientQuestion, type KnowledgeEntryQuestionsResponse, type ModuleId } from '@lernquest/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { EstimateInput } from '../../components/Estimate.tsx';
@@ -26,20 +26,15 @@ function SinglePracticeQuestion({
     q.slider ? (q.slider.min + q.slider.max) / 2 : 0,
   );
   const [checked, setChecked] = useState(false);
-  const [answer, setAnswer] = useState<QuestionCheckResponse | null>(null);
-  const [checking, setChecking] = useState(false);
-  const [checkError, setCheckError] = useState<string | null>(null);
 
   useEffect(() => {
     setSelected([]);
     setChecked(false);
-    setAnswer(null);
-    setCheckError(null);
     setSliderVal(q.slider ? (q.slider.min + q.slider.max) / 2 : 0);
   }, [q.id, q.slider]);
 
   const currentSelection = q.type === 'estimate' ? [String(sliderVal)] : selected;
-  const isOk = answer?.correct ?? false;
+  const isOk = checked ? checkAnswer(q, currentSelection) : false;
   const canCheck = q.type === 'estimate' || selected.length > 0;
 
   const toggleOption = (optId: string) => {
@@ -75,15 +70,14 @@ function SinglePracticeQuestion({
           slider={q.slider}
           value={sliderVal}
           onChange={setSliderVal}
-          reveal={checked || checking}
+          reveal={checked}
           correct={isOk}
-          answer={answer?.sliderAnswer}
         />
       ) : (
         <div className="space-y-2">
           {q.options.map((opt) => {
             const isSelected = selected.includes(opt.id);
-            const isRight = answer?.correctOptionIds.includes(opt.id) ?? false;
+            const isRight = q.correct.includes(opt.id);
             const cls = !checked
               ? isSelected
                 ? 'border-primary bg-primary-soft'
@@ -97,7 +91,7 @@ function SinglePracticeQuestion({
               <button
                 key={opt.id}
                 type="button"
-                disabled={checked || checking}
+                disabled={checked}
                 aria-pressed={isSelected}
                 onClick={() => toggleOption(opt.id)}
                 className={`flex w-full items-center gap-2.5 rounded-[10px] border px-3 py-2 text-left text-sm transition-colors ${cls}`}
@@ -135,33 +129,14 @@ function SinglePracticeQuestion({
             {isOk ? t('Richtig!') : t('Noch nicht ganz.')}
           </p>
           <div className="mt-1 text-ink">
-            <Markdown text={answer?.explanation ?? ''} />
+            <Markdown text={q.explanation} />
           </div>
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
         {!checked ? (
-          <Button
-            size="sm"
-            disabled={!canCheck || checking}
-            onClick={async () => {
-              setChecking(true);
-              setCheckError(null);
-              try {
-                const result = await api<QuestionCheckResponse>(`/api/v2/questions/${encodeURIComponent(q.id)}/check`, {
-                  method: 'POST',
-                  body: { selected: currentSelection },
-                });
-                setAnswer(result);
-                setChecked(true);
-              } catch (e) {
-                setCheckError((e as Error).message);
-              } finally {
-                setChecking(false);
-              }
-            }}
-          >
+          <Button size="sm" disabled={!canCheck} onClick={() => setChecked(true)}>
             {t('Prüfen')}
           </Button>
         ) : (
@@ -172,7 +147,6 @@ function SinglePracticeQuestion({
               onClick={() => {
                 setSelected([]);
                 setChecked(false);
-                setAnswer(null);
               }}
             >
               {t('Nochmal')}
@@ -185,7 +159,6 @@ function SinglePracticeQuestion({
           </>
         )}
       </div>
-      {checkError && <p role="alert" className="text-sm font-medium text-error-text">{checkError}</p>}
     </div>
   );
 }

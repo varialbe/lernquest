@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Router, type BaseLocationHook } from 'wouter';
-import { checkAnswer, type KnowledgeEntryQuestionsResponse, type ModuleId } from '@lernquest/shared';
+import type { KnowledgeEntryQuestionsResponse, ModuleId } from '@lernquest/shared';
 import { useLocale } from '../../i18n/index.tsx';
 import { isMuted, setMuted } from '../../lib/sound.ts';
 import {
@@ -197,8 +197,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
 
       if (method === 'GET') {
-        if (apiPath.startsWith('/api/v2/levels/') || apiPath.startsWith('/api/v2/free/levels/')) return jsonResponse(snap.quizLevel);
-        if (apiPath === '/api/v2/practice') return jsonResponse({ questions: [snap.quizQuestion] });
         if (apiPath === '/api/me') return jsonResponse(snap.me);
         if (apiPath === '/api/path') return jsonResponse(snap.path);
         if (apiPath === '/api/profile/me') return jsonResponse(snap.profile);
@@ -247,24 +245,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         queryClient.setQueryData(['quests'], nextQuests);
         queryClient.setQueryData(['me'], nextMe);
         return jsonResponse(nextQuests);
-      }
-
-      if (method === 'POST' && apiPath.startsWith('/api/v2/questions/') && apiPath.endsWith('/check')) {
-        const questionId = apiPath.split('/')[4] ?? '';
-        if (questionId !== snap.quizQuestion.id) return jsonResponse({ error: 'not_found' }, 404);
-        let selected: string[] = [];
-        try {
-          const payload = typeof init?.body === 'string' ? JSON.parse(init.body) as { selected?: string[] } : {};
-          selected = payload.selected ?? [];
-        } catch {
-          selected = [];
-        }
-        return jsonResponse({
-          correct: checkAnswer(snap.quizQuestion, selected),
-          correctOptionIds: snap.quizQuestion.correct,
-          explanation: snap.quizQuestion.explanation,
-          ...(snap.quizQuestion.slider ? { sliderAnswer: snap.quizQuestion.slider.answer } : {}),
-        });
       }
 
       return jsonResponse({ ok: true });

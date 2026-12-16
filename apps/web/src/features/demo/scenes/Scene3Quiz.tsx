@@ -158,7 +158,6 @@ export function Scene3Quiz() {
                   <OptionCard
                     key={o.id}
                     q={q}
-                    correctOptionIds={q.correct}
                     opt={o}
                     index={i}
                     selected={selected.includes(o.id)}
@@ -181,12 +180,6 @@ export function Scene3Quiz() {
           {phase !== 'answering' && (
             <QuizFeedback
               q={q}
-              answer={{
-                correct: checkAnswer(q, selected),
-                correctOptionIds: q.correct,
-                explanation: q.explanation,
-                ...(q.slider ? { sliderAnswer: q.slider.answer } : {}),
-              }}
               phase={phase}
               praise={tq('Richtig!')}
               selected={selected}

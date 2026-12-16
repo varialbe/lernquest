@@ -24,7 +24,7 @@ import {
 import { ROOT } from '../env.ts';
 import type { DB } from '../db/index.ts';
 import { answers, cardItems, levels, questions, units } from '../db/schema.ts';
-import { clientQuestion, localizedQuestion, sourceUnitFile } from './content-locale.ts';
+import { localizedQuestion, sourceUnitFile } from './content-locale.ts';
 import { notFound } from './http.ts';
 import type { Locale } from './locale.ts';
 
@@ -422,7 +422,7 @@ export function entryQuestions(db: DB, module: ModuleId, entryId: string, limit 
   return {
     entryId: entry.id,
     term: localizedTerm,
-    questions: matches.map((m) => clientQuestion(localizedQuestion(m.q, locale))),
+    questions: matches.map((m) => localizedQuestion(m.q, locale)),
   };
 }
 

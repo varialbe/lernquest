@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { ROOT } from '../env.ts';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { Unit, type ClientQuestion, type ModuleId, type Question, type Unit as UnitType, type PathResponse, type DiscoverResponse, validateUnitTranslation } from '@lernquest/shared';
+import { Unit, type ModuleId, type Question, type Unit as UnitType, type PathResponse, type DiscoverResponse, validateUnitTranslation } from '@lernquest/shared';
 import type { LevelResponse } from '@lernquest/shared';
 
 const contentRoot = () => resolve(process.env.CONTENT_DIR ?? resolve(ROOT, 'content'));
@@ -48,24 +48,10 @@ export function translatedUnit(unitId: string, locale: 'de' | 'en'): UnitType | 
   return data;
 }
 
-export function localizedQuestion(question: Question | ClientQuestion, locale: 'de' | 'en'): Question {
+export function localizedQuestion(question: Question, locale: 'de' | 'en'): Question {
   const unitId = /^([a-z]+-\d{2})-/.exec(question.id)?.[1];
   const translated = unitId ? translatedUnit(unitId, locale) : null;
-  return translated?.levels.flatMap((level) => level.questions).find((q) => q.id === question.id) ?? question as Question;
-}
-
-/** Public question shape for quiz routes; answer keys stay server-side until submission. */
-export function clientQuestion(question: Question | ClientQuestion): ClientQuestion {
-  const { correct: _correct, explanation: _explanation, slider, ...publicQuestion } = question as Question;
-  void _correct;
-  void _explanation;
-  const publicSlider = slider
-    ? (({ answer: _answer, ...rest }) => {
-        void _answer;
-        return rest;
-      })(slider)
-    : undefined;
-  return { ...publicQuestion, ...(publicSlider ? { slider: publicSlider } : {}) };
+  return translated?.levels.flatMap((level) => level.questions).find((q) => q.id === question.id) ?? question;
 }
 
 export function localizedUnitTitle(unitId: string, fallback: string, locale: 'de' | 'en') {

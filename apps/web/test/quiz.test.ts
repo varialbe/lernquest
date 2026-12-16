@@ -66,7 +66,7 @@ describe('graphQuestion detection and option mapping', () => {
     expect(findOptionForDistance(qDe.options, 2)?.id).toBe('b');
   });
 
-  it('rejects labeled graphs, non-distance questions, state diagrams, and ambiguous options', () => {
+  it('rejects labeled graphs, non-distance questions, state diagrams, and mismatched options', () => {
     // Labeled edges (relational product)
     const relQ = loadQuestion('content/ds/08-relationen-komposition-erreichbarkeit.json', 'ds-08-l1-q11');
     expect(detectGraphPathQuestion(relQ)).toBeNull();
@@ -79,13 +79,9 @@ describe('graphQuestion detection and option mapping', () => {
     const circuitQ = loadQuestion('content/era/17-multiplizierer-und-alu.json', 'era-17-l1-q10');
     expect(detectGraphPathQuestion(circuitQ)).toBeNull();
 
-    // The graph-derived option remains authoritative for rendering; answer grading stays server-side.
+    // Unreachable or wrong correct-answer option
     const qDe = loadQuestion('content/ds/15-gerichtete-graphen-und-wege.json', 'ds-15-l3-q07');
-    expect(detectGraphPathQuestion(qDe)).not.toBeNull();
-    expect(detectGraphPathQuestion({
-      ...qDe,
-      options: [...qDe.options, { id: 'duplicate', text: '2' }],
-    })).toBeNull();
+    expect(detectGraphPathQuestion({ ...qDe, correct: ['a'] })).toBeNull();
     expect(parseOptionDistance('$\\infty$')).toBeNull();
     expect(parseOptionDistance('$2$')).toBe(2);
     expect(parseOptionDistance('2 Kanten')).toBe(2);
@@ -125,16 +121,15 @@ describe('questionLayout helpers', () => {
   });
 
   it('computes segmented progress for normal and exam modes', () => {
-    const qs: Pick<Question, 'id'>[] = [
-      { id: 'q1' },
-      { id: 'q2' },
-      { id: 'q3' },
+    const qs: Pick<Question, 'id' | 'type' | 'correct' | 'slider'>[] = [
+      { id: 'q1', type: 'single', correct: ['a'] },
+      { id: 'q2', type: 'single', correct: ['b'] },
+      { id: 'q3', type: 'single', correct: ['c'] },
     ];
     const normal = computeSegmentedProgress(
       qs,
       [2, 1],
       { q1: ['a'], q2: ['a'] },
-      { q1: true, q2: false },
       new Set(['q1']),
       false,
     );
@@ -148,13 +143,12 @@ describe('questionLayout helpers', () => {
       qs,
       [2],
       { q1: ['a'], q2: ['a'] },
-      { q1: true, q2: false },
       new Set(['q1', 'q2']),
       false,
     );
     expect(retried[1]!.state).toBe('retried');
 
-    const examSegs = computeSegmentedProgress(qs, [1, 2], { q1: ['x'] }, {}, new Set(), true);
+    const examSegs = computeSegmentedProgress(qs, [1, 2], { q1: ['x'] }, new Set(), true);
     expect(examSegs.map((s) => [s.state, s.current])).toEqual([
       ['answered', false],
       ['open', true],

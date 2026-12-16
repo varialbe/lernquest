@@ -33,9 +33,6 @@ beforeAll(async () => {
   en1.summary = 'An English summary of this lecture unit.';
   en1.levels[0]!.title = 'Foundations';
   en1.levels[0]!.questions[0]!.prompt = 'Which statement is correct?';
-  for (const level of en1.levels) {
-    for (const question of level.questions) question.explanation = 'Because two is correct.';
-  }
   writeFileSync(join(dsDir, 'en', '01-unit-1.json'), JSON.stringify(en1));
   writeFileSync(join(dsDir, 'en', '01-unit-1.json.meta.json'), JSON.stringify({ sourceUnitHash: createHash('sha256').update(JSON.stringify(Unit.parse(ds1))).digest('hex') }));
   const stale = structuredClone(ds2);
@@ -80,27 +77,6 @@ describe('locale preference and translated content', () => {
     expect(level.level.unitTitle).toBe('Relations and sets');
     expect(level.questions[0].prompt).toBe('Which statement is correct?');
     expect(level.questions[0].id).toBe('ds-01-l1-q01');
-    const feedback = await app.inject({
-      method: 'POST',
-      url: '/api/v2/questions/ds-01-l1-q01/check',
-      headers: auth(),
-      payload: { selected: ['b'] },
-    });
-    expect(feedback.json().explanation).toBe('Because two is correct.');
-
-    const run = (await app.inject({
-      method: 'POST',
-      url: '/api/v2/runs/exam',
-      headers: auth(),
-      payload: { module: 'DS', unitIds: ['ds-01'], questions: 10 },
-    })).json();
-    const completed = await app.inject({
-      method: 'POST',
-      url: `/api/runs/${run.runId}/complete`,
-      headers: auth(),
-      payload: { answers: run.questions.map((question: { id: string }) => ({ questionId: question.id, selected: ['b'] })) },
-    });
-    expect(completed.json().review[0].explanation).toBe('Because two is correct.');
   });
 });
 

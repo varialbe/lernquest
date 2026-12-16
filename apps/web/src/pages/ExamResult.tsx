@@ -1,7 +1,7 @@
 import confetti from 'canvas-confetti';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { EXAM, type ClientQuestion, type RunResult } from '@lernquest/shared';
+import { EXAM, type Question, type RunResult } from '@lernquest/shared';
 import { useExamT } from '../i18n/features/exam.ts';
 import { useLocale } from '../i18n/index.tsx';
 import { fmtNum } from '../components/Estimate.tsx';
@@ -21,7 +21,7 @@ const gradeClass = (g: number) =>
   g <= 1.7 ? 'text-success-text' : g <= 2.7 ? 'text-primary-text' : g <= 4.0 ? 'text-gold-dark' : 'text-error-text';
 
 /** Antworttext einer Auswahl (Optionen bzw. Schätzwert) */
-function answerText(q: ClientQuestion, ids: string[]) {
+function answerText(q: Question, ids: string[]) {
   if (q.type === 'estimate') return ids[0] !== undefined ? `${fmtNum(Number(ids[0]))} ${q.slider?.unit ?? ''}` : '–';
   const t = q.options.filter((o) => ids.includes(o.id)).map((o) => o.text);
   return t.length ? t.join(' · ') : '–';
@@ -30,19 +30,17 @@ function answerText(q: ClientQuestion, ids: string[]) {
 function ReviewItem({
   q,
   selected,
-  answer,
   mod,
   onNavigate,
 }: {
-  q: ClientQuestion;
+  q: Question;
   selected: string[];
-  answer: RunResult['review'][number];
   mod: string | null;
   onNavigate: (to: string) => void;
 }) {
   const t = useExamT();
   const [open, setOpen] = useState(false);
-  const right = q.type === 'estimate' && q.slider ? [String(answer.sliderAnswer ?? 0)] : answer.correctOptionIds;
+  const right = q.type === 'estimate' && q.slider ? [String(q.slider.answer)] : q.correct;
   const mainConcept = q.concepts[0];
 
   return (
@@ -77,7 +75,7 @@ function ReviewItem({
           <div className="font-semibold text-success-text">
             {t('Richtig:')} <Markdown text={answerText(q, right)} className="inline [&_p]:inline" />
           </div>
-          <Markdown text={answer.explanation} className="text-muted" />
+          <Markdown text={q.explanation} className="text-muted" />
           {mainConcept && mod && (
             <div className="pt-1">
               <button
@@ -102,7 +100,7 @@ export function ExamResult({
   onDone,
 }: {
   result: RunResult;
-  questions: ClientQuestion[];
+  questions: Question[];
   onDone: (to?: string) => void;
 }) {
   const t = useExamT();
@@ -285,7 +283,6 @@ export function ExamResult({
                       key={x.questionId}
                       q={byId.get(x.questionId)!}
                       selected={x.selected}
-                      answer={x}
                       mod={mod}
                       onNavigate={(to) => onDone(to)}
                     />

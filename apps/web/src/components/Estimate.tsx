@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useMemo } from 'react';
-import type { ClientSlider } from '@lernquest/shared';
+import type { Slider } from '@lernquest/shared';
 import { currentLocale } from '../i18n/common.ts';
 import { useQuizT } from '../i18n/features/quiz.ts';
 import { sfx } from '../lib/sound.ts';
@@ -14,7 +14,7 @@ export function fmtNum(v: number): string {
 }
 
 /** Regler-Mapping: Position 0…1000 ↔ Wert (linear oder logarithmisch, auf step bzw. 2 signifikante Stellen gerundet). */
-export function useSliderScale(s: ClientSlider) {
+export function useSliderScale(s: Slider) {
   return useMemo(() => {
     const STEPS = 1000;
     const clamp = (v: number) => Math.min(s.max, Math.max(s.min, v));
@@ -43,14 +43,12 @@ export function useSliderScale(s: ClientSlider) {
 /** Schätz-/Zahlenfrage mit großem, gut lesbarem Schieberegler und ± Feinjustierung. */
 export function EstimateInput({
   slider,
-  answer,
   value,
   onChange,
   reveal,
   correct,
 }: {
-  slider: ClientSlider;
-  answer?: number;
+  slider: Slider;
   value: number | null;
   onChange: (v: number) => void;
   reveal: boolean;
@@ -72,9 +70,9 @@ export function EstimateInput({
     }
   };
 
-  const lo = answer === undefined ? 0 : scale.toPos(answer - slider.tolerance) / 10;
-  const hi = answer === undefined ? 0 : scale.toPos(answer + slider.tolerance) / 10;
-  const ans = answer === undefined ? 0 : scale.toPos(answer) / 10;
+  const lo = scale.toPos(slider.answer - slider.tolerance) / 10;
+  const hi = scale.toPos(slider.answer + slider.tolerance) / 10;
+  const ans = scale.toPos(slider.answer) / 10;
 
   return (
     <div className="rounded-[16px] border border-line bg-surface p-5 sm:p-6">
@@ -133,7 +131,7 @@ export function EstimateInput({
           }`}
           style={{ width: `${pos / 10}%` }}
         />
-        {reveal && answer !== undefined && (
+        {reveal && (
           <>
             <motion.div
               initial={reduced ? false : { opacity: 0 }}

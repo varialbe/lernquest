@@ -19,7 +19,7 @@ test('offline API cache separates languages and login sessions', async ({ page, 
 
     const fetchLevel = (locale: string, session = token) => page.evaluate(async ({ locale, session }) => {
       try {
-        const response = await fetch('/api/v2/levels/ds-01-l1', { headers: {
+        const response = await fetch('/api/levels/ds-01-l1', { headers: {
           authorization: `Bearer ${session}`, 'accept-language': locale,
           'x-lq-locale': locale, 'x-lq-device-locale': 'en',
         } });
@@ -29,7 +29,7 @@ test('offline API cache separates languages and login sessions', async ({ page, 
 
     const english = await fetchLevel('en');
     expect(english.ok).toBe(true);
-    await expect.poll(() => page.evaluate(async () => (await (await caches.open('lq-api-v3')).keys()).some((r) => new URL(r.url).pathname === '/api/v2/levels/ds-01-l1'))).toBe(true);
+    await expect.poll(() => page.evaluate(async () => (await (await caches.open('lq-api-v3')).keys()).some((r) => new URL(r.url).pathname === '/api/levels/ds-01-l1'))).toBe(true);
     await page.request.patch('/api/me/settings', { headers, data: { locale: 'de' } });
     const german = await fetchLevel('de');
     expect(german.ok).toBe(true);
@@ -39,7 +39,7 @@ test('offline API cache separates languages and login sessions', async ({ page, 
     await expect.poll(() => page.evaluate(async () => {
       const cache = await caches.open('lq-api-v3');
       const requests = await cache.keys();
-      return requests.filter((r) => new URL(r.url).pathname === '/api/v2/levels/ds-01-l1').length;
+      return requests.filter((r) => new URL(r.url).pathname === '/api/levels/ds-01-l1').length;
     })).toBeGreaterThanOrEqual(2);
 
     await context.setOffline(true);
@@ -50,4 +50,41 @@ test('offline API cache separates languages and login sessions', async ({ page, 
     await context.setOffline(false);
     await page.request.patch('/api/me/settings', { headers, data: { locale: original } });
   }
+});
+
+test('answers a cached quiz level offline and syncs its completion when online', async ({ page, context }) => {
+  const token = await loginViaApi(page, 'Admin');
+  const levelId = 'ds-01-l1';
+  const levelResponse = await page.request.get(`/api/levels/${levelId}`, { headers: { authorization: `Bearer ${token}` } });
+  expect(levelResponse.ok()).toBe(true);
+  const level = await levelResponse.json() as { questions: { id: string; correct: string[] }[] };
+
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), { timeout: 10_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 10_000 }).toBe(true);
+  await page.goto(`/level/${levelId}`);
+  await expect(page.locator('[data-option-id]').first()).toBeVisible();
+  await expect.poll(() => page.evaluate(async () =>
+    (await (await caches.open('lq-api-v3')).keys()).some((request) => new URL(request.url).pathname === '/api/levels/ds-01-l1'),
+  )).toBe(true);
+
+  await context.setOffline(true);
+  for (const question of level.questions) {
+    for (const optionId of question.correct) {
+      await page.locator(`[data-option-id="${optionId}"]`).click();
+    }
+    await page.getByRole('button', { name: /prüfen|check/i }).click();
+    await page.getByRole('button', { name: /weiter|continue/i }).click();
+  }
+
+  await expect(page.getByRole('heading', { name: /offline gespeichert|saved offline/i })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lq.pending') ?? '[]').length)).toBe(1);
+
+  const completion = page.waitForResponse((response) =>
+    response.url().includes(`/api/levels/${levelId}/complete`) && response.request().method() === 'POST',
+  );
+  await context.setOffline(false);
+  expect((await completion).status()).toBe(200);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lq.pending') ?? '[]').length)).toBe(0);
 });

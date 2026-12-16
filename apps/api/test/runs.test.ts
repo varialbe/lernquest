@@ -31,22 +31,10 @@ describe('klausur-check', () => {
   it('rate limits repeated run creation', async () => {
     const t = await register('runlimit');
     for (let i = 0; i < 20; i += 1) {
-      expect((await post(t, '/api/v2/runs/exam', { module: 'DS', questions: 10 })).statusCode).toBe(200);
+      expect((await post(t, '/api/runs/exam', { module: 'DS', questions: 10 })).statusCode).toBe(200);
     }
-    expect((await post(t, '/api/v2/runs/exam', { module: 'DS', questions: 10 })).statusCode).toBe(429);
+    expect((await post(t, '/api/runs/exam', { module: 'DS', questions: 10 })).statusCode).toBe(429);
   });
-
-  it('keeps exam answer keys server-side until submission', async () => {
-    const t = await register('safequiz');
-    const run: RunStart = (await post(t, '/api/v2/runs/exam', { module: 'DS' })).json();
-    expect(run.questions[0]).not.toHaveProperty('correct');
-    expect(run.questions[0]).not.toHaveProperty('explanation');
-    expect((await post(t, `/api/v2/questions/${run.questions[0]!.id}/check`, { selected: ['b'] })).statusCode).toBe(403);
-
-    const result: RunResult = (await post(t, `/api/runs/${run.runId}/complete`, { answers: answer(run, run.questions.length) })).json();
-    expect(result.review[0]).toMatchObject({ correct: true, correctOptionIds: ['b'], explanation: 'Weil zwei richtig ist.' });
-  });
-
   it('draws questions from all units, grades once, counts unanswered as wrong and caps daily rewards', async () => {
     const t = await register('anna');
     const run: RunStart = (await post(t, '/api/runs/exam', { module: 'DS' })).json();
@@ -229,7 +217,6 @@ describe('freies training (custom runs)', () => {
     expect(run.kind).toBe('custom');
     expect(run.questions).toHaveLength(6);
     expect(run.questions.every((q) => q.id.startsWith('ds-01-') && q.type === 'single' && q.difficulty === 2)).toBe(true);
-    expect((await post(t, `/api/v2/questions/${run.questions[0]!.id}/check`, { selected: ['b'] })).statusCode).toBe(403);
 
     const done: RunResult = (await post(t, `/api/runs/${run.runId}/complete`, { answers: answer(run, 4) })).json();
     expect(done).toMatchObject({ kind: 'custom', rewarded: false, xp: 0, coins: 0, streak: 0, streakIncreased: false, correctFirstTry: 4, total: 6 });
@@ -244,17 +231,6 @@ describe('freies training (custom runs)', () => {
 });
 
 describe('duelle', () => {
-  it('keeps new duel answer keys hidden until submission', async () => {
-    const host = await register('safehost');
-    await register('safeguest');
-    const duel = (await post(host, '/api/duels', { opponent: 'safeguest', module: 'DS' })).json();
-    const run: RunStart = (await post(host, `/api/v2/duels/${duel.id}/play`)).json();
-
-    expect(run.questions[0]).not.toHaveProperty('correct');
-    expect(run.questions[0]).not.toHaveProperty('explanation');
-    expect((await post(host, `/api/v2/questions/${run.questions[0]!.id}/check`, { selected: ['b'] })).statusCode).toBe(403);
-  });
-
   it('loads duel profiles and runs with a fixed number of queries', async () => {
     const host = await register('duelhost');
     await register('duelguest1');

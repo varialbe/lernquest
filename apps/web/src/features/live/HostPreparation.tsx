@@ -34,7 +34,7 @@ export function HostPreparation({
   // Vorbereitete Runde (Standard: ds-15-l3-q07)
   const presetLevelQuery = useQuery({
     queryKey: ['live-level-preview', PRESET_SHORTEST_PATH_LEVEL],
-    queryFn: () => api<LevelResponse>(`/api/v2/free/levels/${PRESET_SHORTEST_PATH_LEVEL}`),
+    queryFn: () => api<LevelResponse>(`/api/free/levels/${PRESET_SHORTEST_PATH_LEVEL}`),
     staleTime: 60_000,
   });
   const presetQuestion = useMemo(
@@ -79,7 +79,7 @@ export function HostPreparation({
 
   const customLevelQuery = useQuery({
     queryKey: ['live-level-preview', selectedLevelId],
-    queryFn: () => api<LevelResponse>(`/api/v2/free/levels/${selectedLevelId}`),
+    queryFn: () => api<LevelResponse>(`/api/free/levels/${selectedLevelId}`),
     enabled: mode === 'custom' && Boolean(selectedLevelId),
     staleTime: 60_000,
   });
