@@ -33,6 +33,8 @@ export type SearchIndex = {
   docs: IndexedSearchDoc[];
   byId: Map<string, IndexedSearchDoc>;
   byItemId: Map<string, IndexedSearchDoc>;
+  typoTitleWords: string[];
+  typoSubtitleWords: string[];
 };
 
 export type SearchHit = {
@@ -53,14 +55,18 @@ export function createSearchIndex(inputs: SearchDocInput[]): SearchIndex {
   const docs: IndexedSearchDoc[] = new Array(inputs.length);
   const byId = new Map<string, IndexedSearchDoc>();
   const byItemId = new Map<string, IndexedSearchDoc>();
+  const typoTitleWords = new Set<string>();
+  const typoSubtitleWords = new Set<string>();
 
   for (let i = 0; i < inputs.length; i++) {
     const input = inputs[i]!;
     const normTitle = normalizeSearchText(input.title);
     const titleWords = tokenizeNormalized(normTitle);
+    for (const word of titleWords) typoTitleWords.add(word);
     const subtitleRaw = [input.module ?? '', input.lecture ?? '', ...(input.keywords ?? [])].join(' ');
     const normSubtitle = normalizeSearchText(subtitleRaw);
     const subtitleWords = tokenizeNormalized(normSubtitle);
+    for (const word of subtitleWords) typoSubtitleWords.add(word);
     const normBody = normalizeSearchText(input.body ?? '');
 
     const doc: IndexedSearchDoc = {
@@ -76,7 +82,13 @@ export function createSearchIndex(inputs: SearchDocInput[]): SearchIndex {
     if (!byItemId.has(doc.itemId)) byItemId.set(doc.itemId, doc);
   }
 
-  return { docs, byId, byItemId };
+  return {
+    docs,
+    byId,
+    byItemId,
+    typoTitleWords: [...typoTitleWords],
+    typoSubtitleWords: [...typoSubtitleWords],
+  };
 }
 
 function hasWordPrefix(words: string[], token: string): boolean {
@@ -93,26 +105,31 @@ function hasExactWord(words: string[], token: string): boolean {
   return false;
 }
 
-function bestTypoDistance(words: string[], token: string, maxDist: number): number {
-  let best = maxDist + 1;
+function buildTypoMatches(words: string[], token: string, maxDist: number): Map<string, number> {
+  const matches = new Map<string, number>();
   const tLen = token.length;
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i]!;
+  for (const w of words) {
+    let best = maxDist + 1;
     if (Math.abs(w.length - tLen) <= maxDist) {
       const d = damerauDistanceBounded(token, w, maxDist);
-      if (d < best) {
-        best = d;
-        if (best <= 1) return best;
-      }
+      if (d < best) best = d;
     }
     if (tLen >= 6 && w.length > tLen + 1) {
       const prefix = w.slice(0, tLen);
       const d = damerauDistanceBounded(token, prefix, 1);
-      if (d <= 1 && d < best) {
-        best = d;
-        return best;
-      }
+      if (d <= 1 && d < best) best = d;
     }
+    if (best <= maxDist) matches.set(w, best);
+  }
+  return matches;
+}
+
+function bestTypoDistance(words: string[], matches: Map<string, number>, maxDist: number): number {
+  let best = maxDist + 1;
+  for (const word of words) {
+    const distance = matches.get(word);
+    if (distance !== undefined && distance < best) best = distance;
+    if (best <= 1) return best;
   }
   return best;
 }
@@ -121,7 +138,13 @@ function bestTypoDistance(words: string[], token: string, maxDist: number): numb
  * Bewertet ein Dokument gegen eine normalisierte Suchanfrage.
  * Rangfolge: Exakt > Anfang > Wortanfang > Enthalten (Titel) > Text/Metadaten > Tippfehler.
  */
-function scoreDoc(doc: IndexedSearchDoc, qNorm: string, qTokens: string[]): number {
+function scoreDoc(
+  doc: IndexedSearchDoc,
+  qNorm: string,
+  qTokens: string[],
+  typoTitleMatches: Map<string, number>[],
+  typoSubtitleMatches: Map<string, number>[],
+): number {
   const { normTitle, titleWords, normSubtitle, subtitleWords, normBody } = doc;
 
   // 1. Exakter Treffer auf Titel
@@ -202,8 +225,8 @@ function scoreDoc(doc: IndexedSearchDoc, qNorm: string, qTokens: string[]): numb
     // Tippfehlertoleranz in Maßen: erst ab 4 Zeichen, nur Titel/Unterzeile
     if (t.length >= 4) {
       const maxDist = t.length >= 7 ? 2 : 1;
-      const distTitle = bestTypoDistance(titleWords, t, maxDist);
-      const distSub = distTitle <= 1 ? maxDist + 1 : bestTypoDistance(subtitleWords, t, maxDist);
+      const distTitle = bestTypoDistance(titleWords, typoTitleMatches[i]!, maxDist);
+      const distSub = distTitle <= 1 ? maxDist + 1 : bestTypoDistance(subtitleWords, typoSubtitleMatches[i]!, maxDist);
       const bestDist = Math.min(distTitle, distSub);
       if (bestDist <= maxDist) {
         usedTypo = true;
@@ -234,12 +257,19 @@ export function searchIndex(index: SearchIndex, query: string, limit = 40): Sear
   const qTokens = tokenizeNormalized(qNorm);
   if (qTokens.length === 0) return [];
 
+  const typoTitleMatches = qTokens.map((token) =>
+    token.length >= 4 ? buildTypoMatches(index.typoTitleWords, token, token.length >= 7 ? 2 : 1) : new Map(),
+  );
+  const typoSubtitleMatches = qTokens.map((token) =>
+    token.length >= 4 ? buildTypoMatches(index.typoSubtitleWords, token, token.length >= 7 ? 2 : 1) : new Map(),
+  );
+
   const hits: SearchHit[] = [];
   const docs = index.docs;
 
   for (let i = 0; i < docs.length; i++) {
     const doc = docs[i]!;
-    const score = scoreDoc(doc, qNorm, qTokens);
+    const score = scoreDoc(doc, qNorm, qTokens, typoTitleMatches, typoSubtitleMatches);
     if (score > 0) hits.push({ doc, score });
   }
 

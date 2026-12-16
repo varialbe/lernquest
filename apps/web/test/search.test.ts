@@ -1,8 +1,8 @@
 import type { KnowledgeModuleResponse } from '@lernquest/shared';
 import { describe, expect, it } from 'vitest';
-import { buildSearchCatalog } from './catalog.ts';
-import { createSearchIndex, searchIndex, type SearchDocInput } from './engine.ts';
-import { normalizeSearchText } from './normalize.ts';
+import { buildSearchCatalog } from '../src/features/search/catalog.ts';
+import { createSearchIndex, searchIndex, type SearchDocInput } from '../src/features/search/engine.ts';
+import { normalizeSearchText } from '../src/features/search/normalize.ts';
 
 const doc = (id: string, title: string, extra: Partial<SearchDocInput> = {}): SearchDocInput => ({
   id,
@@ -81,7 +81,7 @@ describe('globale Suche', () => {
     expect(searchIndex(index, 'Disztanz')[0]?.doc.id).toBe('ds-distance');
   });
 
-  it('bleibt bei 1.533 Einträgen unter 16 ms pro Tastendruck', () => {
+  it('bleibt bei 1.533 Einträgen im Median unter 16 ms pro Tastendruck', () => {
     const inputs = Array.from({ length: 1_533 }, (_, i) =>
       doc(`entry-${i}`, `Begriff ${i} zu Graphen und Algorithmen`, {
         body: `Einordnung des Konzepts ${i} mit Beispielen, Eigenschaften und Anwendungen.`,
@@ -90,12 +90,16 @@ describe('globale Suche', () => {
     );
     const index = createSearchIndex(inputs);
 
-    // Warm up JIT; average several keystrokes to avoid one-off scheduler noise.
-    searchIndex(index, 'distanx');
-    const start = performance.now();
-    for (let i = 0; i < 5; i++) searchIndex(index, 'distanx');
-    const averageMs = (performance.now() - start) / 5;
+    // Warm up JIT, then use the median of multiple batches to reduce scheduler noise.
+    for (let i = 0; i < 10; i++) searchIndex(index, 'distanx');
+    const samples = Array.from({ length: 9 }, () => {
+      const start = performance.now();
+      for (let i = 0; i < 10; i++) searchIndex(index, 'distanx');
+      return (performance.now() - start) / 10;
+    }).sort((a, b) => a - b);
+    const medianMs = samples[Math.floor(samples.length / 2)]!;
 
-    expect(averageMs).toBeLessThan(16);
+    console.info(`Search latency, 1,533 docs: median ${medianMs.toFixed(3)} ms/query (9 batches × 10)`);
+    expect(medianMs).toBeLessThan(16);
   });
 });
