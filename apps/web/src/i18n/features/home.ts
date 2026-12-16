@@ -1,5 +1,77 @@
 import { createFeatureT } from '../feature.ts';
 
-const en = {} as const;
+const en = {
+  'Guten Morgen, {name}': 'Good morning, {name}',
+  'Guten Tag, {name}': 'Good afternoon, {name}',
+  'Guten Abend, {name}': 'Good evening, {name}',
+
+  'Tagesziel erreicht · {due} fällig': 'Daily goal reached · {due} due',
+  'Tagesziel erreicht · {streak} Tage Streak': 'Daily goal reached · {streak}-day streak',
+  'Tagesziel von {goal} XP heute erreicht': 'Daily goal of {goal} XP reached today',
+  'Noch {remaining} XP bis zum Tagesziel · {due} fällig': '{remaining} XP to daily goal · {due} due',
+  'Noch {remaining} XP bis zum Tagesziel · {streak} Tage Streak': '{remaining} XP to daily goal · {streak}-day streak',
+  'Heute {today} von {goal} XP gesammelt': '{today} of {goal} XP earned today',
+  '{due} Wiederholungen und Karten warten auf dich': '{due} reviews and cards waiting',
+  'Wähle dein Modul und starte die nächste Runde': 'Choose a module and start your next round',
+
+  'Nächstes Level': 'Next level',
+  Wiederholen: 'Practise again',
+  'Unit {number}': 'Unit {number}',
+  '{count} Fragen': '{count} questions',
+  'ca. {minutes} Min': 'about {minutes} min',
+  Weiterlernen: 'Continue learning',
+  'Nochmal spielen': 'Play again',
+  'Zum Lernpfad': 'Go to learning path',
+  'Noch keine Vorlesungen verfügbar': 'No lectures available yet',
+  'Sobald Inhalte bereitstehen, kannst du hier direkt weitermachen.': 'As soon as content is ready, you can continue right here.',
+
+  Heute: 'Today',
+  '{today}/{goal} XP': '{today}/{goal} XP',
+  '{count} fällig': '{count} due',
+  'Alles erledigt': 'All caught up',
+
+  'Meine Module': 'My modules',
+  'Lernpfad öffnen': 'Open learning path',
+  Aktuell: 'Current',
+  'Alle Level abgeschlossen': 'All levels completed',
+  'Noch keine Vorlesungen': 'No lectures yet',
+  '{done} von {total} Leveln': '{done} of {total} levels',
+
+  'Neu aus deinen Vorlesungen': 'New from your lectures',
+  Neu: 'New',
+  'Frei üben': 'Free practice',
+  Begriffe: 'Terms',
+
+  Ausprobieren: 'Explore',
+  Wissensgraph: 'Knowledge graph',
+  'Zusammenhänge und Voraussetzungen interaktiv erkunden.': 'Explore connections and prerequisites interactively.',
+  'Graph öffnen': 'Open graph',
+  'Interaktive Labs': 'Interactive labs',
+  'Algorithmen, Java-Ausführung und Caches Schritt für Schritt testen.': 'Test algorithms, Java execution and caches step by step.',
+  'Alle Labs': 'All labs',
+  Graph: 'Graph',
+  Java: 'Java',
+  Cache: 'Cache',
+
+  Begleiter: 'Companion',
+  'Stufe {stage} von 3': 'Stage {stage} of 3',
+  'Noch {xp} XP bis {name}': '{xp} XP to {name}',
+  'Voll entwickelt': 'Fully evolved',
+  Tagesziel: 'Daily goal',
+  'Ziel erreicht': 'Goal reached',
+  '{days} Tage Streak': '{days}-day streak',
+  'XP letzte 7 Tage': 'XP last 7 days',
+  '{xp} XP': '{xp} XP',
+  Fällig: 'Due',
+  Wiederholungen: 'Reviews',
+  Karteikarten: 'Flashcards',
+  'Alles aktuell': 'Up to date',
+
+  Abholen: 'Claim',
+  '{count} abholbar': '{count} to claim',
+  'Tagesaufgaben ausklappen': 'Expand daily quests',
+  'Tagesaufgaben einklappen': 'Collapse daily quests',
+  '{done}/{total} erledigt': '{done}/{total} done',
+} as const;
 
 export const { useT: useHomeT, text: homeText } = createFeatureT(en);
