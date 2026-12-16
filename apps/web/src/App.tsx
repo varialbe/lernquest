@@ -178,6 +178,7 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
           <ResetPassword onLogin={onLogin} />
         </Route>
         <Route path="/lernpfad" component={LearningPath} />
+        <Route path="/path">{() => <Redirect to={location.search ? `/lernpfad${location.search}` : '/lernpfad'} />}</Route>
         <Route path="/labs" component={Labs} />
         <Route path="/labs/graph">
           <LabGraph />
@@ -211,6 +212,7 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         <Route path="/mastery" component={Mastery} />
         <Route path="/duels" component={Duels} />
         <Route path="/wissen" component={Knowledge} />
+        <Route path="/knowledge">{() => <Redirect to={location.search ? `/wissen${location.search}` : '/wissen'} />}</Route>
         <Route path="/karten" component={Cards} />
         <Route path="/weak/:module">{(p) => <RunQuiz url="/api/runs/weak" body={{ module: p.module }} back="/train" />}</Route>
         <Route path="/exam/:module">{(p) => { const sp = new URLSearchParams(location.search); const units = sp.get('units')?.split(',').filter(Boolean); const n = Number(sp.get('n')); const min = Number(sp.get('min')); return <RunQuiz url="/api/runs/exam" body={{ module: p.module.toUpperCase(), ...(units?.length ? { unitIds: units } : {}), ...([10, 20, 30, 40].includes(n) ? { questions: n } : {}), ...(Number.isFinite(min) && min >= 5 && min <= 90 ? { minutes: Math.round(min) } : {}) }} back={location.search ? '/klausur' : '/train'} />; }}</Route>

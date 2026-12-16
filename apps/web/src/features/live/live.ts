@@ -36,6 +36,14 @@ export function formatCodeSpaced(code: string): string {
   return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 }
 
+/** Löst den Raumcode aus `/live/:code`, `/live/join?code=…` oder `/live?code=…` auf. */
+export function resolveLiveJoinCode(paramCode: string | undefined, search: string): string {
+  const raw = paramCode?.trim() ?? '';
+  const queryCode = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('code')?.trim() ?? '';
+  if (!raw || raw.toLowerCase() === 'join') return queryCode;
+  return raw;
+}
+
 export function computeClockOffset(serverTime: number, localNow = Date.now()): number {
   return serverTime - localNow;
 }

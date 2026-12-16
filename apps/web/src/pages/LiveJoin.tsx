@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'wouter';
+import { Link, useLocation, useParams, useSearch } from 'wouter';
 import type { LiveGuestSnapshot, LiveJoinRes } from '@lernquest/shared';
 import { Icon } from '../components/icons.tsx';
 import { Button, Card, Spinner } from '../features/live/LiveUI.tsx';
@@ -9,6 +9,7 @@ import {
   clearGuestSession,
   isValidRoomCode,
   loadGuestSession,
+  resolveLiveJoinCode,
   saveGuestSession,
   type StoredGuestSession,
 } from '../features/live/live.ts';
@@ -102,7 +103,8 @@ export default function LiveJoin({ publicPage = false }: { publicPage?: boolean 
   const t = useLiveT();
   const [, navigate] = useLocation();
   const params = useParams<{ code?: string }>();
-  const code = params.code?.trim() ?? '';
+  const search = useSearch();
+  const code = resolveLiveJoinCode(params.code, search);
 
   const [session, setSession] = useState<StoredGuestSession | null>(null);
   const [initialSnapshot, setInitialSnapshot] = useState<LiveGuestSnapshot | null>(null);

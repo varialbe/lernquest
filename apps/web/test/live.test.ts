@@ -16,6 +16,7 @@ import {
   normalizeRoomCode,
   parseLiveGraphContext,
   remainingSeconds,
+  resolveLiveJoinCode,
   saveGuestSession,
   saveHostSession,
 } from '../src/features/live/live.ts';
@@ -52,6 +53,15 @@ describe('live URL and code helpers', () => {
     expect(isValidRoomCode('004219')).toBe(true);
     expect(isValidRoomCode('48291')).toBe(false);
     expect(formatCodeSpaced('482910')).toBe('482 910');
+  });
+
+  it('resolves room codes from /live/:code, /live/join?code=…, and /live?code=…', () => {
+    expect(resolveLiveJoinCode('482910', '')).toBe('482910');
+    expect(resolveLiveJoinCode('join', 'code=482910')).toBe('482910');
+    expect(resolveLiveJoinCode('join', '?code=004219')).toBe('004219');
+    expect(resolveLiveJoinCode('join', '')).toBe('');
+    expect(resolveLiveJoinCode(undefined, 'code=123456')).toBe('123456');
+    expect(resolveLiveJoinCode(undefined, '')).toBe('');
   });
 });
 
