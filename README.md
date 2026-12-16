@@ -2,7 +2,7 @@
 
 Duolingo-artiges Lernquiz für **DS, EIP und ERA** (TUM). Jede Nacht um 00:00 erkennt eine Pipeline neue Vorlesungsmitschriften im privaten Repo `varialbe/studium`. Daraus erzeugt Codex CLI Multiple-Choice-Level, prüft sie in einem zweiten Durchlauf und spielt sie in die App ein. Dazu kommen Accounts, XP, Coins, Streaks, Pets, Shop und Ligen.
 
-**App:** https://lern.varialbe.xyz · **Zugangsdaten:** `~/lernquest/CREDENTIALS.local.md` (nur auf dem Server)
+**Demo-Hauptadresse:** https://lernquest.app · **Weitere Adressen:** https://lern.varialbe.xyz, https://mateenbatt.de/lernen · **Zugangsdaten:** `~/lernquest/CREDENTIALS.local.md` (nur auf dem Server)
 
 ## Architektur
 
@@ -14,7 +14,7 @@ flowchart LR
     pipe["Pipeline-Lauf<br/>Diff → Obsidian-Parser<br/>→ Codex generate (xhigh)<br/>→ Codex review (high)<br/>→ Blind-Test + Prüfskripte<br/>→ Zod → content/*.json"]
     db[("SQLite (WAL)<br/>data/lernquest.db")]
     api["API (Fastify)<br/>127.0.0.1:3460"]
-    apache["Apache2<br/>lern.varialbe.xyz (TLS)"]
+    apache["Apache2<br/>lernquest.app, lern.varialbe.xyz, mateenbatt.de/lernen (TLS)"]
     wd["Watchdog-Timer 00:30"]
     bk["Backup-Timer 03:30"]
   end
@@ -170,7 +170,7 @@ Die Fragen selbst (`content/`) liegen ohnehin versioniert im Haupt-Repo.
 | Google-Login: „redirect_uri_mismatch“ | Callback-URLs (siehe „Konten, Google, E-Mails“) in der Google Cloud Console unter „Autorisierte Weiterleitungs-URIs“ eintragen; OAuth-Zustimmungsbildschirm auf „In Produktion“ |
 | Mails kommen nicht an | `sudo tail -f /var/log/mail.log` (status=sent?, DKIM-Signature field added?), Spam-Ordner |
 | Bot antwortet nicht | `systemctl status lernquest-bot`, `journalctl -u lernquest-bot -n 50`; nur der Chat aus `TELEGRAM_CHAT_ID` wird bedient |
-| Zertifikat | `sudo certbot renew --cert-name lern.varialbe.xyz --dry-run` (Renew-Hook lädt Apache neu) |
+| Zertifikat | `sudo certbot renew --cert-name lernquest.app --dry-run` (Webroot-Challenge unter `/var/www/lernquest-acme`; Renew-Hook lädt Apache neu). Für die bisherige Adresse: `--cert-name lern.varialbe.xyz`. |
 | Backup kam nicht an | `journalctl -u lernquest-backup -n 50`; `git -C ~/backups/lernquest-offsite log -3` |
 | Backup zurückspielen | `sudo systemctl stop lernquest-api lernquest-pipeline`, `gunzip -c ~/backups/lernquest/<datei>.db.gz > data/lernquest.db`, `rm -f data/lernquest.db-wal data/lernquest.db-shm`, Dienste starten |
 
@@ -204,7 +204,7 @@ Keine Neustarts nötig. Jeder Lauf liest `.env` neu. Das verwendete Modell steht
 - **Registrieren** mit Benutzername + E-Mail + Passwort oder **mit Google**. Einladungscode ist optional (zeigt dem Admin nur, wer wen eingeladen hat). Datenschutz-Bestätigung ist Pflicht, Zeitpunkt wird gespeichert.
 - **Anmelden** mit Benutzername oder E-Mail, Passkey oder Google. „Passwort vergessen?“ schickt einen Link (1 h gültig, einmalig).
 - **Datenschutz in der DB** (`apps/api/src/lib/crypto.ts`): E-Mails nur AES-256-GCM-verschlüsselt (`DATA_KEY`), Suche per HMAC (`EMAIL_HASH_KEY`), Einmal-Tokens nur als SHA-256, Passwörter Argon2id. **`DATA_KEY`/`EMAIL_HASH_KEY` nie ändern** – sonst sind alle Adressen unlesbar (sie stecken im verschlüsselten Offsite-Backup der `.env`).
-- **Google** (`apps/api/src/routes/account.ts`): Authorization Code + PKCE, `GOOGLE_CLIENT_ID/SECRET` in `.env`. Callback-URLs (in der Google Cloud Console eintragen): `https://lern.varialbe.xyz/api/auth/google/callback` und `https://mateenbatt.de/lernen/api/auth/google/callback`. Die iOS-App öffnet Google in Safari und holt das Ergebnis per Polling ab (Google verbietet Logins in eingebetteten WebViews). Gleiche, dort bestätigte E-Mail → Konto wird automatisch verknüpft.
+- **Google** (`apps/api/src/routes/account.ts`): Authorization Code + PKCE, `GOOGLE_CLIENT_ID/SECRET` in `.env`. Callback-URLs (müssen in der Google Cloud Console unter „Autorisierte Weiterleitungs-URIs“ eingetragen sein): `https://lernquest.app/api/auth/google/callback`, `https://lern.varialbe.xyz/api/auth/google/callback` und `https://mateenbatt.de/lernen/api/auth/google/callback`. Die Reihenfolge in `WEB_ORIGIN` ist wichtig: Der erste Eintrag wird für Mail-Links und den iOS-Google-Login verwendet; nicht ändern. Die iOS-App öffnet Google in Safari und holt das Ergebnis per Polling ab (Google verbietet Logins in eingebetteten WebViews). Gleiche, dort bestätigte E-Mail → Konto wird automatisch verknüpft.
 - **E-Mails** per SMTP an den lokalen Postfix (`127.0.0.1:25`, DKIM `mail2026`): Account-Mails von `lernquest.reset@varialbe.xyz`, Newsletter von `news.quest@varialbe.xyz` (beide Aliase → `varialbe`, also Antworten/Bounces landen im normalen Postfach). Nicht über `sendmail`: die Dienste laufen mit `NoNewPrivileges`.
 - **Admin → Nutzer**: Suche, Details (E-Mail, Anmeldearten, Sitzungen, Einladung, Newsletter), Bearbeiten, Reset-Mail, temporäres Passwort, Sperren, Abmelden erzwingen, Google trennen, Admin-Rolle, Fortschritt zurücksetzen, Konto löschen.
 
@@ -222,7 +222,7 @@ Statt bis zum n8n-Lauf um 00:00 zu warten: im Bot **🔄 Neue Inhalte holen**, `
 - Logs: `journalctl -u lernquest-bot -f`.
 
 ## Passkeys und Passwörter
-- **Passkeys** (WebAuthn, `apps/api/src/routes/passkeys.ts`): Relying Party ist `WEB_ORIGIN` (lern.varialbe.xyz). Anlegen unter Profil → Passkeys, Anmelden per Button oder direkt als Vorschlag im Benutzernamen-Feld. Funktioniert in Safari und der Home-Screen-App.
+- **Passkeys** (WebAuthn, `apps/api/src/routes/passkeys.ts`): Die Relying Party ist die Origin aus `WEB_ORIGIN`; Passkeys sind je Domain getrennt. Anlegen unter Profil → Passkeys, Anmelden per Button oder direkt als Vorschlag im Benutzernamen-Feld. Funktioniert in Safari und der Home-Screen-App.
 - **iOS-App (LiveContainer/Sideloading)**: keine Passkeys und kein „Passwort sichern“-Dialog. Beides bräuchte das Entitlement *Associated Domains* (`webcredentials:lern.varialbe.xyz`) mit einer Team-ID, und das gibt es nur mit bezahltem Developer-Account. Ein Neukompilieren ändert daran nichts. Passwörter lassen sich dort über die QuickType-Leiste aus der Passwörter-App einfügen.
 - Die Formulare haben `autocomplete`-Attribute (`username`, `current-password`, `new-password`), damit die Passwörter-App in Safari/PWA anbietet, das Passwort zu sichern und auszufüllen.
 

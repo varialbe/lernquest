@@ -41,9 +41,9 @@ function memoryStorage(): Storage {
 
 describe('live URL and code helpers', () => {
   it('builds join URLs and strips protocol for projector display', () => {
-    expect(buildJoinUrl('https://lern.varialbe.xyz', '/', '482910')).toBe('https://lern.varialbe.xyz/live/482910');
-    expect(buildJoinUrl('https://mateenbatt.de/', '/lernen/', '004219')).toBe('https://mateenbatt.de/lernen/live/004219');
-    expect(formatJoinDisplay('https://lern.varialbe.xyz', '/', '482910')).toBe('lern.varialbe.xyz/live/482910');
+    expect(buildJoinUrl('https://root.example', '/', '482910')).toBe('https://root.example/live/482910');
+    expect(buildJoinUrl('https://school.example/', '/lernen/', '004219')).toBe('https://school.example/lernen/live/004219');
+    expect(formatJoinDisplay('https://root.example', '/', '482910')).toBe('root.example/live/482910');
     expect(formatJoinDisplay('http://127.0.0.1:5173', '/', '123456')).toBe('127.0.0.1:5173/live/123456');
   });
 
