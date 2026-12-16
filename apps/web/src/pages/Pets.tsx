@@ -1,111 +1,101 @@
-import { usePageT } from '../i18n/pages.ts';
-import { translateGameText } from '../i18n/catalog.ts';
-import { useLocale } from '../i18n/index.tsx';
-import { motion } from 'motion/react';
 import { useState } from 'react';
 import { Link } from 'wouter';
-import { PET_STAGE_XP, PETS, SHOP_ITEMS, petStage } from '@lernquest/shared';
-import { PetImage } from '../components/Pet.tsx';
+import { PETS, SHOP_ITEMS, type MeResponse } from '@lernquest/shared';
+import { Icon } from '../components/icons.tsx';
 import { Page } from '../components/Shell.tsx';
-import { Button, Card, ProgressBar, SectionTitle, Spinner } from '../components/ui.tsx';
-import { api, assetUrl } from '../lib/api.ts';
+import { Spinner, Toast } from '../components/ui.tsx';
+import { PetCollectionGrid } from '../features/collection/PetCollectionGrid.tsx';
+import { PetStageCard } from '../features/collection/PetStageCard.tsx';
+import { useFlashToast } from '../features/collection/useFlashToast.ts';
+import { localizedPet } from '../i18n/catalog.ts';
+import { useCollectionT } from '../i18n/features/collection.ts';
+import { useLocale } from '../i18n/index.tsx';
+import { api } from '../lib/api.ts';
 import { useMe, useMeMutation } from '../lib/queries.ts';
-import type { MeResponse } from '@lernquest/shared';
 
 export default function Pets() {
-  const t = usePageT();
+  const t = useCollectionT();
   const { locale } = useLocale();
   const { data: me } = useMe();
-  const [focus, setFocus] = useState<string | null>(null);
-  const setActive = useMeMutation((petId: string) => api<MeResponse>('/api/me/settings', { method: 'PATCH', body: { activePet: petId } }));
-  const equip = useMeMutation((v: { petId: string; accessory: string | null }) => api<MeResponse>('/api/pets/equip', { method: 'POST', body: v }));
-  if (!me) return <Spinner />;
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const { toast, flash } = useFlashToast();
 
-  const owned = new Map(me.pets.map((p) => [p.petId, p]));
-  const shownId = focus ?? me.settings.activePet ?? me.pets[0]?.petId;
-  const shown = shownId ? owned.get(shownId) : undefined;
-  const def = PETS.find((p) => p.id === shownId);
-  const steps: readonly number[] = PET_STAGE_XP;
-  const names: readonly string[] = def?.stageNames ?? [];
-  const accessories = SHOP_ITEMS.filter((i) => i.category === 'accessory' && me.inventory.includes(i.id));
+  const setActive = useMeMutation((petId: string) =>
+    api<MeResponse>('/api/me/settings', { method: 'PATCH', body: { activePet: petId } }),
+  );
+  const equip = useMeMutation((body: { petId: string; accessory: string | null }) =>
+    api<MeResponse>('/api/pets/equip', { method: 'POST', body }),
+  );
+
+  if (!me) {
+    return (
+      <Page title={t('Sammlung')} width="wide">
+        <Spinner />
+      </Page>
+    );
+  }
+
+  const ownedMap = new Map(me.pets.map((p) => [p.petId, p]));
+  const selectedId = focusId ?? me.settings.activePet ?? me.pets[0]?.petId ?? PETS[0]!.id;
+  const petDef = localizedPet(selectedId, locale) ?? PETS[0]!;
+  const ownedState = ownedMap.get(petDef.id);
+  const ownedAccessories = SHOP_ITEMS.filter((item) => item.category === 'accessory' && me.inventory.includes(item.id));
+  const busy = setActive.isPending || equip.isPending;
 
   return (
-    <Page topLeft={<h1 className="text-xl font-black">Pets</h1>}>
-      {shown && def && (
-        <Card className="relative overflow-hidden text-center">
-          <div className="absolute inset-x-0 top-0 h-28 opacity-25" style={{ background: `radial-gradient(60% 100% at 50% 0%, ${def.color}, transparent)` }} />
-          <motion.div key={shown.petId + shown.accessory} initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative mx-auto w-fit animate-float">
-            <PetImage petId={shown.petId} stage={shown.stage} accessory={shown.accessory} size={190} />
-          </motion.div>
-          <h2 className="mt-1 text-2xl font-black">{translateGameText(def.stageNames[shown.stage - 1]!, locale)}</h2>
-          <p className="font-bold text-muted">
-            {t("Stufe {stage} von 3 · {xp} XP", {stage: shown.stage, xp: shown.xp})}
+    <Page title={t('Sammlung')} width="wide">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
+            {t('Pets')}
+          </h1>
+          <p className="mt-0.5 text-[15px] text-muted">
+            {t('{owned} von {total} im Besitz', { owned: ownedMap.size, total: PETS.length })}
           </p>
-          {shown.stage < 3 ? (
-            <div className="mx-auto mt-3 max-w-xs">
-              <ProgressBar value={(shown.xp - steps[shown.stage - 1]!) / (steps[shown.stage]! - steps[shown.stage - 1]!)} color={def.color} height={12} />
-              <p className="mt-1 text-xs font-bold text-muted">
-                {t("Noch {xp} XP bis {name}", {xp: steps[shown.stage]! - shown.xp, name: translateGameText(names[shown.stage]!, locale)})}
-              </p>
-            </div>
-          ) : (
-            <p className="mt-2 font-black text-gold-dark">{t("Voll entwickelt ✨")}</p>
-          )}
-          <p className="mt-3 text-sm font-semibold text-muted">{t("Dein Lieblings-Pet bekommt alle XP, die du sammelst.")}</p>
-          {me.settings.activePet === shown.petId ? (
-            <p className="mt-3 font-black text-success">{t("★ Lieblings-Pet")}</p>
-          ) : (
-            <Button className="mt-3" onClick={() => setActive.mutate(shown.petId)}>
-              {t("Als Lieblings-Pet wählen")}
-            </Button>
-          )}
+        </div>
 
-          {accessories.length > 0 && (
-            <div className="mt-5 text-left">
-              <p className="mb-2 px-1 text-sm font-black uppercase tracking-wider text-muted">{t("Accessoire")}</p>
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                <button onClick={() => equip.mutate({ petId: shown.petId, accessory: null })} className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 text-xs font-black ${!shown.accessory ? 'border-primary bg-primary-soft' : 'border-line'}`}>
-                  {t("Ohne")}
-                </button>
-                {accessories.map((a) => (
-                  <button
-                    key={a.id}
-                    aria-label={translateGameText(a.name, locale)}
-                    onClick={() => equip.mutate({ petId: shown.petId, accessory: a.id })}
-                    className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 ${shown.accessory === a.id ? 'border-primary bg-primary-soft' : 'border-line'}`}
-                  >
-                    <img src={assetUrl(a.id.replace(':', '-'))} alt="" className="h-11 w-11 object-contain" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </Card>
-      )}
-
-      <SectionTitle action={<Link href="/shop" className="text-sm font-black text-primary">{t("Zum Shop")}</Link>}>{t("Sammlung")}</SectionTitle>
-      <div className="grid grid-cols-3 gap-3">
-        {PETS.map((p) => {
-          const o = owned.get(p.id);
-          const active = shownId === p.id;
-          return (
-            <button
-              key={p.id}
-              onClick={() => (o ? setFocus(p.id) : undefined)}
-              className={`flex flex-col items-center rounded-2xl border-2 bg-surface p-2 ${active ? 'border-primary shadow-[0_4px_0_var(--c-primary)]' : 'border-line shadow-[0_4px_0_var(--c-border)]'}`}
-            >
-              <PetImage petId={p.id} stage={o ? petStage(o.xp) : 1} size={76} silhouette={!o} />
-              <span className="mt-1 text-sm font-black">{o ? translateGameText(p.stageNames[petStage(o.xp) - 1]!, locale) : '???'}</span>
-              {!o && (
-                <span className="flex items-center gap-0.5 text-xs font-black text-gold-dark">
-                  <img src={assetUrl('item-coin')} alt="" className="h-4 w-4" />
-                  {p.price}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        <Link
+          href="/shop"
+          className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <Icon name="store" size={16} className="text-primary-text" />
+          {t('Zum Shop')}
+        </Link>
       </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start">
+        <PetStageCard
+          petDef={petDef}
+          ownedState={ownedState}
+          isActive={me.settings.activePet === petDef.id}
+          ownedAccessories={ownedAccessories}
+          busy={busy}
+          onSetActive={(petId) =>
+            setActive.mutate(petId, {
+              onSuccess: () => flash(t('Aktives Pet geändert.')),
+              onError: (err) => flash((err as Error).message, 'error'),
+            })
+          }
+          onEquipAccessory={(petId, accessory) =>
+            equip.mutate(
+              { petId, accessory },
+              {
+                onSuccess: () => flash(accessory ? t('Accessoire angelegt.') : t('Accessoire abgenommen.')),
+                onError: (err) => flash((err as Error).message, 'error'),
+              },
+            )
+          }
+        />
+
+        <PetCollectionGrid
+          ownedMap={ownedMap}
+          activePetId={me.settings.activePet}
+          selectedPetId={petDef.id}
+          onSelectPet={setFocusId}
+        />
+      </div>
+
+      <Toast message={toast?.msg ?? null} kind={toast?.kind} />
     </Page>
   );
 }
