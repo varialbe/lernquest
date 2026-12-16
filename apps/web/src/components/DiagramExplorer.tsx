@@ -1,7 +1,7 @@
-import { useCommonT } from '../i18n/common.ts';
 import Panzoom, { type PanzoomObject } from '@panzoom/panzoom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuizT } from '../i18n/features/quiz.ts';
 import { sfx } from '../lib/sound.ts';
 import { Icon } from './icons.tsx';
 import { useMermaidSvg, type DiagramFrame } from './Mermaid.tsx';
@@ -26,7 +26,6 @@ function highlight(svg: SVGSVGElement, target: Element | null) {
   svg.querySelectorAll('.lq-sel').forEach((e) => e.classList.remove('lq-sel'));
   node.classList.add('lq-hl', 'lq-sel');
   const neighbours = new Set<string>();
-  // Kanten: data-id/id „L_<von>_<nach>_<n>“ (Pfade und Beschriftungen)
   svg.querySelectorAll('[data-id^="L_"], [id*="-L_"], [id^="L_"]').forEach((e) => {
     const eid = (e as HTMLElement).dataset?.id ?? e.id.slice(e.id.indexOf('L_'));
     const m = /^L_(.+)_\d+$/.exec(eid);
@@ -48,14 +47,13 @@ function highlight(svg: SVGSVGElement, target: Element | null) {
 }
 
 function Stage({ frame, onReady }: { frame: DiagramFrame; onReady: (el: HTMLDivElement | null) => void }) {
-  const ct = useCommonT();
+  const t = useQuizT();
   const { svg, error } = useMermaidSvg(frame.content);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!svg || !ref.current) return;
     const el = ref.current.querySelector('svg');
     if (el) {
-      // Mermaid setzt max-width in px – im Vollbild auf die Bildschirmbreite skalieren
       el.style.maxWidth = '100%';
       el.style.maxHeight = '100%';
       el.removeAttribute('height');
@@ -64,21 +62,20 @@ function Stage({ frame, onReady }: { frame: DiagramFrame; onReady: (el: HTMLDivE
     }
     onReady(ref.current);
   }, [svg, onReady]);
-  if (error) return <p className="p-6 text-center font-bold text-error">{ct("Diagramm konnte nicht gezeichnet werden.")}</p>;
-  if (!svg) return <div className="h-60 w-full animate-pulse rounded-3xl bg-surface-2" />;
+  if (error) return <p className="p-6 text-center text-sm font-medium text-error-text">{t('Diagramm konnte nicht gezeichnet werden.')}</p>;
+  if (!svg) return <div className="h-60 w-full animate-pulse rounded-[16px] bg-surface-2 motion-reduce:animate-none" />;
   return <div ref={ref} className="lq-diagram w-full max-w-[min(100vw,900px)] px-3" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 /** Vollbild: Pinch-Zoom, Pan, Doppeltipp = zurücksetzen, Schritte blättern, Knoten antippen = hervorheben. */
 export default function DiagramExplorer({ frames, onClose }: { frames: DiagramFrame[]; onClose: () => void }) {
-  const ct = useCommonT();
+  const t = useQuizT();
   const [i, setI] = useState(0);
   const area = useRef<HTMLDivElement>(null);
   const pz = useRef<PanzoomObject | null>(null);
   const content = useRef<HTMLDivElement | null>(null);
   const frame = frames[i]!;
 
-  // Seite dahinter nicht scrollen lassen
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -99,9 +96,18 @@ export default function DiagramExplorer({ frames, onClose }: { frames: DiagramFr
     pz.current = null;
     content.current = el;
     if (!el) return;
-    // Zoom/Pan bleibt beim Blättern erhalten, damit man einen Ausschnitt Schritt für Schritt verfolgen kann
     const prev = (el.parentElement as HTMLElement & { _lqPz?: { scale: number; x: number; y: number } })._lqPz;
-    pz.current = Panzoom(el, { maxScale: 8, minScale: 0.6, step: 0.4, canvas: true, touchAction: 'none', cursor: 'grab', startScale: prev?.scale ?? 1, startX: prev?.x ?? 0, startY: prev?.y ?? 0 });
+    pz.current = Panzoom(el, {
+      maxScale: 8,
+      minScale: 0.6,
+      step: 0.4,
+      canvas: true,
+      touchAction: 'none',
+      cursor: 'grab',
+      startScale: prev?.scale ?? 1,
+      startX: prev?.x ?? 0,
+      startY: prev?.y ?? 0,
+    });
   }, []);
 
   useEffect(() => {
@@ -109,8 +115,7 @@ export default function DiagramExplorer({ frames, onClose }: { frames: DiagramFr
     if (!a) return;
     const wheel = (e: WheelEvent) => pz.current?.zoomWithWheel(e);
     a.addEventListener('wheel', wheel, { passive: false });
-    // Tipp vs. Ziehen/Pinch unterscheiden; zwei Tipps kurz hintereinander = zurücksetzen.
-    // Capture-Phase, weil Panzoom pointerdown nicht weiterreicht.
+
     const active = new Set<number>();
     let multi = false;
     let start: { x: number; y: number; t: number } | null = null;
@@ -159,7 +164,6 @@ export default function DiagramExplorer({ frames, onClose }: { frames: DiagramFr
   const go = (d: number) => {
     const n = Math.max(0, Math.min(frames.length - 1, i + d));
     if (n === i) return;
-    // aktuellen Ausschnitt für den nächsten Schritt merken
     const host = content.current?.parentElement as (HTMLElement & { _lqPz?: unknown }) | undefined;
     if (host && pz.current) host._lqPz = { scale: pz.current.getScale(), ...pz.current.getPan() };
     sfx.tap();
@@ -167,22 +171,42 @@ export default function DiagramExplorer({ frames, onClose }: { frames: DiagramFr
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex flex-col bg-bg" role="dialog" aria-modal aria-label={ct("Diagramm erkunden")}>
-      <div className="safe-top flex items-center gap-2 px-3 pb-2 pt-2">
-        <button onClick={onClose} aria-label={ct("Schließen")} className="rounded-xl p-2 text-muted hover:bg-surface-2">
-          <Icon name="x" size={26} weight={2.8} />
+    <div className="fixed inset-0 z-[60] flex flex-col bg-bg text-ink" role="dialog" aria-modal aria-label={t('Diagramm erkunden')}>
+      <div className="safe-top flex items-center gap-2 border-b border-line bg-surface px-3 py-2.5">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('Schließen')}
+          className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-transparent text-muted transition-colors hover:border-line hover:bg-surface-2 hover:text-ink"
+        >
+          <Icon name="x" size={20} weight={2} />
         </button>
-        <p className="min-w-0 flex-1 truncate text-sm font-black text-muted">
-          {frames.length > 1 ? ct("Schritt {p0} von {p1}", { p0: i + 1, p1: frames.length }) : ct("Diagramm")}
+        <p className="min-w-0 flex-1 truncate font-display text-sm font-semibold text-ink">
+          {frames.length > 1 ? t('Schritt {p0} von {p1}', { p0: i + 1, p1: frames.length }) : t('Diagramm')}
         </p>
-        <button onClick={() => pz.current?.zoomOut()} aria-label={ct("Verkleinern")} className="h-10 w-10 rounded-xl border-2 border-line text-xl font-black">
-          −
+        <button
+          type="button"
+          onClick={() => pz.current?.zoomOut()}
+          aria-label={t('Verkleinern')}
+          className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-surface-2 text-ink hover:border-line-strong"
+        >
+          <Icon name="minus" size={16} />
         </button>
-        <button onClick={() => pz.current?.zoomIn()} aria-label={ct("Vergrößern")} className="h-10 w-10 rounded-xl border-2 border-line text-xl font-black">
-          +
+        <button
+          type="button"
+          onClick={() => pz.current?.zoomIn()}
+          aria-label={t('Vergrößern')}
+          className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-surface-2 text-ink hover:border-line-strong"
+        >
+          <Icon name="plus" size={16} />
         </button>
-        <button onClick={() => pz.current?.reset()} aria-label={ct("Ansicht zurücksetzen")} className="h-10 w-10 rounded-xl border-2 border-line">
-          <Icon name="expand" size={20} className="mx-auto" />
+        <button
+          type="button"
+          onClick={() => pz.current?.reset()}
+          aria-label={t('Ansicht zurücksetzen')}
+          className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-surface-2 text-ink hover:border-line-strong"
+        >
+          <Icon name="expand" size={16} />
         </button>
       </div>
 
@@ -190,24 +214,44 @@ export default function DiagramExplorer({ frames, onClose }: { frames: DiagramFr
         <div className="flex h-full w-full items-center justify-center">
           <Stage key={i} frame={frame} onReady={onReady} />
         </div>
-        <p className="pointer-events-none absolute inset-x-3 bottom-2 mx-auto w-fit rounded-xl bg-bg/85 px-3 py-1 text-center text-xs font-bold text-muted backdrop-blur">{ct("Zwei Finger: zoomen · Doppeltipp: zurücksetzen · Knoten antippen: hervorheben")}</p>
+        <p className="pointer-events-none absolute inset-x-3 bottom-3 mx-auto w-fit rounded-[10px] border border-line bg-surface/90 px-3 py-1.5 text-center text-[13px] font-medium text-muted backdrop-blur-md">
+          {t('Zwei Finger: zoomen · Doppeltipp: zurücksetzen · Knoten antippen: hervorheben')}
+        </p>
       </div>
 
       {(frame.caption || frames.length > 1) && (
-        <div className="safe-bottom border-t-2 border-line bg-surface px-4 pb-3 pt-3">
-          {frame.caption && <p className="mb-3 text-center font-extrabold">{frame.caption}</p>}
+        <div className="safe-bottom border-t border-line bg-surface px-4 py-3">
+          {frame.caption && <p className="mb-3 text-center text-sm font-medium text-ink">{frame.caption}</p>}
           {frames.length > 1 && (
-            <div className="flex items-center gap-3">
-              <button onClick={() => go(-1)} disabled={i === 0} aria-label={ct("Vorheriger Schritt")} className="flex h-12 w-14 items-center justify-center rounded-2xl border-2 border-line disabled:opacity-30">
-                <Icon name="chevronLeft" size={26} weight={3} />
+            <div className="mx-auto flex max-w-md items-center gap-3">
+              <button
+                type="button"
+                onClick={() => go(-1)}
+                disabled={i === 0}
+                aria-label={t('Vorheriger Schritt')}
+                className="flex h-10 w-12 items-center justify-center rounded-[10px] border border-line bg-surface-2 text-ink hover:border-line-strong disabled:opacity-35"
+              >
+                <Icon name="chevronLeft" size={20} />
               </button>
               <div className="flex flex-1 justify-center gap-1.5">
                 {frames.map((_, k) => (
-                  <button key={k} onClick={() => go(k - i)} aria-label={ct("Schritt {p0}", { p0: k + 1 })} className={`h-2.5 rounded-full transition-all ${k === i ? 'w-6 bg-primary' : 'w-2.5 bg-line-strong'}`} />
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => go(k - i)}
+                    aria-label={t('Schritt {p0}', { p0: k + 1 })}
+                    className={`h-2 rounded-full transition-all ${k === i ? 'w-6 bg-primary' : 'w-2 bg-line-strong'}`}
+                  />
                 ))}
               </div>
-              <button onClick={() => go(1)} disabled={i === frames.length - 1} aria-label={ct("Nächster Schritt")} className="flex h-12 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_4px_0_var(--c-primary-dark)] disabled:opacity-30">
-                <Icon name="chevronRight" size={26} weight={3} />
+              <button
+                type="button"
+                onClick={() => go(1)}
+                disabled={i === frames.length - 1}
+                aria-label={t('Nächster Schritt')}
+                className="flex h-10 w-12 items-center justify-center rounded-[10px] border border-primary-dark/30 bg-primary text-on-primary hover:brightness-105 disabled:opacity-35"
+              >
+                <Icon name="chevronRight" size={20} />
               </button>
             </div>
           )}

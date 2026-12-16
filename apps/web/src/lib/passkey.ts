@@ -5,7 +5,7 @@ import { api } from './api.ts';
 import { isNative } from './native.ts';
 
 /**
- * Passkeys gehören zur Domain lern.varialbe.xyz. Safari und die Home-Screen-App können sie nutzen.
+ * Passkeys gehören zur Domain, unter der LernQuest geöffnet wurde (Origin aus WEB_ORIGIN). Safari und die Home-Screen-App können sie nutzen.
  * Die iOS-App (capacitor://localhost, signiert über LiveContainer/eigene Apple-ID) bräuchte dafür
  * Associated Domains – das geht mit einem kostenlosen Account nicht. Dort bleibt der Passwort-Login.
  */

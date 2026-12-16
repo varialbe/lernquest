@@ -17,8 +17,8 @@ import { createSession, requireAuth, toPublicUser } from '../lib/auth.ts';
 import { badRequest, HttpError, notFound } from '../lib/http.ts';
 
 /**
- * Relying Party = die Web-Origin, über die die App gerade läuft (lern.varialbe.xyz oder mateenbatt.de, Liste in WEB_ORIGIN).
- * Ein Passkey gilt nur für die Domain, auf der er angelegt wurde. Die iOS-App (capacitor://localhost) kann ohne Associated Domains keine Passkeys.
+ * Relying Party = die Web-Origin, über die die App gerade läuft (Eintrag aus WEB_ORIGIN); rpID ist deren Hostname.
+ * Passkeys gelten je Domain getrennt. Die iOS-App (capacitor://localhost) kann ohne Associated Domains keine Passkeys.
  */
 function rp(req: FastifyRequest) {
   const allowed = (process.env.WEB_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()).filter((s) => /^https?:\/\//.test(s));
