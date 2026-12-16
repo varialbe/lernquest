@@ -10,6 +10,8 @@ import { conflict, forbidden, HttpError } from './http.ts';
 
 const MAX_ROOMS = 20;
 const MAX_HOST_ROOMS = 2;
+const MAX_ACTIVE_CONNECTIONS = 500;
+const MAX_ROOM_CONNECTIONS = LIVE_ROOM_MAX_PLAYERS + 10;
 const MAX_AGE_MS = 2 * 60 * 60_000;
 const END_RETENTION_MS = 15 * 60_000;
 const ANSWER_GRACE_MS = 300;
@@ -80,6 +82,7 @@ export function createLiveService(db: DB) {
   const rooms = new Map<string, Room>();
   const codeFailures = new Map<string, FailureWindow>();
   const playerAttempts = new Map<string, FailureWindow>();
+  let activeConnections = 0;
 
   const snapshot = (room: Room, now = Date.now()): LiveSnapshot => {
     const question = room.round > 0 ? room.questions[room.round - 1] : null;
@@ -159,7 +162,7 @@ export function createLiveService(db: DB) {
 
   function detach(room: Room, connection: LiveConnection) {
     clearInterval(connection.heartbeat);
-    room.connections.delete(connection);
+    if (room.connections.delete(connection)) activeConnections = Math.max(0, activeConnections - 1);
   }
 
   function clearRoundTimer(room: Room) {
@@ -449,6 +452,9 @@ export function createLiveService(db: DB) {
 
     subscribe(code: string, ip: string, response: ServerResponse, beforeStart: () => void) {
       const room = roomForCode(code, ip);
+      if (activeConnections >= MAX_ACTIVE_CONNECTIONS || room.connections.size >= MAX_ROOM_CONNECTIONS) {
+        throw new HttpError(429, 'live_connections_full', 'Gerade sind zu viele Live-Verbindungen offen. Bitte nutze die Aktualisierung.');
+      }
       beforeStart();
       response.statusCode = 200;
       response.setHeader('content-type', 'text/event-stream; charset=utf-8');
@@ -465,6 +471,7 @@ export function createLiveService(db: DB) {
       };
       connection.heartbeat.unref?.();
       room.connections.add(connection);
+      activeConnections += 1;
       response.write(event('snapshot', snapshot(room)));
       const cleanup = () => detach(room, connection);
       response.on('close', cleanup);

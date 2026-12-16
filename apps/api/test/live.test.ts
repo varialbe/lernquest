@@ -187,6 +187,35 @@ describe('Live-Räume', () => {
 });
 
 describe('Live-Service-Limits', () => {
+  it('caps concurrent event streams per room and releases their capacity on shutdown', () => {
+    const service = createLiveService(db);
+    const room = service.create(1, [questionIds[0]!]);
+    const maxConnections = LIVE_ROOM_MAX_PLAYERS + 10;
+    const responses: ServerResponse[] = [];
+    const makeResponse = () => {
+      const response = {
+        destroyed: false,
+        writableEnded: false,
+        setHeader() { return this; },
+        flushHeaders() {},
+        write() { return true; },
+        on() { return this; },
+        end() { this.writableEnded = true; return this; },
+      } as unknown as ServerResponse;
+      responses.push(response);
+      return response;
+    };
+
+    for (let i = 0; i < maxConnections; i += 1) service.subscribe(room.code, 'same-ip', makeResponse(), () => {});
+    expect(() => service.subscribe(room.code, 'same-ip', makeResponse(), () => {})).toThrow('zu viele Live-Verbindungen');
+
+    service.closeAll();
+    const nextRoom = service.create(2, [questionIds[0]!]);
+    expect(() => service.subscribe(nextRoom.code, 'same-ip', makeResponse(), () => {})).not.toThrow();
+    service.closeAll();
+    expect(responses.every((response, index) => index === maxConnections || response.writableEnded)).toBe(true);
+  });
+
   it('auto-resolves at the deadline, rejects late answers and expires 15 minutes after the final round', async () => {
     vi.useFakeTimers();
     const now = Date.now();
