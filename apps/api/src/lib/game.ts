@@ -22,7 +22,7 @@ import {
   type RewardResponse,
 } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
-import { answers, duels, inventory, levelProgress, levels, questions, quizRuns, reviewItems, units, uploads, userPets, users, xpEvents } from '../db/schema.ts';
+import { answers, duels, inventory, levelProgress, levels, questions, quizRuns, reviewItems, units, uploadDailyUsage, uploads, userPets, users, xpEvents } from '../db/schema.ts';
 import { accessibleModuleIds, accessibleModules, assertLevel, assertQuestion } from './access.ts';
 import type { AuthUser } from './auth.ts';
 import { badRequest, notFound, forbidden } from './http.ts';
@@ -66,12 +66,15 @@ export function engineStatusForUser(db: DB, u: AuthUser, now = Date.now()): Engi
   );
   const isUnlimited = u.role === 'admin' || unlimited.has(u.username.toLowerCase());
   const from = berlinMidnight(berlinDay(now));
-  const uploadsToday =
+  const uploadedRowsToday =
     db
       .select({ n: sql<number>`count(*)` })
       .from(uploads)
       .where(and(eq(uploads.userId, u.id), sql`${uploads.createdAt} >= ${from}`))
       .get()?.n ?? 0;
+  const countedToday = db.select({ count: uploadDailyUsage.count }).from(uploadDailyUsage)
+    .where(and(eq(uploadDailyUsage.userId, u.id), eq(uploadDailyUsage.day, berlinDay(now)))).get()?.count ?? 0;
+  const uploadsToday = Math.max(uploadedRowsToday, countedToday);
   if (isUnlimited) {
     return { canUpload: true, uploadLimit: null, uploadsToday, reason: null };
   }

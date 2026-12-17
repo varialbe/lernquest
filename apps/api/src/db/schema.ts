@@ -483,3 +483,14 @@ export const uploads = sqliteTable(
   },
   (t) => [index('uploads_user_idx').on(t.userId, t.createdAt), index('uploads_module_idx').on(t.moduleId), index('uploads_status_idx').on(t.status)],
 );
+
+/** Accepted uploads per Berlin calendar day; survives deletion of uploads or their module. */
+export const uploadDailyUsage = sqliteTable(
+  'upload_daily_usage',
+  {
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    day: text('day').notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);

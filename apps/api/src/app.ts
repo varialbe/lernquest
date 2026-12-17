@@ -1,4 +1,5 @@
 import cors from '@fastify/cors';
+import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
@@ -11,6 +12,7 @@ import { passkeyRoutes } from './routes/passkeys.ts';
 import { accountRoutes } from './routes/account.ts';
 import { userRoutes } from './routes/user.ts';
 import { liveRoutes } from './routes/live.ts';
+import { engineRoutes } from './routes/engine.ts';
 
 export async function buildApp(db: DB, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   syncModuleRegistry(db);
@@ -43,6 +45,11 @@ export async function buildApp(db: DB, opts: { logger?: boolean } = {}): Promise
   });
   // global großzügig; Login/Registrierung haben eigene, strenge Limits (siehe routes/user.ts)
   await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute', keyGenerator: (req) => req.ip });
+  await app.register(multipart, {
+    attachFieldsToBody: false,
+    throwFileSizeLimit: true,
+    limits: { fields: 2, files: 1, parts: 3, fileSize: 20 * 1024 * 1024 },
+  });
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ZodError) {
@@ -68,6 +75,7 @@ export async function buildApp(db: DB, opts: { logger?: boolean } = {}): Promise
   accountRoutes(app, db);
   adminRoutes(app, db);
   liveRoutes(app, db);
+  engineRoutes(app, db);
   return app;
 }
 

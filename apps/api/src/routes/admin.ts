@@ -11,7 +11,7 @@ import { localeForUser } from '../lib/locale.ts';
 import { appUrl, resetMail, sendMail } from '../lib/mail.ts';
 import { hashPassword, randomInviteCode, randomPassword, requireAdmin, revokeAllSessions } from '../lib/auth.ts';
 import { badRequest, HttpError, notFound } from '../lib/http.ts';
-import { cleanupOwnedSpaceBeforeUserDelete } from '../lib/spaces.ts';
+import { cleanupOwnedSpaceBeforeUserDelete, syncModuleRegistry } from '../lib/spaces.ts';
 
 const dataDir = () => dirname(process.env.DATABASE_PATH ?? 'data/lernquest.db');
 const Id = z.coerce.number().int().positive();
@@ -145,6 +145,7 @@ export function adminRoutes(app: FastifyInstance, db: DB) {
     cleanupOwnedSpaceBeforeUserDelete(db, id);
     const r = db.delete(users).where(eq(users.id, id)).run();
     if (!r.changes) throw notFound('Nutzer nicht gefunden');
+    syncModuleRegistry(db);
     return { ok: true };
   });
 

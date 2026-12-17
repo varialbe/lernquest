@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { and, eq, inArray, or } from 'drizzle-orm';
 import { MODULE_COLORS, setModuleInfo, shortModuleName, type ModuleId } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
-import { cardItems, duels, modules, questions, quizRuns, reviewItems, spaceMembers, spaces, studyBlocks, units, uploads, users } from '../db/schema.ts';
+import { answers, cardItems, duels, levelProgress, levels, modules, questionReports, questions, quizRuns, reviewItems, spaceMembers, spaces, studyBlocks, units, uploads, users } from '../db/schema.ts';
 import type { AnyDb } from './game.ts';
 import { badRequest, notFound } from './http.ts';
 import { contentDir, knowledgeDir, uploadsDir } from './paths.ts';
@@ -67,6 +67,7 @@ export function syncModuleRegistry(db: AnyDb): void {
 }
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const UPLOAD_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Erzeugt eine eindeutige Fach-ID: X + 7 zufällige Großbuchstaben. */
 export function generateModuleId(db: AnyDb): ModuleId {
@@ -148,11 +149,17 @@ function safeRm(path: string) {
 }
 
 /** Entfernt alle DB- und Dateireste eines Fachs (Units -> Levels/Fragen per Cascade, Karten, Duelle, Blöcke, Dateien). */
-export function cleanupModuleData(db: AnyDb, moduleId: ModuleId, uploadIds: string[] = []): void {
+export function cleanupModuleData(db: AnyDb, moduleId: ModuleId, uploadIds: string[] = [], opts: { removeFiles?: boolean } = {}): void {
   const modUnits = db.select({ id: units.id }).from(units).where(eq(units.module, moduleId)).all().map((u) => u.id);
   if (modUnits.length) {
+    const levelIds = db.select({ id: levels.id }).from(levels).where(inArray(levels.unitId, modUnits)).all().map((l) => l.id);
     const qIds = db.select({ id: questions.id }).from(questions).where(inArray(questions.unitId, modUnits)).all().map((q) => q.id);
-    if (qIds.length) db.delete(reviewItems).where(inArray(reviewItems.questionId, qIds)).run();
+    if (levelIds.length) db.delete(levelProgress).where(inArray(levelProgress.levelId, levelIds)).run();
+    if (qIds.length) {
+      db.delete(reviewItems).where(inArray(reviewItems.questionId, qIds)).run();
+      db.delete(answers).where(inArray(answers.questionId, qIds)).run();
+      db.delete(questionReports).where(inArray(questionReports.questionId, qIds)).run();
+    }
     db.delete(units).where(inArray(units.id, modUnits)).run();
   }
   db.delete(cardItems).where(eq(cardItems.module, moduleId)).run();
@@ -160,10 +167,15 @@ export function cleanupModuleData(db: AnyDb, moduleId: ModuleId, uploadIds: stri
   db.delete(studyBlocks).where(eq(studyBlocks.module, moduleId)).run();
   db.delete(quizRuns).where(eq(quizRuns.module, moduleId)).run();
 
+  if (opts.removeFiles !== false) cleanupModuleFiles(moduleId, uploadIds);
+}
+
+/** Removes module-generated files after its DB transaction has committed. */
+export function cleanupModuleFiles(moduleId: ModuleId, uploadIds: string[] = []): void {
   const slug = moduleId.toLowerCase();
   safeRm(join(contentDir(), slug));
   safeRm(join(knowledgeDir(), slug));
-  for (const uid of uploadIds) safeRm(join(uploadsDir(), uid));
+  for (const uid of uploadIds) if (UPLOAD_ID_RE.test(uid)) safeRm(join(uploadsDir(), uid));
 }
 
 /** Bereinigt vor oder beim Löschen eines Kontos dessen eigenen Bereich inkl. Fächer, Units und Dateien. */
@@ -178,8 +190,11 @@ export function cleanupOwnedSpaceBeforeUserDelete(db: DB, userId: number): void 
         tx,
         modId,
         uploadRows.filter((u) => u.moduleId === modId).map((u) => u.id),
+        { removeFiles: false },
       );
     }
   });
-  syncModuleRegistry(db);
+  for (const modId of modIds) {
+    cleanupModuleFiles(modId, uploadRows.filter((u) => u.moduleId === modId).map((u) => u.id));
+  }
 }
