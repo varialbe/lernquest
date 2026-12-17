@@ -407,7 +407,7 @@ export const studyBlocks = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    module: text('module', { enum: ['DS', 'EIP', 'ERA'] }).notNull(),
+    module: text('module').notNull(),
     /** Montag der Berliner Woche (YYYY-MM-DD) */
     week: text('week').notNull(),
     day: text('day').notNull(),
@@ -425,4 +425,61 @@ export const studyClaims = sqliteTable(
     claimedAt: ts('claimed_at'),
   },
   (t) => [primaryKey({ columns: [t.userId, t.week] })],
+);
+
+// ---------- Wissensbereiche, Fächer & Uploads (Engine) ----------
+export const spaces = sqliteTable('spaces', {
+  id: text('id').primaryKey(),
+  ownerId: integer('owner_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  inviteToken: text('invite_token').notNull().unique(),
+  createdAt: ts('created_at'),
+});
+
+export const spaceMembers = sqliteTable(
+  'space_members',
+  {
+    spaceId: text('space_id').notNull().references(() => spaces.id, { onDelete: 'cascade' }),
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    joinedAt: ts('joined_at'),
+  },
+  (t) => [primaryKey({ columns: [t.spaceId, t.userId] }), index('space_members_user_idx').on(t.userId)],
+);
+
+export const modules = sqliteTable(
+  'modules',
+  {
+    id: text('id').primaryKey(),
+    spaceId: text('space_id').notNull().references(() => spaces.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    color: text('color').notNull(),
+    nextNumber: integer('next_number').notNull().default(1),
+    createdAt: ts('created_at'),
+  },
+  (t) => [index('modules_space_idx').on(t.spaceId)],
+);
+
+export const uploads = sqliteTable(
+  'uploads',
+  {
+    id: text('id').primaryKey(),
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    spaceId: text('space_id').notNull().references(() => spaces.id, { onDelete: 'cascade' }),
+    moduleId: text('module_id').notNull().references(() => modules.id, { onDelete: 'cascade' }),
+    filename: text('filename').notNull(),
+    kind: text('kind', { enum: ['text', 'document'] }).notNull(),
+    size: integer('size').notNull(),
+    sha256: text('sha256').notNull(),
+    rightsConfirmedAt: integer('rights_confirmed_at'),
+    status: text('status', { enum: ['queued', 'converting', 'generating', 'checking', 'knowledge', 'done', 'failed'] }).notNull().default('queued'),
+    progress: integer('progress').notNull().default(0),
+    unitId: text('unit_id'),
+    error: text('error'),
+    attempts: integer('attempts').notNull().default(0),
+    notBefore: integer('not_before'),
+    startedAt: integer('started_at'),
+    finishedAt: integer('finished_at'),
+    createdAt: ts('created_at'),
+  },
+  (t) => [index('uploads_user_idx').on(t.userId, t.createdAt), index('uploads_module_idx').on(t.moduleId), index('uploads_status_idx').on(t.status)],
 );

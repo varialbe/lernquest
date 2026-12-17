@@ -1,19 +1,23 @@
 import './env.ts';
-import { ROOT } from './env.ts';
-import { resolve } from 'node:path';
 import { buildApp } from './app.ts';
 import { importContentDir } from './content/import.ts';
 import { getDb } from './db/index.ts';
+import { modules } from './db/schema.ts';
 import { cleanupSessions } from './lib/auth.ts';
 import { migrateLegacyEmails } from './lib/account.ts';
 import { ensureLeagueRollover } from './lib/league.ts';
 import { expireDuels } from './lib/duels.ts';
+import { contentDir } from './lib/paths.ts';
 import { newUnitsTick, remindersTick } from './lib/push.ts';
 import { recapTick } from './lib/recap.ts';
+import { ensureOwnSpaces, syncModuleRegistry } from './lib/spaces.ts';
 
 const db = getDb();
-// content/ ist die Quelle der Wahrheit – beim Start (idempotent) abgleichen
-const synced = importContentDir(db, resolve(ROOT, 'content')).filter((r) => r.status !== 'unchanged');
+ensureOwnSpaces(db);
+syncModuleRegistry(db);
+const knownModules = new Set(db.select({ id: modules.id }).from(modules).all().map((m) => m.id));
+// ENGINE_DATA_DIR/content ist die Quelle für Engine-Units (nie das Repo-content/)
+const synced = importContentDir(db, contentDir(), { allowedModules: knownModules }).filter((r) => r.status !== 'unchanged');
 for (const f of synced.filter((r) => r.status === 'failed')) console.error(`content/${f.unitId} ungültig: ${f.error}`);
 // E-Mails aus Migration 0003 (Klartext) einmalig verschlüsseln
 const migrated = migrateLegacyEmails(db);

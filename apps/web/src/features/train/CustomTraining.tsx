@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
-import { MODULE_INFO, MODULES, QUESTION_TYPES, type ModuleId, type QuestionType, type UnitNode } from '@lernquest/shared';
+import { moduleInfo, QUESTION_TYPES, type ModuleId, type QuestionType, type UnitNode, type UserModuleDto } from '@lernquest/shared';
 import { useTrainT } from '../../i18n/features/train.ts';
 import { Icon } from '../../components/icons.tsx';
 import { MathText } from '../../components/MathText.tsx';
@@ -31,14 +31,16 @@ const BANDS: { id: DifficultyBand; label: 'Leicht' | 'Mittel' | 'Schwer'; range:
 
 export function CustomTraining({
   defaultModule,
+  modules,
   unitsByModule,
 }: {
-  defaultModule: ModuleId;
+  defaultModule: ModuleId | null;
+  modules: UserModuleDto[];
   unitsByModule: Record<ModuleId, UnitNode[]>;
 }) {
   const t = useTrainT();
   const [, navigate] = useLocation();
-  const [mod, setMod] = useState<ModuleId>(defaultModule);
+  const [mod, setMod] = useState<ModuleId>(defaultModule ?? modules[0]?.id ?? '');
   const [allUnits, setAllUnits] = useState(true);
   const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
   const [allTypes, setAllTypes] = useState(true);
@@ -48,10 +50,10 @@ export function CustomTraining({
 
   // Wenn im Header das Modul gewechselt wird, nachführen
   useEffect(() => {
-    setMod(defaultModule);
+    setMod(defaultModule ?? modules[0]?.id ?? '');
     setAllUnits(true);
     setSelectedUnits([]);
-  }, [defaultModule]);
+  }, [defaultModule, modules]);
 
   const units = unitsByModule[mod] ?? [];
 
@@ -128,8 +130,8 @@ export function CustomTraining({
             {t('Themen, Fragetypen und Schwierigkeit frei zusammenstellen')}
           </p>
         </div>
-        <div className="flex items-center gap-1 rounded-[10px] border border-line bg-surface-2 p-0.5" role="group" aria-label="Modul">
-          {MODULES.map((m) => {
+        <div className="flex flex-wrap items-center gap-1 rounded-[10px] border border-line bg-surface-2 p-0.5" role="group" aria-label="Modul">
+          {modules.map(({ id: m }) => {
             const active = mod === m;
             return (
               <button
@@ -146,7 +148,7 @@ export function CustomTraining({
                 }`}
               >
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: moduleColor(m) }} aria-hidden />
-                {MODULE_INFO[m].short}
+                {moduleInfo(m).short}
               </button>
             );
           })}

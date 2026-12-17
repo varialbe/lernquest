@@ -5,11 +5,10 @@ import { PublicPage } from '../components/PublicPage.tsx';
 import { Page } from '../components/Shell.tsx';
 import { GraphPlayground, parseMermaidGraph } from '../features/graphlab/index.ts';
 import { useLabGraphT } from '../i18n/features/labGraph.ts';
-import { moduleColor } from '../lib/theme.ts';
 
 export default function LabGraph({ publicPage = false }: { publicPage?: boolean }) {
   const t = useLabGraphT();
-  const dsColor = moduleColor('DS');
+  const dsColor = 'var(--c-ds)';
   const search = useSearch();
 
   const initialGraph = useMemo(() => {

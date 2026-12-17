@@ -7,7 +7,7 @@ import type { DB } from '../src/db/index.ts';
 import { studyBlocks, users } from '../src/db/schema.ts';
 import { resetProgress } from '../src/lib/account.ts';
 import { addStudyBlock, claimStudyWeek, studyState, undoStudyBlock } from '../src/lib/study.ts';
-import { testDb } from './helpers.ts';
+import { grantTestModules, testDb } from './helpers.ts';
 
 let db: DB;
 let app: FastifyInstance;
@@ -19,6 +19,7 @@ beforeEach(async () => {
 
 async function register(username: string) {
   const res = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { inviteCode: 'LQ-TEST-CODE', username, email: `${username}@test.local`, displayName: username, password: 'geheim1234', acceptPrivacy: true } });
+  grantTestModules(db, username);
   return res.json().token as string;
 }
 const authed = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -32,21 +33,21 @@ const DAY = 86_400_000;
 
 describe('studyReward', () => {
   it('pays blocks up to the goal, goal bonuses and an all-goals bonus', () => {
-    const full = studyReward({ EIP: 7, ERA: 4, DS: 5 });
-    expect(full.blockCoins).toBe(16 * STUDY.coinsPerBlock);
+    const full = studyReward({ EIP: 4, ERA: 4, DS: 4 }, ['EIP', 'ERA', 'DS']);
+    expect(full.blockCoins).toBe(12 * STUDY.coinsPerBlock);
     expect(full.goalCoins).toBe(3 * STUDY.goalBonus);
     expect(full.allBonus).toBe(STUDY.allGoalsBonus);
     expect(full.extraCoins).toBe(0);
-    expect(full.total).toBe(16 * 8 + 75 + 50);
+    expect(full.total).toBe(12 * 8 + 75 + 50);
   });
   it('gives only a small, capped bonus above the goal', () => {
-    const over = studyReward({ EIP: 20, ERA: 4, DS: 5 });
+    const over = studyReward({ EIP: 20, ERA: 4, DS: 4 }, ['EIP', 'ERA', 'DS']);
     expect(over.extraCoins).toBe(STUDY.extraMax * STUDY.coinsPerExtraBlock);
-    expect(over.total - studyReward({ EIP: 7, ERA: 4, DS: 5 }).total).toBe(6);
+    expect(over.total - studyReward({ EIP: 4, ERA: 4, DS: 4 }, ['EIP', 'ERA', 'DS']).total).toBe(6);
   });
   it('rewards partial weeks without bonuses', () => {
-    expect(studyReward({ EIP: 3 })).toMatchObject({ total: 24, goalsReached: 0, allBonus: 0 });
-    expect(studyReward({})).toMatchObject({ total: 0 });
+    expect(studyReward({ EIP: 3 }, ['EIP', 'ERA', 'DS'])).toMatchObject({ total: 24, goalsReached: 0, allBonus: 0 });
+    expect(studyReward({}, [])).toMatchObject({ total: 0 });
   });
 });
 
@@ -59,7 +60,7 @@ describe('lernblöcke', () => {
     s = addStudyBlock(db, u, 'DS', WED + 2000);
     expect(s.week).toBe('2026-11-09');
     expect(s.weekEnd).toBe('2026-11-15');
-    expect(s.modules.find((m) => m.module === 'EIP')).toMatchObject({ blocks: 2, today: 2, goalBlocks: 7, goalHours: 10.5 });
+    expect(s.modules.find((m) => m.module === 'EIP')).toMatchObject({ blocks: 2, today: 2, goalBlocks: 4, goalHours: 6 });
     expect(s.reward.total).toBe(3 * STUDY.coinsPerBlock);
 
     addStudyBlock(db, u, 'EIP', WED + 3000);
@@ -101,7 +102,8 @@ describe('lernblöcke', () => {
     const add = await app.inject({ method: 'POST', url: '/api/study/eip/add', headers: authed(t) });
     expect(add.statusCode).toBe(200);
     expect((add.json() as StudyResponse).modules.find((m) => m.module === 'EIP')!.blocks).toBe(1);
-    expect((await app.inject({ method: 'POST', url: '/api/study/xyz/add', headers: authed(t) })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'POST', url: '/api/study/xyz/add', headers: authed(t) })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'POST', url: '/api/study/123/add', headers: authed(t) })).statusCode).toBe(400);
     expect((await app.inject({ method: 'POST', url: '/api/study/eip/undo', headers: authed(t) })).statusCode).toBe(200);
     expect((await app.inject({ method: 'POST', url: '/api/study/claim/2026-01-05', headers: authed(t) })).statusCode).toBe(404);
   });

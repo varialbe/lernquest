@@ -5,11 +5,12 @@ import {
   LEAGUES,
   LEITNER_INTERVALS,
   LEITNER_MAX_BOX,
-  MODULE_INFO,
-  MODULES,
   BONUS_KIND,
+  UPLOAD_LIMITS,
   checkAnswer,
   petStage,
+  shortModuleName,
+  type EngineStatus,
   type LevelNode,
   type LevelStatus,
   type MeResponse,
@@ -21,7 +22,8 @@ import {
   type RewardResponse,
 } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
-import { answers, duels, inventory, levelProgress, levels, questions, quizRuns, reviewItems, units, userPets, users, xpEvents } from '../db/schema.ts';
+import { answers, duels, inventory, levelProgress, levels, questions, quizRuns, reviewItems, units, uploads, userPets, users, xpEvents } from '../db/schema.ts';
+import { accessibleModuleIds, accessibleModules, assertLevel, assertQuestion } from './access.ts';
 import type { AuthUser } from './auth.ts';
 import { badRequest, notFound, forbidden } from './http.ts';
 import { effectiveStreak, leitnerNext, recordActivity } from './streak.ts';
@@ -42,20 +44,55 @@ export function weekXp(db: AnyDb, userId: number, now = Date.now()): number {
   );
 }
 export function dueReviews(db: AnyDb, userId: number, day = berlinDay()): number {
+  const allowed = accessibleModuleIds(db, userId);
+  if (!allowed.length) return 0;
   return (
     db
       .select({ n: sql<number>`count(*)` })
       .from(reviewItems)
       .innerJoin(questions, eq(questions.id, reviewItems.questionId))
-      .where(and(eq(reviewItems.userId, userId), lte(reviewItems.dueDay, day), eq(questions.active, true)))
+      .innerJoin(units, eq(units.id, questions.unitId))
+      .where(and(eq(reviewItems.userId, userId), lte(reviewItems.dueDay, day), eq(questions.active, true), inArray(units.module, allowed)))
       .get()?.n ?? 0
   );
+}
+
+export function engineStatusForUser(db: DB, u: AuthUser, now = Date.now()): EngineStatus {
+  const unlimited = new Set(
+    (process.env.UNLIMITED_USERS ?? '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const isUnlimited = u.role === 'admin' || unlimited.has(u.username.toLowerCase());
+  const from = berlinMidnight(berlinDay(now));
+  const uploadsToday =
+    db
+      .select({ n: sql<number>`count(*)` })
+      .from(uploads)
+      .where(and(eq(uploads.userId, u.id), sql`${uploads.createdAt} >= ${from}`))
+      .get()?.n ?? 0;
+  if (isUnlimited) {
+    return { canUpload: true, uploadLimit: null, uploadsToday, reason: null };
+  }
+  if (!u.invitedWith) {
+    return { canUpload: false, uploadLimit: UPLOAD_LIMITS.dailyMax, uploadsToday, reason: 'no_invite' };
+  }
+  const reason = uploadsToday >= UPLOAD_LIMITS.dailyMax ? 'limit' : null;
+  return { canUpload: reason === null, uploadLimit: UPLOAD_LIMITS.dailyMax, uploadsToday, reason };
 }
 
 export function meResponse(db: DB, u: AuthUser, now = Date.now()): MeResponse {
   const day = berlinDay(now);
   const pets = db.select().from(userPets).where(eq(userPets.userId, u.id)).orderBy(asc(userPets.acquiredAt)).all();
   const inv = db.select().from(inventory).where(eq(inventory.userId, u.id)).all();
+  const userModules = accessibleModules(db, u.id).map((m) => ({
+    id: m.id,
+    name: m.name,
+    short: shortModuleName(m.name),
+    color: m.color,
+    spaceId: m.spaceId,
+  }));
   return {
     user: { id: u.id, username: u.username, displayName: u.displayName, role: u.role, mustChangePassword: u.mustChangePassword },
     stats: {
@@ -86,6 +123,8 @@ export function meResponse(db: DB, u: AuthUser, now = Date.now()): MeResponse {
     },
     pets: pets.map((p) => ({ petId: p.petId, xp: p.xp, stage: petStage(p.xp), accessory: p.accessory })),
     inventory: inv.map((i) => i.itemId),
+    modules: userModules,
+    engine: engineStatusForUser(db, u, now),
   };
 }
 
@@ -95,28 +134,37 @@ const progressMap = (db: AnyDb, userId: number): ProgressMap =>
   new Map(db.select().from(levelProgress).where(eq(levelProgress.userId, userId)).all().map((p) => [p.levelId, p]));
 
 export function buildPath(db: AnyDb, u: AuthUser, now = Date.now()): PathResponse {
-  const allUnits = db.select().from(units).orderBy(asc(units.module), asc(units.number)).all();
+  const mods = accessibleModules(db, u.id);
+  if (!mods.length) return { modules: [] };
+  const modIds = mods.map((m) => m.id);
+  const allUnits = db.select().from(units).where(inArray(units.module, modIds)).orderBy(asc(units.module), asc(units.number)).all();
+  const unitIds = allUnits.map((un) => un.id);
   // Praxis-Level gehören nicht zum sequentiellen Lernpfad (eigener Bereich, siehe buildDiscover)
-  const allLevels = db.select().from(levels).orderBy(asc(levels.idx)).all().filter((l) => l.kind !== BONUS_KIND);
+  const allLevels = unitIds.length
+    ? db.select().from(levels).where(inArray(levels.unitId, unitIds)).orderBy(asc(levels.idx)).all().filter((l) => l.kind !== BONUS_KIND)
+    : [];
+  const levelIds = allLevels.map((l) => l.id);
   const counts = new Map(
-    db
-      .select({ levelId: questions.levelId, n: sql<number>`count(*)` })
-      .from(questions)
-      .where(eq(questions.active, true))
-      .groupBy(questions.levelId)
-      .all()
-      .map((r) => [r.levelId, r.n]),
+    levelIds.length
+      ? db
+          .select({ levelId: questions.levelId, n: sql<number>`count(*)` })
+          .from(questions)
+          .where(and(eq(questions.active, true), inArray(questions.levelId, levelIds)))
+          .groupBy(questions.levelId)
+          .all()
+          .map((r) => [r.levelId, r.n])
+      : [],
   );
   const prog = progressMap(db, u.id);
   const unlockAll = u.role === 'admin' || u.unlockAll;
   const newSince = berlinMidnight(addDays(berlinDay(now), -1));
 
-  const modules = MODULES.map((m) => {
+  const resultModules = mods.map((m) => {
     let prevUnitDone = true;
     let doneLevels = 0;
     let totalLevels = 0;
     const unitNodes = allUnits
-      .filter((x) => x.module === m)
+      .filter((x) => x.module === m.id)
       .map((unit) => {
         let prevLevelDone = prevUnitDone;
         const lvls: LevelNode[] = allLevels
@@ -143,7 +191,7 @@ export function buildPath(db: AnyDb, u: AuthUser, now = Date.now()): PathRespons
         const started = lvls.some((l) => l.status === 'done' || l.status === 'gold');
         return {
           id: unit.id,
-          module: m,
+          module: m.id,
           number: unit.number,
           title: unit.title,
           summary: unit.summary,
@@ -152,15 +200,18 @@ export function buildPath(db: AnyDb, u: AuthUser, now = Date.now()): PathRespons
           levels: lvls,
         };
       });
-    return { id: m, name: MODULE_INFO[m].name, color: MODULE_INFO[m].color, units: unitNodes, progress: totalLevels ? doneLevels / totalLevels : 0 };
+    return { id: m.id, name: m.name, color: m.color, units: unitNodes, progress: totalLevels ? doneLevels / totalLevels : 0 };
   });
-  return { modules };
+  return { modules: resultModules };
 }
 
 /** Praxis-Bereich: pro Unit ein Bonus-Level, frei, sobald das Grundlagen-Level der Unit geschafft ist. */
 export function buildDiscover(db: AnyDb, u: AuthUser, now = Date.now()): DiscoverResponse {
   const path = buildPath(db, u, now);
-  const bonus = db.select().from(levels).where(eq(levels.kind, BONUS_KIND)).all();
+  const unitIds = path.modules.flatMap((m) => m.units.map((un) => un.id));
+  const bonus = unitIds.length
+    ? db.select().from(levels).where(and(eq(levels.kind, BONUS_KIND), inArray(levels.unitId, unitIds))).all()
+    : [];
   const byUnit = new Map(bonus.map((l) => [l.unitId, l]));
   const counts = new Map(
     db
@@ -236,13 +287,15 @@ function loadLevel(db: DB, levelId: string) {
 }
 
 export function getLevel(db: DB, u: AuthUser, levelId: string) {
+  assertLevel(db, u, levelId);
   const res = loadLevel(db, levelId);
   if (levelStatus(db, u, levelId) === 'locked') throw forbidden('Dieses Level ist noch gesperrt.');
   return res;
 }
 
-/** Freies Üben: liefert jedes vorhandene Level unabhängig von der Sperre. */
-export function getLevelFree(db: DB, levelId: string) {
+/** Freies Üben: liefert jedes zugängliche Level unabhängig von der Sperre. */
+export function getLevelFree(db: DB, u: AuthUser, levelId: string) {
+  assertLevel(db, u, levelId);
   return loadLevel(db, levelId);
 }
 
@@ -289,6 +342,7 @@ export function award(tx: Tx, u: AuthUser, xp: number, coins: number, module: st
 
 // ---------- Level abschließen ----------
 export function completeLevel(db: DB, u: AuthUser, levelId: string, submitted: { questionId: string; selected: string[] }[], now = Date.now()): RewardResponse {
+  assertLevel(db, u, levelId);
   const status = levelStatus(db, u, levelId);
   if (!status) throw notFound('Level nicht gefunden');
   if (status === 'locked') throw forbidden('Dieses Level ist noch gesperrt.');
@@ -370,8 +424,7 @@ export function completeLevelFree(
   submitted: { questionId: string; selected: string[] }[],
   now = Date.now(),
 ): FreeLevelRewardResponse {
-  const level = db.select().from(levels).where(eq(levels.id, levelId)).get();
-  if (!level) throw notFound('Level nicht gefunden');
+  const { level } = assertLevel(db, u, levelId);
   const active = db
     .select()
     .from(questions)
@@ -427,12 +480,15 @@ export function completeLevelFree(
 
 // ---------- Fehler üben (Leitner) ----------
 export function practiceSet(db: DB, u: AuthUser, limit = 10, now = Date.now()): Question[] {
+  const allowed = accessibleModuleIds(db, u.id);
+  if (!allowed.length) return [];
   const day = berlinDay(now);
   const due = db
     .select({ data: questions.data, box: reviewItems.box })
     .from(reviewItems)
     .innerJoin(questions, eq(questions.id, reviewItems.questionId))
-    .where(and(eq(reviewItems.userId, u.id), lte(reviewItems.dueDay, day), eq(questions.active, true)))
+    .innerJoin(units, eq(units.id, questions.unitId))
+    .where(and(eq(reviewItems.userId, u.id), lte(reviewItems.dueDay, day), eq(questions.active, true), inArray(units.module, allowed)))
     .orderBy(asc(reviewItems.box), asc(reviewItems.dueDay), sql`random()`)
     .limit(limit)
     .all();
@@ -440,15 +496,19 @@ export function practiceSet(db: DB, u: AuthUser, limit = 10, now = Date.now()): 
 }
 
 export function completePractice(db: DB, u: AuthUser, submitted: { questionId: string; selected: string[] }[], now = Date.now()) {
-  const day = berlinDay(now);
   const ids = [...new Set(submitted.map((s) => s.questionId))];
   if (!ids.length) throw badRequest('empty');
+  for (const id of ids) assertQuestion(db, u, id);
+  const allowed = accessibleModuleIds(db, u.id);
+  if (!allowed.length) throw badRequest('nothing_due', 'Keine dieser Fragen ist in deiner Wiederholung.');
+  const day = berlinDay(now);
   const items = new Map(
     db
       .select({ item: reviewItems, data: questions.data })
       .from(reviewItems)
       .innerJoin(questions, eq(questions.id, reviewItems.questionId))
-      .where(and(eq(reviewItems.userId, u.id), inArray(reviewItems.questionId, ids)))
+      .innerJoin(units, eq(units.id, questions.unitId))
+      .where(and(eq(reviewItems.userId, u.id), inArray(reviewItems.questionId, ids), inArray(units.module, allowed)))
       .all()
       .map((r) => [r.item.questionId, r]),
   );
@@ -520,8 +580,9 @@ export function unlockedAchievements(db: AnyDb, userId: number): string[] {
   if (!u) return [];
   const s = userStats(db, userId);
   const pets = db.select().from(userPets).where(eq(userPets.userId, userId)).all();
-  const allUnits = db.select({ id: units.id, module: units.module }).from(units).all();
-  const moduleDone = MODULES.some((m) => {
+  const allowedMods = accessibleModuleIds(db, userId);
+  const allUnits = allowedMods.length ? db.select({ id: units.id, module: units.module }).from(units).where(inArray(units.module, allowedMods)).all() : [];
+  const moduleDone = allowedMods.some((m) => {
     const us = allUnits.filter((x) => x.module === m);
     if (!us.length) return false;
     const lv = [...s.levelsByUnit.values()].filter((l) => l.kind !== BONUS_KIND && us.some((x) => x.id === l.unitId));

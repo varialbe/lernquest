@@ -1,7 +1,8 @@
 import { and, eq, gte, lt, sum } from 'drizzle-orm';
-import { LEAGUES, MODULE_INFO, leagueZones, petStage, type LeaderboardEntry, type LeaderboardResponse, type ModuleId } from '@lernquest/shared';
+import { LEAGUES, leagueZones, moduleInfo, petStage, type LeaderboardEntry, type LeaderboardResponse } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
-import { leagueWeeks, userPets, users, xpEvents } from '../db/schema.ts';
+import { leagueWeeks, spaceMembers, spaces, userPets, users, xpEvents } from '../db/schema.ts';
+import { assertModule, peerIds } from './access.ts';
 import { addDays, berlinDay, berlinMidnight, daysBetween, weekStart } from './time.ts';
 
 /** XP pro Nutzer im Zeitfenster [from, to). */
@@ -19,8 +20,8 @@ function xpInWindow(db: DB, from: number, to: number): Map<number, number> {
 
 /**
  * Wöchentlicher Liga-Reset (Montag 00:00 Berlin): Die abgelaufene Woche wird genau einmal ausgewertet.
- * Pro Liga steigen die besten (mit XP > 0) auf, die schlechtesten ab. Die Wochen-XP „resetten“ sich
- * automatisch, weil das Zeitfenster am Montag neu beginnt.
+ * Rang und Auf-/Abstieg werden je Person innerhalb ihrer sichtbaren Peer-Gruppe (gleiche Liga-Stufe)
+ * berechnet, passend zu dem, was die Rangliste anzeigt.
  */
 export function ensureLeagueRollover(db: DB, now = Date.now()): { processed: string | null } {
   const current = weekStart(now);
@@ -29,17 +30,41 @@ export function ensureLeagueRollover(db: DB, now = Date.now()): { processed: str
 
   const xp = xpInWindow(db, berlinMidnight(previous), berlinMidnight(current));
   const all = db.select({ id: users.id, tier: users.leagueTier, disabled: users.disabled }).from(users).all().filter((u) => !u.disabled);
+
+  const spacesByUser = new Map<number, Set<string>>();
+  const usersBySpace = new Map<string, Set<number>>();
+  const addLink = (spaceId: string, userId: number) => {
+    if (!spacesByUser.has(userId)) spacesByUser.set(userId, new Set());
+    spacesByUser.get(userId)!.add(spaceId);
+    if (!usersBySpace.has(spaceId)) usersBySpace.set(spaceId, new Set());
+    usersBySpace.get(spaceId)!.add(userId);
+  };
+  for (const m of db.select({ spaceId: spaceMembers.spaceId, userId: spaceMembers.userId }).from(spaceMembers).all()) addLink(m.spaceId, m.userId);
+  for (const s of db.select({ id: spaces.id, ownerId: spaces.ownerId }).from(spaces).all()) addLink(s.id, s.ownerId);
+
+  const peersFor = (userId: number): Set<number> => {
+    const out = new Set<number>([userId]);
+    for (const sid of spacesByUser.get(userId) ?? []) {
+      for (const uid of usersBySpace.get(sid) ?? []) out.add(uid);
+    }
+    return out;
+  };
+
   const moves: { userId: number; from: number; to: number }[] = [];
-  for (let tier = 0; tier < LEAGUES.length; tier++) {
+  for (const u of all) {
+    const peers = peersFor(u.id);
     const group = all
-      .filter((u) => u.tier === tier)
-      .map((u) => ({ ...u, xp: xp.get(u.id) ?? 0 }))
+      .filter((v) => v.tier === u.tier && peers.has(v.id))
+      .map((v) => ({ id: v.id, xp: xp.get(v.id) ?? 0 }))
       .sort((a, b) => b.xp - a.xp || a.id - b.id);
     const { promote, demote } = leagueZones(group.length);
-    group.forEach((u, i) => {
-      if (i < promote && u.xp > 0 && tier < LEAGUES.length - 1) moves.push({ userId: u.id, from: tier, to: tier + 1 });
-      else if (i >= group.length - demote && tier > 0) moves.push({ userId: u.id, from: tier, to: tier - 1 });
-    });
+    const idx = group.findIndex((v) => v.id === u.id);
+    const uXp = xp.get(u.id) ?? 0;
+    if (idx >= 0 && idx < promote && uXp > 0 && u.tier < LEAGUES.length - 1) {
+      moves.push({ userId: u.id, from: u.tier, to: u.tier + 1 });
+    } else if (idx >= 0 && idx >= group.length - demote && u.tier > 0) {
+      moves.push({ userId: u.id, from: u.tier, to: u.tier - 1 });
+    }
   }
   db.transaction((tx) => {
     // Race-sicher: nur der erste Request schreibt die Woche
@@ -80,7 +105,12 @@ function entries(db: DB, meId: number, rows: { userId: number; value: number }[]
 
 export function leaderboard(db: DB, meId: number, kind: string, now = Date.now()): LeaderboardResponse {
   ensureLeagueRollover(db, now);
-  const allUsers = db.select({ id: users.id, xp: users.xp, longest: users.longestStreak, tier: users.leagueTier }).from(users).all();
+  const peers = new Set(peerIds(db, meId));
+  const allUsers = db
+    .select({ id: users.id, xp: users.xp, longest: users.longestStreak, tier: users.leagueTier })
+    .from(users)
+    .all()
+    .filter((u) => peers.has(u.id));
 
   if (kind === 'league') {
     const me = allUsers.find((u) => u.id === meId)!;
@@ -97,18 +127,15 @@ export function leaderboard(db: DB, meId: number, kind: string, now = Date.now()
   if (kind === 'alltime') return { kind, title: 'Allzeit-XP', entries: entries(db, meId, allUsers.map((u) => ({ userId: u.id, value: u.xp }))) };
   if (kind === 'streak') return { kind, title: 'Längste Streaks', entries: entries(db, meId, allUsers.map((u) => ({ userId: u.id, value: u.longest }))) };
 
-  const mod = kind.toUpperCase() as ModuleId;
-  if (mod in MODULE_INFO) {
-    const rows = db
-      .select({ userId: xpEvents.userId, s: sum(xpEvents.amount) })
-      .from(xpEvents)
-      .where(eq(xpEvents.module, mod))
-      .groupBy(xpEvents.userId)
-      .all();
-    const xp = new Map(rows.map((r) => [r.userId, Number(r.s ?? 0)]));
-    return { kind, title: `${MODULE_INFO[mod].short} – XP`, entries: entries(db, meId, allUsers.map((u) => ({ userId: u.id, value: xp.get(u.id) ?? 0 }))) };
-  }
-  return { kind, title: 'Unbekannt', entries: [] };
+  const mod = assertModule(db, meId, kind.toUpperCase());
+  const rows = db
+    .select({ userId: xpEvents.userId, s: sum(xpEvents.amount) })
+    .from(xpEvents)
+    .where(eq(xpEvents.module, mod.id))
+    .groupBy(xpEvents.userId)
+    .all();
+  const xp = new Map(rows.map((r) => [r.userId, Number(r.s ?? 0)]));
+  return { kind, title: `${moduleInfo(mod.id).short} – XP`, entries: entries(db, meId, allUsers.map((u) => ({ userId: u.id, value: xp.get(u.id) ?? 0 }))) };
 }
 
 /** XP der letzten `days` Tage für den Streak-Kalender. */

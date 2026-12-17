@@ -1,5 +1,5 @@
 import { useLocation } from 'wouter';
-import { MODULE_INFO, type TrainingNextResponse } from '@lernquest/shared';
+import { moduleInfo, type TrainingNextResponse } from '@lernquest/shared';
 import { useTrainT } from '../../i18n/features/train.ts';
 import { Icon } from '../../components/icons.tsx';
 import { MathText } from '../../components/MathText.tsx';
@@ -7,7 +7,7 @@ import { Button, Pill, Skeleton } from '../../components/ui.tsx';
 import { moduleColor, moduleTextColor } from '../../lib/theme.ts';
 
 function recommendationCopy(rec: TrainingNextResponse, t: ReturnType<typeof useTrainT>) {
-  const modLabel = MODULE_INFO[rec.module].short;
+  const modLabel = moduleInfo(rec.module ?? '').short;
   switch (rec.kind) {
     case 'review':
       return {
@@ -79,7 +79,7 @@ export function RecommendationCard({ data, isLoading }: { data?: TrainingNextRes
     );
   }
 
-  if (!data) return null;
+  if (!data || !data.module) return null;
 
   const { headline, reason } = recommendationCopy(data, t);
   const accent = moduleColor(data.module);
@@ -104,7 +104,7 @@ export function RecommendationCard({ data, isLoading }: { data?: TrainingNextRes
             </span>
             <Pill className="border border-line bg-surface-2 font-mono text-[12px]" >
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: accent }} aria-hidden />
-              <span style={{ color: textAccent }}>{MODULE_INFO[data.module].short}</span>
+              <span style={{ color: textAccent }}>{moduleInfo(data.module).short}</span>
             </Pill>
             <span className="inline-flex items-center gap-1 font-mono text-[13px] font-medium text-muted">
               <Icon name="clock" size={14} />

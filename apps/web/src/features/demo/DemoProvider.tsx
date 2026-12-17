@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Router, type BaseLocationHook } from 'wouter';
-import type { KnowledgeEntryQuestionsResponse, ModuleId } from '@lernquest/shared';
+import { setModuleInfo, type KnowledgeEntryQuestionsResponse, type ModuleId } from '@lernquest/shared';
 import { useLocale } from '../../i18n/index.tsx';
 import { isMuted, setMuted } from '../../lib/sound.ts';
 import {
@@ -62,6 +62,7 @@ export function useDemo(): DemoContextValue {
 }
 
 function seedDemoQueryClient(qc: QueryClient, snap: DemoSnapshot) {
+  setModuleInfo(snap.me.modules);
   qc.setQueryData(['me'], snap.me);
   qc.setQueryData(['path'], snap.path);
   qc.setQueryData(['profile', 'me'], snap.profile);

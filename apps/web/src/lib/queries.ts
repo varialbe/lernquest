@@ -1,8 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CardsOverview, DuelsResponse, LeaderboardResponse, MasteryResponse, MeResponse, PathResponse, ProfileResponse, QuestsResponse, ShopItem } from '@lernquest/shared';
+import { registeredModuleIds, setModuleInfo, type CardsOverview, type DuelsResponse, type LeaderboardResponse, type MasteryResponse, type MeResponse, type ModuleId, type PathResponse, type ProfileResponse, type QuestsResponse, type ShopItem } from '@lernquest/shared';
 import { api } from './api.ts';
 
-export const useMe = (enabled = true) => useQuery({ queryKey: ['me'], queryFn: () => api<MeResponse>('/api/me'), enabled, staleTime: 15_000 });
+export const useMe = (enabled = true) =>
+  useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const me = await api<MeResponse>('/api/me');
+      setModuleInfo(me.modules);
+      return me;
+    },
+    enabled,
+    staleTime: 15_000,
+  });
 export const usePath = () => useQuery({ queryKey: ['path'], queryFn: () => api<PathResponse>('/api/path'), staleTime: 30_000 });
 export const useConfig = () =>
   useQuery({ queryKey: ['config'], queryFn: () => api<{ sourceLinkBase: string; vapidPublicKey: string | null; googleLogin?: boolean }>('/api/config'), staleTime: Infinity });
@@ -14,13 +24,17 @@ export const useQuests = () => useQuery({ queryKey: ['quests'], queryFn: () => a
 export const useCardsOverview = () => useQuery({ queryKey: ['cards'], queryFn: () => api<CardsOverview>('/api/cards'), staleTime: 30_000 });
 export const useDuels = () => useQuery({ queryKey: ['duels'], queryFn: () => api<DuelsResponse>('/api/duels'), staleTime: 10_000, refetchInterval: 60_000 });
 
-/** Module-Auswahl, über Seiten hinweg gemerkt */
-export const savedModule = () => {
+/** Modul-Auswahl, über Seiten hinweg gemerkt (null, falls noch kein Fach vorhanden). */
+export const savedModule = (modules?: readonly { id: ModuleId }[]): ModuleId | null => {
+  const available = modules ? modules.map((m) => m.id) : registeredModuleIds();
+  if (!available.length) return null;
   try {
-    return (localStorage.getItem('lq.module') as 'DS' | 'EIP' | 'ERA' | null) || 'DS';
+    const raw = localStorage.getItem('lq.module')?.toUpperCase();
+    if (raw && available.includes(raw)) return raw;
   } catch {
-    return 'DS';
+    /* privater Modus */
   }
+  return available[0] ?? null;
 };
 
 /** Mutation, die danach die Nutzerdaten im Cache ersetzt. */

@@ -1,4 +1,4 @@
-import { MODULES, type LevelNode, type ModuleId, type UnitNode } from '@lernquest/shared';
+import { moduleInfo, type LevelNode, type ModuleId, type UnitNode } from '@lernquest/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { Icon } from '../components/icons.tsx';
@@ -29,7 +29,7 @@ import {
 import { moduleName } from '../i18n/catalog.ts';
 import { usePathT } from '../i18n/features/path.ts';
 import { useLocale } from '../i18n/index.tsx';
-import { savedModule, usePath } from '../lib/queries.ts';
+import { savedModule, useMe, usePath } from '../lib/queries.ts';
 import { moduleColor, moduleTextColor } from '../lib/theme.ts';
 
 function PathSkeleton() {
@@ -62,12 +62,17 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
   const { data: pathData, isLoading: pathLoading, error: pathError } = usePath();
   const { data: discoverData } = useDiscover();
 
+  const { data: me } = useMe();
+  const availableModules = me?.modules ?? [];
+  const moduleIds = useMemo(() => availableModules.map((m) => m.id), [availableModules]);
+
   const urlState = useMemo(
-    () => (standalone ? parsePathSearch(searchStr, savedModule()) : null),
-    [standalone, searchStr],
+    () => (standalone ? parsePathSearch(searchStr, savedModule(availableModules), moduleIds) : null),
+    [standalone, searchStr, availableModules, moduleIds],
   );
-  const [embeddedMod, setEmbeddedMod] = useState<ModuleId>(savedModule);
-  const mod = urlState ? urlState.mod : embeddedMod;
+  const [embeddedMod, setEmbeddedMod] = useState<ModuleId | null>(() => savedModule(availableModules));
+  const rawMod = urlState ? urlState.mod : embeddedMod;
+  const mod = rawMod && moduleIds.includes(rawMod) ? rawMod : (moduleIds[0] ?? null);
   const focusedUnitId = urlState?.unitId ?? null;
 
   const [viewMode, setViewMode] = useState<PathViewMode>(loadPathViewMode);
@@ -87,8 +92,8 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
     [discoverData, mod],
   );
 
-  const accentColor = moduleColor(mod);
-  const textColor = moduleTextColor(mod);
+  const accentColor = moduleColor(mod ?? '');
+  const textColor = moduleTextColor(mod ?? '');
 
   const currentUnitId = useMemo(() => findCurrentUnitId(units), [units]);
   const currentLevelId = useMemo(
@@ -232,24 +237,28 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <Segmented
-                value={mod}
-                onChange={handleChangeModule}
-                options={MODULES.map((m) => ({
-                  value: m,
-                  label: m,
-                  color: moduleColor(m),
-                }))}
-              />
+              {mod && availableModules.length > 0 && (
+                <Segmented
+                  value={mod}
+                  onChange={handleChangeModule}
+                  options={availableModules.map((m) => ({
+                    value: m.id,
+                    label: moduleInfo(m.id).short,
+                    color: moduleColor(m.id),
+                  }))}
+                />
+              )}
               {module && (
                 <span className="font-mono text-sm font-semibold tabular-nums text-muted">
                   {t('{pct} % geschafft', { pct: progressPct })}
                 </span>
               )}
             </div>
-            <p className="mt-1.5 truncate text-sm text-muted">
-              {moduleName(mod, locale)}
-            </p>
+            {mod && (
+              <p className="mt-1.5 truncate text-sm text-muted">
+                {moduleName(mod, locale)}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

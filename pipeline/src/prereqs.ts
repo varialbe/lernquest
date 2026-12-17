@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { canonicalEntryId, KnowledgeGraph, MODULE_INFO, normalizeMathDelimiters, UnitKnowledge, type KnowledgeGraph as Graph, type ModuleId, type PrereqLink, type PrereqType } from '@lernquest/shared';
+import { canonicalEntryId, KnowledgeGraph, moduleInfo, normalizeMathDelimiters, UnitKnowledge, type KnowledgeGraph as Graph, type ModuleId, type PrereqLink, type PrereqType } from '@lernquest/shared';
 import { codexJson } from './codex.ts';
 import { config } from './config.ts';
 import { fill, fixLatexEscapes, template } from './generate.ts';
@@ -293,7 +293,7 @@ export async function generatePrereqs(target: UnitKnowledge, all: UnitKnowledge[
   const existing = readGraph(target.module);
   const vars = {
     MODULE: target.module,
-    MODULE_NAME: MODULE_INFO[target.module].name,
+    MODULE_NAME: moduleInfo(target.module).name,
     UNIT_NUMBER: String(target.unitNumber),
     UNIT_TITLE: target.unitTitle,
     TARGETS: target.entries.map((e) => `- \`${e.id}\` ${e.term} (${e.kind}) – ${oneLine(e.short)}`).join('\n'),

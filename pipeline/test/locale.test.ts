@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, PETS, SHOP_ITEMS, THEMES, QUESTS, LEAGUES, MODULE_INFO, KNOWLEDGE_KIND_LABEL } from '@lernquest/shared';
+import { ACHIEVEMENTS, PETS, SHOP_ITEMS, THEMES, QUESTS, LEAGUES, KNOWLEDGE_KIND_LABEL } from '@lernquest/shared';
 import { gameTextEn } from '../../apps/web/src/i18n/catalog.ts';
 import { commonEn } from '../../apps/web/src/i18n/common.ts';
 import { pageEn } from '../../apps/web/src/i18n/pages.ts';
@@ -40,7 +40,6 @@ describe('English display catalogues', () => {
       ...Object.values(THEMES).map(theme => theme.name),
       ...QUESTS.map(quest => quest.title),
       ...LEAGUES,
-      ...Object.values(MODULE_INFO).map(module => module.name),
       ...Object.values(KNOWLEDGE_KIND_LABEL),
     ];
     expect([...new Set(strings)].filter(text => !(text in gameTextEn))).toEqual([]);

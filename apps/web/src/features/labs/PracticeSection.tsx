@@ -1,4 +1,5 @@
-import type { DiscoverItem, ModuleId } from '@lernquest/shared';
+import type { DiscoverItem, ModuleId, UserModuleDto } from '@lernquest/shared';
+import { moduleInfo } from '@lernquest/shared';
 import { Link } from 'wouter';
 import { Icon } from '../../components/icons.tsx';
 import { MathText } from '../../components/MathText.tsx';
@@ -7,9 +8,8 @@ import { moduleColor, moduleTextColor } from '../../lib/theme.ts';
 import { useLabsHubT } from '../../i18n/features/labsHub.ts';
 import { shortPracticeTitle } from './practiceTitle.ts';
 
-const modules: ModuleId[] = ['DS', 'EIP', 'ERA'];
-
 export function PracticeSection({
+  modules,
   selectedModule,
   onSelectModule,
   items,
@@ -17,7 +17,8 @@ export function PracticeSection({
   isError,
   onRetry,
 }: {
-  selectedModule: ModuleId;
+  modules: UserModuleDto[];
+  selectedModule: ModuleId | null;
   onSelectModule: (module: ModuleId) => void;
   items: DiscoverItem[];
   isLoading: boolean;
@@ -34,16 +35,18 @@ export function PracticeSection({
           <h2 id="practice-heading" className="font-display text-2xl font-bold tracking-tight text-ink">{t('Praxislevel')}</h2>
           <p className="mt-1 max-w-2xl text-sm leading-5 text-muted">{t('Wende Ideen aus den Vorlesungen in Alltagsszenarien an.')}</p>
         </div>
-        <Segmented
-          value={selectedModule}
-          onChange={onSelectModule}
-          className="max-w-full"
-          options={modules.map((module) => ({
-            value: module,
-            label: module,
-            color: moduleColor(module),
-          }))}
-        />
+        {modules.length > 0 && selectedModule && (
+          <Segmented
+            value={selectedModule}
+            onChange={onSelectModule}
+            className="max-w-full"
+            options={modules.map((module) => ({
+              value: module.id,
+              label: moduleInfo(module.id).short,
+              color: moduleColor(module.id),
+            }))}
+          />
+        )}
       </div>
 
       {isLoading && (
@@ -82,7 +85,8 @@ export function PracticeSection({
   function PracticeLevel({ item }: { item: DiscoverItem }) {
     const locked = item.status === 'locked';
     const completed = item.status === 'done' || item.status === 'gold';
-    const color = moduleColor(selectedModule);
+    const modKey = selectedModule ?? '';
+    const color = moduleColor(modKey);
     const title = shortPracticeTitle(item.title, item.unitTitle) || t('Praxislevel');
 
     return (
@@ -91,8 +95,8 @@ export function PracticeSection({
         className="group flex min-w-0 items-center gap-3 rounded-[14px] border border-line bg-surface px-3 py-3 transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-surface-2/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-4 sm:px-4"
         aria-label={`${locked ? t('Frei üben') : completed ? t('Wiederholen') : t('Level starten')}: ${title}`}
       >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 sm:h-14 sm:w-14" style={{ color: moduleTextColor(selectedModule) }}>
-          <PracticeMotif module={selectedModule} />
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 sm:h-14 sm:w-14" style={{ color: moduleTextColor(modKey) }}>
+          <PracticeMotif module={modKey} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -133,31 +137,15 @@ export function PracticeSection({
   }
 }
 
-function PracticeMotif({ module }: { module: ModuleId }) {
-  if (module === 'DS') {
-    return (
-      <svg viewBox="0 0 42 42" width="34" height="34" fill="none" aria-hidden="true">
-        <path d="M10 12 21 21 32 10M10 12l5 19 6-10 11 9" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="10" cy="12" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="21" cy="21" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="32" cy="10" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="15" cy="31" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="32" cy="31" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
-      </svg>
-    );
-  }
-  if (module === 'EIP') {
-    return (
-      <svg viewBox="0 0 42 42" width="34" height="34" fill="none" aria-hidden="true">
-        <path d="m15 12-8 9 8 9m12-18 8 9-8 9m-4-23-4 28" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
+function PracticeMotif({ module: _module }: { module: ModuleId }) {
   return (
     <svg viewBox="0 0 42 42" width="34" height="34" fill="none" aria-hidden="true">
-      <rect x="6" y="9" width="30" height="24" rx="4" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M12 15h18M12 21h18M12 27h18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M10 36v-3m8 3v-3m8 3v-3" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M10 12 21 21 32 10M10 12l5 19 6-10 11 9" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="10" cy="12" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="21" cy="21" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="32" cy="10" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="15" cy="31" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="32" cy="31" r="3" fill="var(--c-surface)" stroke="currentColor" strokeWidth="1.7" />
     </svg>
   );
 }

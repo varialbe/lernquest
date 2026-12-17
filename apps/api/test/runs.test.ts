@@ -7,7 +7,7 @@ import { importUnit } from '../src/content/import.ts';
 import type { DB } from '../src/db/index.ts';
 import { answers, duels, quizRuns, reviewItems, users } from '../src/db/schema.ts';
 import { expireDuels, listDuels } from '../src/lib/duels.ts';
-import { answersFor, makeUnit, testDb } from './helpers.ts';
+import { answersFor, grantTestModules, makeUnit, testDb } from './helpers.ts';
 
 let db: DB;
 let app: FastifyInstance;
@@ -19,6 +19,7 @@ beforeEach(async () => {
 
 async function register(username: string) {
   const res = await app.inject({ method: 'POST', url: '/api/auth/register', headers: { 'accept-language': 'de' }, payload: { inviteCode: 'LQ-TEST-CODE', username, email: `${username}@test.local`, displayName: username, password: 'geheim1234', acceptPrivacy: true } });
+  grantTestModules(db, username);
   return res.json().token as string;
 }
 const authed = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -251,7 +252,7 @@ describe('duelle', () => {
     }) as DB;
     const response = listDuels(trackedDb, user('duelhost') as Parameters<typeof listDuels>[1]);
 
-    expect(selects).toBe(3);
+    expect(selects).toBe(9);
     expect(response.duels).toHaveLength(2);
     expect(response.opponents.map((opponent) => opponent.username).sort()).toEqual(['duelguest1', 'duelguest2']);
   });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MODULES, type ClientQuestion, type LevelResponse, type ModuleId } from '@lernquest/shared';
+import { moduleInfo, type ClientQuestion, type LevelResponse, type ModuleId } from '@lernquest/shared';
 import { Icon } from '../../components/icons.tsx';
 import { Markdown } from '../../components/Markdown.tsx';
 import { MathText } from '../../components/MathText.tsx';
@@ -44,22 +44,31 @@ export function HostPreparation({
 
   // Eigene Auswahl über Modul / Vorlesung / Level
   const { data: pathData, isLoading: pathLoading } = usePath();
-  const [selectedModule, setSelectedModule] = useState<ModuleId>('DS');
+  const availableModules = pathData?.modules ?? [];
+  const [selectedModule, setSelectedModule] = useState<ModuleId | null>(null);
+  const effectiveModule = selectedModule && availableModules.some((m) => m.id === selectedModule)
+    ? selectedModule
+    : (availableModules[0]?.id ?? null);
   const [selectedUnitId, setSelectedUnitId] = useState<string>('');
   const [selectedLevelId, setSelectedLevelId] = useState<string>('');
-  const [customIds, setCustomIds] = useState<string[]>([PRESET_SHORTEST_PATH_ID]);
+  const [customIds, setCustomIds] = useState<string[]>([]);
   const [questionCache, setQuestionCache] = useState<Record<string, ClientQuestion>>({});
 
+  useEffect(() => {
+    if (availableModules.length && !availableModules.some((m) => m.id === 'ds' || m.units.some((u) => u.id === 'ds-15'))) {
+      setMode('custom');
+    }
+  }, [availableModules]);
+
   const units = useMemo(
-    () => pathData?.modules.find((m) => m.id === selectedModule)?.units ?? [],
-    [pathData, selectedModule],
+    () => (effectiveModule ? pathData?.modules.find((m) => m.id === effectiveModule)?.units ?? [] : []),
+    [pathData, effectiveModule],
   );
 
   useEffect(() => {
     if (!units.length) return;
     if (!units.some((u) => u.id === selectedUnitId)) {
-      const preferred = units.find((u) => u.id === 'ds-15') ?? units[0]!;
-      setSelectedUnitId(preferred.id);
+      setSelectedUnitId(units[0]!.id);
     }
   }, [units, selectedUnitId]);
 
@@ -156,7 +165,6 @@ export function HostPreparation({
           <Card className="flex flex-col justify-between gap-4 lg:col-span-5">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Pill tone="ds">DS</Pill>
                 <Pill tone="primary">
                   {t('Vorlesung {num}', { num: units.find((u) => u.id === 'ds-15')?.number ?? 15 })}
                   {' · '}
@@ -236,11 +244,13 @@ export function HostPreparation({
                   <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
                     {t('Modul')}
                   </span>
-                  <Segmented
-                    value={selectedModule}
-                    onChange={(m) => setSelectedModule(m)}
-                    options={MODULES.map((m) => ({ value: m, label: m, color: moduleColor(m) }))}
-                  />
+                  {availableModules.length > 0 && effectiveModule && (
+                    <Segmented
+                      value={effectiveModule}
+                      onChange={(m) => setSelectedModule(m)}
+                      options={availableModules.map((m) => ({ value: m.id, label: moduleInfo(m.id).short, color: moduleColor(m.id) }))}
+                    />
+                  )}
                 </div>
 
                 <div>

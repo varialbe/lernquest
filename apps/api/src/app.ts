@@ -5,6 +5,7 @@ import { ZodError } from 'zod';
 import type { DB } from './db/index.ts';
 import { localeForUser } from './lib/locale.ts';
 import { HttpError } from './lib/http.ts';
+import { syncModuleRegistry } from './lib/spaces.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { passkeyRoutes } from './routes/passkeys.ts';
 import { accountRoutes } from './routes/account.ts';
@@ -12,6 +13,7 @@ import { userRoutes } from './routes/user.ts';
 import { liveRoutes } from './routes/live.ts';
 
 export async function buildApp(db: DB, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+  syncModuleRegistry(db);
   // Request-Logs ohne IP-Adresse und Header (Datensparsamkeit; IPs stehen nur 14 Tage im Apache-Log)
   const app = Fastify({ logger: opts.logger ? { level: 'info', serializers: { req: (r: { method: string; url: string }) => ({ method: r.method, url: r.url.replace(/\?.*$/, '') }) } } : false, trustProxy: '127.0.0.1', bodyLimit: 256 * 1024 });
 

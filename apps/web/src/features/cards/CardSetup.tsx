@@ -1,4 +1,4 @@
-import { MODULES, type CardsOverview, type KnowledgeModuleResponse, type ModuleId } from '@lernquest/shared';
+import { moduleInfo, type CardsOverview, type KnowledgeModuleResponse, type ModuleId, type UserModuleDto } from '@lernquest/shared';
 import { useState } from 'react';
 import { Icon } from '../../components/icons.tsx';
 import { Button, Segmented } from '../../components/ui.tsx';
@@ -9,6 +9,7 @@ import { moduleColor } from '../../lib/theme.ts';
 
 type Props = {
   module: ModuleId;
+  modules: UserModuleDto[];
   onModuleChange: (module: ModuleId) => void;
   selectedUnit: string | null;
   onSelectUnit: (unitId: string | null) => void;
@@ -29,6 +30,7 @@ function Count({ value, loading }: { value: number | null; loading?: boolean }) 
 
 export function CardSetup({
   module,
+  modules,
   onModuleChange,
   selectedUnit,
   onSelectUnit,
@@ -60,7 +62,7 @@ export function CardSetup({
         <Segmented
           value={module}
           onChange={onModuleChange}
-          options={MODULES.map((item) => ({ value: item, label: item, color: moduleColor(item) }))}
+          options={modules.map((item) => ({ value: item.id, label: moduleInfo(item.id).short, color: moduleColor(item.id) }))}
         />
       </div>
 

@@ -1,7 +1,8 @@
-import { and, eq, lte } from 'drizzle-orm';
-import { CARDS, MODULES, WEAK, type ModuleId, type TrainingNextResponse } from '@lernquest/shared';
+import { and, eq, inArray, lte } from 'drizzle-orm';
+import { CARDS, WEAK, type ModuleId, type TrainingNextResponse } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
 import { questions, reviewItems, units } from '../db/schema.ts';
+import { accessibleModuleIds } from './access.ts';
 import type { AuthUser } from './auth.ts';
 import { cardsOverview } from './cards.ts';
 import { localizeDiscover, localizePath, localizedConcept } from './content-locale.ts';
@@ -17,6 +18,17 @@ import { berlinDay } from './time.ts';
 export function trainingNext(db: DB, u: AuthUser, now = Date.now()): TrainingNextResponse {
   const today = berlinDay(now);
   const locale = localeForUser(u);
+  const allowed = accessibleModuleIds(db, u.id);
+
+  if (!allowed.length) {
+    return {
+      kind: 'explore',
+      module: null,
+      evidence: null,
+      estimateMin: 5,
+      href: '/',
+    };
+  }
 
   // 1. Fällige Fragen-Wiederholungen (Leitner)
   const dueRows = db
@@ -24,7 +36,7 @@ export function trainingNext(db: DB, u: AuthUser, now = Date.now()): TrainingNex
     .from(reviewItems)
     .innerJoin(questions, eq(questions.id, reviewItems.questionId))
     .innerJoin(units, eq(units.id, questions.unitId))
-    .where(and(eq(reviewItems.userId, u.id), lte(reviewItems.dueDay, today), eq(questions.active, true)))
+    .where(and(eq(reviewItems.userId, u.id), lte(reviewItems.dueDay, today), eq(questions.active, true), inArray(units.module, allowed)))
     .all();
   if (dueRows.length > 0) {
     const counts = new Map<ModuleId, number>();
@@ -32,7 +44,7 @@ export function trainingNext(db: DB, u: AuthUser, now = Date.now()): TrainingNex
       const m = r.module as ModuleId;
       counts.set(m, (counts.get(m) ?? 0) + 1);
     }
-    const topModule = MODULES.filter((m) => (counts.get(m) ?? 0) > 0)
+    const topModule = allowed.filter((m) => (counts.get(m) ?? 0) > 0)
       .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))[0]!;
     return {
       kind: 'review',
@@ -45,10 +57,10 @@ export function trainingNext(db: DB, u: AuthUser, now = Date.now()): TrainingNex
   }
 
   // 2. Unsichere Konzepte (nur echte Schwächen mit mindestens 3 passenden Fragen)
-  const pool = corePool(db);
+  const pool = corePool(db, undefined, allowed);
   const stats = [...conceptStats(db, u.id, pool).values()];
   const unitNumberById = new Map(
-    db.select({ id: units.id, number: units.number }).from(units).all().map((un) => [un.id, un.number]),
+    db.select({ id: units.id, number: units.number }).from(units).where(inArray(units.module, allowed)).all().map((un) => [un.id, un.number]),
   );
   const weakCandidates = stats
     .filter((s) => isConceptUncertain(s.history))
@@ -73,7 +85,7 @@ export function trainingNext(db: DB, u: AuthUser, now = Date.now()): TrainingNex
         Number(b.lastWrong) - Number(a.lastWrong) ||
         b.wrongCount - a.wrongCount ||
         a.unitNumber - b.unitNumber ||
-        MODULES.indexOf(a.stat.module) - MODULES.indexOf(b.stat.module) ||
+        allowed.indexOf(a.stat.module) - allowed.indexOf(b.stat.module) ||
         a.stat.concept.localeCompare(b.stat.concept),
     );
   if (weakCandidates.length > 0) {
@@ -96,7 +108,7 @@ export function trainingNext(db: DB, u: AuthUser, now = Date.now()): TrainingNex
   const cards = cardsOverview(db, u, today);
   const dueCards = cards.modules
     .filter((m) => m.due > 0)
-    .sort((a, b) => b.due - a.due || MODULES.indexOf(a.id) - MODULES.indexOf(b.id));
+    .sort((a, b) => b.due - a.due || allowed.indexOf(a.id) - allowed.indexOf(b.id));
   if (dueCards.length > 0) {
     const top = dueCards[0]!;
     return {
@@ -125,7 +137,7 @@ export function trainingNext(db: DB, u: AuthUser, now = Date.now()): TrainingNex
       const bStarted = b.mod.progress > 0 && b.mod.progress < 1 ? 0 : 1;
       if (aStarted !== bStarted) return aStarted - bStarted;
       if (aStarted === 0 && a.mod.progress !== b.mod.progress) return b.mod.progress - a.mod.progress;
-      return MODULES.indexOf(a.mod.id) - MODULES.indexOf(b.mod.id);
+      return allowed.indexOf(a.mod.id) - allowed.indexOf(b.mod.id);
     });
   if (openModules.length > 0) {
     const { mod, unit, level } = openModules[0]!;
@@ -167,12 +179,12 @@ export function trainingNext(db: DB, u: AuthUser, now = Date.now()): TrainingNex
       href: `/karten?m=${freshCards.id}`,
     };
   }
-  const fallbackModule = path.modules.find((m) => m.units.length > 0)?.id ?? 'DS';
+  const fallbackModule = path.modules.find((m) => m.units.length > 0)?.id ?? allowed[0] ?? null;
   return {
     kind: 'explore',
     module: fallbackModule,
     evidence: null,
     estimateMin: 5,
-    href: `/wissen?m=${fallbackModule}`,
+    href: fallbackModule ? `/wissen?m=${fallbackModule}` : '/wissen',
   };
 }

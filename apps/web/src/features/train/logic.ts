@@ -1,6 +1,6 @@
 import {
   EXAM,
-  MODULES,
+  MODULE_ID_RE,
   WEAK,
   type ConceptMastery,
   type ExamTopicSummary,
@@ -239,7 +239,7 @@ export function parseExamSearch(moduleParam: string, search: string): {
   minutes?: number;
 } {
   const upper = moduleParam.toUpperCase();
-  const module: ModuleId = (MODULES as readonly string[]).includes(upper) ? (upper as ModuleId) : 'DS';
+  const module: ModuleId = MODULE_ID_RE.test(upper) ? upper : '';
   const sp = new URLSearchParams(search);
   const units = sp.get('units')?.split(',').map((s) => s.trim()).filter(Boolean);
   const n = Number(sp.get('n'));
@@ -278,7 +278,7 @@ export function buildCustomHref(opts: {
 export function inferExamModule(result: Pick<RunResult, 'topics'>, questions: Pick<Question, 'id'>[]): ModuleId | null {
   const raw = result.topics[0]?.unitId.split('-')[0] ?? questions[0]?.id.split('-')[0] ?? '';
   const upper = raw.toUpperCase();
-  return (MODULES as readonly string[]).includes(upper) ? (upper as ModuleId) : null;
+  return MODULE_ID_RE.test(upper) ? upper : null;
 }
 
 /** Findet das schwächste Thema einer Klausur (mit mindestens einem Fehler). */

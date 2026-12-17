@@ -1,15 +1,54 @@
 import { z } from 'zod';
 
-/** Module, deren Vorlesungen verarbeitet werden. */
-export const MODULES = ['DS', 'EIP', 'ERA'] as const;
-export const ModuleId = z.enum(MODULES);
+/** Dynamische Fach-ID (z. B. XKQPWMNB). */
+export const MODULE_ID_RE = /^[A-Z]{2,12}$/;
+export const UNIT_ID_RE = /^[a-z]{2,12}-\d{2,3}$/;
+export const ENTRY_ID_RE = /^[a-z]{2,12}-\d{2,3}-k\d{2,3}$/;
+export const ModuleId = z.string().regex(MODULE_ID_RE);
 export type ModuleId = z.infer<typeof ModuleId>;
 
-export const MODULE_INFO: Record<ModuleId, { name: string; short: string; color: string }> = {
-  DS: { name: 'Diskrete Strukturen', short: 'DS', color: '#7c5cff' },
-  EIP: { name: 'Einführung in die Informatik und Programmierung', short: 'EIP', color: '#14b8a6' },
-  ERA: { name: 'Einführung in die Rechnerarchitektur', short: 'ERA', color: '#f97316' },
-};
+export type ModuleMeta = { id: ModuleId; name: string; short: string; color: string; spaceId?: string };
+export const NEUTRAL_MODULE_COLOR = '#64748b';
+
+const moduleRegistry = new Map<string, ModuleMeta>();
+
+export function shortModuleName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return '';
+  return trimmed.length <= 16 ? trimmed : `${trimmed.slice(0, 15)}…`;
+}
+
+/** Befüllt das globale Modulregister (API aus DB, Web aus /api/me). */
+export function setModuleInfo(list: readonly ModuleMeta[]): void {
+  moduleRegistry.clear();
+  for (const item of list) {
+    const id = item.id.trim().toUpperCase();
+    if (!id) continue;
+    moduleRegistry.set(id, {
+      ...item,
+      id,
+      short: item.short?.trim() || shortModuleName(item.name) || id,
+      color: item.color || NEUTRAL_MODULE_COLOR,
+    });
+  }
+}
+
+/** Liefert Metadaten zu einem Modul oder einen neutralen Fallback (wirft nie). */
+export function moduleInfo(id: string | null | undefined): ModuleMeta {
+  const key = (id ?? '').trim().toUpperCase();
+  const hit = key ? moduleRegistry.get(key) : undefined;
+  if (hit) return hit;
+  return {
+    id: key || 'MODULE',
+    name: key || 'Fach',
+    short: key || 'Fach',
+    color: NEUTRAL_MODULE_COLOR,
+  };
+}
+
+export function registeredModuleIds(): ModuleId[] {
+  return [...moduleRegistry.keys()];
+}
 
 export const QUESTION_TYPES = ['single', 'multi', 'truefalse', 'cloze', 'code_output', 'calc', 'diagram', 'estimate'] as const;
 export const QuestionType = z.enum(QUESTION_TYPES);
@@ -196,7 +235,7 @@ export type Level = z.infer<typeof Level>;
 export const Unit = z
   .object({
     schemaVersion: z.literal(1),
-    id: z.string().regex(/^[a-z]+-\d{2}$/),
+    id: z.string().regex(UNIT_ID_RE),
     module: ModuleId,
     number: z.number().int().positive(),
     slug: z.string().regex(/^[a-z0-9-]+$/),

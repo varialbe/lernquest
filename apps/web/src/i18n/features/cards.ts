@@ -56,6 +56,8 @@ const en = {
   'Karte umdrehen': 'Flip card',
   'Karte {current} von {total}': 'Card {current} of {total}',
   'Karteikarten': 'Flashcards',
+  'Noch keine Module vorhanden': 'No modules yet',
+  'Sobald ein Modul angelegt wurde, stehen hier Karteikarten bereit.': 'Once a module is added, flashcards will appear here.',
 } as const;
 
 export const { useT: useCardsT, text: cardsText } = createFeatureT(en);

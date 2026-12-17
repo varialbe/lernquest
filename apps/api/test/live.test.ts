@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
+import { importUnit } from '../src/content/import.ts';
 import type { DB } from '../src/db/index.ts';
+import { users } from '../src/db/schema.ts';
 import { createLiveService } from '../src/lib/live.ts';
 import { LIVE_ROOM_MAX_PLAYERS, livePollDelayMs } from '@lernquest/shared';
-import { testDb } from './helpers.ts';
+import { grantTestModules, makeUnit, testDb } from './helpers.ts';
 import type { ServerResponse } from 'node:http';
 
 let db: DB;
@@ -29,7 +31,18 @@ async function register(username: string) {
     payload: { inviteCode: 'LQ-TEST-CODE', username, email: `${username}@test.local`, displayName: username, password: 'geheim1234', acceptPrivacy: true },
   });
   expect(res.statusCode).toBe(200);
+  grantTestModules(db, username);
   return res.json().token as string;
+}
+
+function seedDirectHosts(count = 11) {
+  for (let i = 1; i <= count; i++) {
+    db.insert(users)
+      .values({ id: i, username: `livehost${i}`, displayName: `Live Host ${i}`, passwordHash: 'x' })
+      .onConflictDoNothing()
+      .run();
+    grantTestModules(db, i, ['DS']);
+  }
 }
 
 const auth = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -47,6 +60,7 @@ async function hostAction(token: string, code: string, action: string, hostKey: 
 
 describe('Live-Räume', () => {
   it('creates protected rooms, rejects estimates and enforces host ownership and the room cap', async () => {
+    importUnit(db, makeUnit('DS', 1, { bonus: true }));
     const token = await register('host');
     const { code, hostKey } = await createRoom(token);
     expect(code).toMatch(/^\d{6}$/);
@@ -187,6 +201,9 @@ describe('Live-Räume', () => {
 });
 
 describe('Live-Service-Limits', () => {
+  beforeEach(() => {
+    seedDirectHosts(11);
+  });
   it('caps concurrent event streams per room and releases their capacity on shutdown', () => {
     const service = createLiveService(db);
     const room = service.create(1, [questionIds[0]!]);

@@ -1,4 +1,4 @@
-import { canonicalEntryId, MODULES, type KnowledgeModuleResponse, type ModuleId } from '@lernquest/shared';
+import { canonicalEntryId, moduleInfo, type KnowledgeModuleResponse, type ModuleId } from '@lernquest/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
@@ -28,7 +28,7 @@ import {
   type KnowledgeUrlState,
   type KnowledgeView,
 } from '../lib/knowledge.ts';
-import { savedModule } from '../lib/queries.ts';
+import { savedModule, useMe } from '../lib/queries.ts';
 import { moduleColor } from '../lib/theme.ts';
 
 export { FoundationGraph };
@@ -40,12 +40,18 @@ export default function Knowledge() {
   const searchStr = useSearch();
   const [, navigate] = useLocation();
 
+  const { data: me } = useMe();
+  const availableModules = me?.modules ?? [];
+  const moduleIds = useMemo(() => availableModules.map((m) => m.id), [availableModules]);
+
   const urlState = useMemo(
-    () => parseKnowledgeSearch(searchStr, savedModule()),
-    [searchStr],
+    () => parseKnowledgeSearch(searchStr, savedModule(availableModules)),
+    [searchStr, availableModules],
   );
-  const { mod, view, entryId, q, sort, lecture, returnTo } = urlState;
-  const accentColor = moduleColor(mod);
+  const rawMod = urlState.mod;
+  const mod = rawMod && moduleIds.includes(rawMod) ? rawMod : (availableModules[0]?.id ?? null);
+  const { view, entryId, q, sort, lecture, returnTo } = urlState;
+  const accentColor = moduleColor(mod ?? '');
 
   const [bookmarks, setBookmarks] = useState<string[]>(() => loadBookmarks());
   const [recent, setRecent] = useState(() => loadRecentEntries());
@@ -55,6 +61,7 @@ export default function Knowledge() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['knowledge', mod],
     queryFn: () => api<KnowledgeModuleResponse>(`/api/knowledge/${mod}`),
+    enabled: Boolean(mod),
     staleTime: 5 * 60_000,
   });
 
@@ -63,7 +70,7 @@ export default function Knowledge() {
   const updateUrl = useCallback(
     (patch: Partial<KnowledgeUrlState>, replace = false) => {
       const next: KnowledgeUrlState = {
-        mod,
+        mod: mod ?? '',
         view,
         entryId,
         q,
@@ -170,6 +177,21 @@ export default function Knowledge() {
         ? canonicalEntryId(entryId, index.aliases)
         : entryId;
 
+  if (me && availableModules.length === 0) {
+    return (
+      <Page
+        width="full"
+        title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{ct('Wissen')}</h1>}
+      >
+        <EmptyState
+          icon={<Icon name="book" size={24} />}
+          title={t('Noch keine Module vorhanden')}
+          description={t('Sobald ein Modul angelegt wurde, erscheinen hier Begriffe, Zusammenhänge und der Wissensgraph.')}
+        />
+      </Page>
+    );
+  }
+
   return (
     <Page
       width="full"
@@ -188,11 +210,13 @@ export default function Knowledge() {
                 {t('Zurück')}
               </Link>
             )}
-            <Segmented
-              value={mod}
-              onChange={handleChangeModule}
-              options={MODULES.map((m) => ({ value: m, label: m, color: moduleColor(m) }))}
-            />
+            {mod && availableModules.length > 0 && (
+              <Segmented
+                value={mod}
+                onChange={handleChangeModule}
+                options={availableModules.map((m) => ({ value: m.id, label: moduleInfo(m.id).short, color: moduleColor(m.id) }))}
+              />
+            )}
           </div>
 
           <nav
@@ -228,7 +252,7 @@ export default function Knowledge() {
             </button>
 
             <Link
-              href={`/karten?m=${mod}`}
+              href={mod ? `/karten?m=${mod}` : '/karten'}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-2.5 py-1.5 text-[13px] transition-colors sm:px-3 sm:text-sm ${
                 view === 'cards'
                   ? 'border border-line bg-elevated font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
@@ -249,10 +273,10 @@ export default function Knowledge() {
               title={t('Karteikarten')}
               description={t(
                 'Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade für {module} zusammengestellt.',
-                { module: mod },
+                { module: mod ? moduleInfo(mod).short : '' },
               )}
               action={
-                <Link href={`/karten?m=${mod}`}>
+                <Link href={mod ? `/karten?m=${mod}` : '/karten'}>
                   <Button variant="primary">
                     <Icon name="cards" size={16} />
                     {t('Karteikarten')}
@@ -261,7 +285,7 @@ export default function Knowledge() {
               }
             />
           </div>
-        ) : view === 'graph' ? (
+        ) : view === 'graph' && mod ? (
           <FoundationGraph
             module={mod}
             entryId={resolvedEntryId}
@@ -275,7 +299,7 @@ export default function Knowledge() {
           <p className="mt-8 text-center text-sm font-medium text-muted">
             {t('Die Wissenssammlung konnte nicht geladen werden.')}
           </p>
-        ) : index ? (
+        ) : index && mod ? (
           <LibraryView
             module={mod}
             index={index}

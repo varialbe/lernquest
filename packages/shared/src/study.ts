@@ -1,4 +1,4 @@
-import { MODULES, type ModuleId } from './quiz.ts';
+import type { ModuleId } from './quiz.ts';
 
 /**
  * Lernblöcke (Eigenstudium): Man trägt im Profil 90-Minuten-Blöcke je Fach ein.
@@ -7,8 +7,8 @@ import { MODULES, type ModuleId } from './quiz.ts';
  */
 export const STUDY = {
   blockMinutes: 90,
-  /** Wochenziel in Blöcken */
-  goalBlocks: { EIP: 7, ERA: 4, DS: 5 } as Record<ModuleId, number>,
+  /** Standard-Wochenziel in Blöcken je Fach */
+  defaultGoalBlocks: 4,
   /** Coins je Block bis zum Ziel */
   coinsPerBlock: 8,
   /** Bonus, wenn ein Fach sein Wochenziel erreicht */
@@ -24,7 +24,7 @@ export const STUDY = {
   claimWeeks: 8,
 } as const;
 
-export const studyGoalHours = (m: ModuleId) => (STUDY.goalBlocks[m] * STUDY.blockMinutes) / 60;
+export const studyGoalHours = (goalBlocks = STUDY.defaultGoalBlocks) => (goalBlocks * STUDY.blockMinutes) / 60;
 
 export type StudyReward = {
   blockCoins: number;
@@ -35,23 +35,30 @@ export type StudyReward = {
   goalsReached: number;
 };
 
-/** Belohnung einer Woche aus den Blöcken je Fach */
-export function studyReward(blocks: Partial<Record<ModuleId, number>>): StudyReward {
+/** Belohnung einer Woche aus den Blöcken je vorhandenem Fach (bei null Fächern keine Belohnung). */
+export function studyReward(
+  blocks: Partial<Record<ModuleId, number>>,
+  modules: readonly ModuleId[] = Object.keys(blocks),
+  goalBlocks = STUDY.defaultGoalBlocks,
+): StudyReward {
+  const unique = [...new Set(modules)];
+  if (!unique.length) {
+    return { blockCoins: 0, goalCoins: 0, allBonus: 0, extraCoins: 0, total: 0, goalsReached: 0 };
+  }
   let blockCoins = 0;
   let goalCoins = 0;
   let extraCoins = 0;
   let goalsReached = 0;
-  for (const m of MODULES) {
+  for (const m of unique) {
     const n = Math.max(0, blocks[m] ?? 0);
-    const goal = STUDY.goalBlocks[m];
-    blockCoins += Math.min(n, goal) * STUDY.coinsPerBlock;
-    extraCoins += Math.min(Math.max(n - goal, 0), STUDY.extraMax) * STUDY.coinsPerExtraBlock;
-    if (n >= goal) {
+    blockCoins += Math.min(n, goalBlocks) * STUDY.coinsPerBlock;
+    extraCoins += Math.min(Math.max(n - goalBlocks, 0), STUDY.extraMax) * STUDY.coinsPerExtraBlock;
+    if (n >= goalBlocks) {
       goalCoins += STUDY.goalBonus;
       goalsReached++;
     }
   }
-  const allBonus = goalsReached === MODULES.length ? STUDY.allGoalsBonus : 0;
+  const allBonus = goalsReached === unique.length ? STUDY.allGoalsBonus : 0;
   return { blockCoins, goalCoins, allBonus, extraCoins, total: blockCoins + goalCoins + allBonus + extraCoins, goalsReached };
 }
 

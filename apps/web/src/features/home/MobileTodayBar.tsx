@@ -15,13 +15,13 @@ export function MobileTodayBar({
   dailyGoal: number;
   dueReviews: number;
   dueCards: number;
-  activeModule: string;
+  activeModule: string | null;
 }) {
   const t = useHomeT();
   const ratio = dailyGoal > 0 ? Math.min(1, todayXp / dailyGoal) : 0;
   const done = todayXp >= dailyGoal;
   const totalDue = dueReviews + dueCards;
-  const dueHref = dueReviews > 0 ? '/practice' : dueCards > 0 ? `/karten?m=${activeModule}` : '/train';
+  const dueHref = dueReviews > 0 ? '/practice' : dueCards > 0 ? (activeModule ? `/karten?m=${activeModule}` : '/karten') : '/train';
 
   return (
     <section

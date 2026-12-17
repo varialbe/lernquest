@@ -1,8 +1,9 @@
 import { asc, eq, gt } from 'drizzle-orm';
-import { MODULE_INFO, type ModuleId } from '@lernquest/shared';
+import { moduleInfo } from '@lernquest/shared';
 import webpush from 'web-push';
 import type { DB } from '../db/index.ts';
 import { pipelineState, pushSubscriptions, units, users } from '../db/schema.ts';
+import { accessibleModuleIds } from './access.ts';
 import { todayXp } from './game.ts';
 import { berlinDay, berlinHour } from './time.ts';
 import { localeForUser } from './locale.ts';
@@ -80,16 +81,20 @@ export async function newUnitsTick(db: DB, now = Date.now()) {
   const fresh = db.select().from(units).where(gt(units.createdAt, Number(marker.value))).orderBy(asc(units.createdAt)).all();
   if (!fresh.length) return 0;
   db.update(pipelineState).set({ value: String(fresh.at(-1)!.createdAt), updatedAt: now }).where(eq(pipelineState.key, ANNOUNCED)).run();
-  const first = fresh[0]!;
   const subs = db.select({ sub: pushSubscriptions, user: users }).from(pushSubscriptions).innerJoin(users, eq(users.id, pushSubscriptions.userId)).all();
   let sent = 0;
   for (const { sub, user } of subs) {
     if (user.disabled) continue;
+    const allowed = new Set(accessibleModuleIds(db, user.id));
+    const userFresh = fresh.filter((u) => allowed.has(u.module));
+    if (!userFresh.length) continue;
+    const first = userFresh[0]!;
     const english = localeForUser(user) === 'en';
     const titleOf = (u: typeof first) => english ? localizedUnitTitle(u.id, u.title, 'en') : u.title;
-    const payload = fresh.length === 1
-      ? { title: english ? `📚 New in ${MODULE_INFO[first.module as ModuleId]?.short ?? first.module}: ${titleOf(first)}` : `📚 Neu in ${MODULE_INFO[first.module as ModuleId]?.short ?? first.module}: ${first.title}`, body: english ? 'Four new levels and a practice round are ready.' : 'Vier frische Level + Praxis warten auf dich.', url: '/' }
-      : { title: english ? `📚 ${fresh.length} new units are here` : `📚 ${fresh.length} neue Units sind da`, body: fresh.map((u) => `${u.module} ${u.number}: ${titleOf(u)}`).join(' · ').slice(0, 180), url: '/' };
+    const modShort = moduleInfo(first.module).short;
+    const payload = userFresh.length === 1
+      ? { title: english ? `📚 New in ${modShort}: ${titleOf(first)}` : `📚 Neu in ${modShort}: ${first.title}`, body: english ? 'Four new levels and a practice round are ready.' : 'Vier frische Level + Praxis warten auf dich.', url: '/' }
+      : { title: english ? `📚 ${userFresh.length} new units are here` : `📚 ${userFresh.length} neue Units sind da`, body: userFresh.map((u) => `${moduleInfo(u.module).short} ${u.number}: ${titleOf(u)}`).join(' · ').slice(0, 180), url: '/' };
     if (await sendPush(db, sub, payload)) sent++;
   }
   return sent;

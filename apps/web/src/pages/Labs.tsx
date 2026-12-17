@@ -3,22 +3,19 @@ import { useQuery } from '@tanstack/react-query';
 import { type DiscoverResponse, type ModuleId } from '@lernquest/shared';
 import { Page } from '../components/Shell.tsx';
 import { api } from '../lib/api.ts';
+import { savedModule, useMe } from '../lib/queries.ts';
 import { LabExperimentCard } from '../features/labs/LabExperimentCard.tsx';
 import { PracticeSection } from '../features/labs/PracticeSection.tsx';
 import { useLabsHubT } from '../i18n/features/labsHub.ts';
 
-const modules: ModuleId[] = ['DS', 'EIP', 'ERA'];
-
 export default function Labs() {
   const t = useLabsHubT();
-  const [selectedModule, setSelectedModule] = useState<ModuleId>(() => {
-    try {
-      const saved = localStorage.getItem('lq.module');
-      return modules.includes(saved as ModuleId) ? saved as ModuleId : 'DS';
-    } catch {
-      return 'DS';
-    }
-  });
+  const { data: me } = useMe();
+  const modules = me?.modules ?? [];
+  const [selectedModule, setSelectedModule] = useState<ModuleId | null>(() => savedModule(modules));
+  const activeModule = selectedModule && modules.some((m) => m.id === selectedModule)
+    ? selectedModule
+    : (modules[0]?.id ?? null);
   const discover = useQuery({
     queryKey: ['discover'],
     queryFn: () => api<DiscoverResponse>('/api/discover'),
@@ -31,7 +28,7 @@ export default function Labs() {
     }
   }, []);
 
-  const items = discover.data?.modules.find((module) => module.id === selectedModule)?.items ?? [];
+  const items = activeModule ? (discover.data?.modules.find((module) => module.id === activeModule)?.items ?? []) : [];
 
   return (
     <Page width="wide" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Labs')}</h1>}>
@@ -51,21 +48,24 @@ export default function Labs() {
         </div>
       </section>
 
-      <PracticeSection
-        selectedModule={selectedModule}
-        onSelectModule={(module) => {
-          setSelectedModule(module);
-          try {
-            localStorage.setItem('lq.module', module);
-          } catch {
-            // Modulfilter bleibt auch ohne lokalen Speicher nutzbar.
-          }
-        }}
-        items={items}
-        isLoading={discover.isLoading}
-        isError={discover.isError}
-        onRetry={() => void discover.refetch()}
-      />
+      {modules.length > 0 && (
+        <PracticeSection
+          modules={modules}
+          selectedModule={activeModule}
+          onSelectModule={(module) => {
+            setSelectedModule(module);
+            try {
+              localStorage.setItem('lq.module', module);
+            } catch {
+              // Modulfilter bleibt auch ohne lokalen Speicher nutzbar.
+            }
+          }}
+          items={items}
+          isLoading={discover.isLoading}
+          isError={discover.isError}
+          onRetry={() => void discover.refetch()}
+        />
+      )}
     </Page>
   );
 }

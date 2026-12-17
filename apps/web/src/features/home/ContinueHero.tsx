@@ -1,4 +1,4 @@
-import type { ModuleId } from '@lernquest/shared';
+import { moduleInfo } from '@lernquest/shared';
 import { Link, useLocation } from 'wouter';
 import { Icon } from '../../components/icons.tsx';
 import { MathText } from '../../components/MathText.tsx';
@@ -9,12 +9,6 @@ import { useLocale } from '../../i18n/index.tsx';
 import { moduleColor } from '../../lib/theme.ts';
 import { estimateLevelMinutes, type ContinueTarget } from './homeModel.ts';
 import { ModuleIllustration } from './ModuleIllustration.tsx';
-
-const PILL_TONE: Record<ModuleId, 'ds' | 'eip' | 'era'> = {
-  DS: 'ds',
-  EIP: 'eip',
-  ERA: 'era',
-};
 
 export function ContinueHero({
   target,
@@ -88,7 +82,10 @@ export function ContinueHero({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Pill tone={PILL_TONE[target.module]}>{target.module}</Pill>
+              <Pill className="border border-line bg-surface-2" >
+                <span className="h-2 w-2 rounded-full" style={{ background: accent }} aria-hidden="true" />
+                <span style={{ color: accent }}>{moduleInfo(target.module).short}</span>
+              </Pill>
               <span className="text-[13px] font-medium text-muted">
                 {target.isReplay ? t('Wiederholen') : t('Nächstes Level')}
               </span>

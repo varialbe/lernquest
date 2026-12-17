@@ -1,10 +1,10 @@
-import { MODULES, type ModuleId } from '@lernquest/shared';
+import { ENTRY_ID_RE, MODULE_ID_RE, type ModuleId } from '@lernquest/shared';
 
 export type KnowledgeView = 'library' | 'graph' | 'cards';
 export type KnowledgeSort = 'lecture' | 'az' | 'kind';
 
 export type KnowledgeUrlState = {
-  mod: ModuleId;
+  mod: ModuleId | null;
   view: KnowledgeView;
   entryId: string | null;
   q: string;
@@ -16,11 +16,11 @@ export type KnowledgeUrlState = {
 const VALID_VIEWS = new Set<KnowledgeView>(['library', 'graph', 'cards']);
 const VALID_SORTS = new Set<KnowledgeSort>(['lecture', 'az', 'kind']);
 
-/** Extrahiert das Modul aus einer Eintrags-ID wie "ds-15-k19" → "DS". */
+/** Extrahiert das Modul aus einer Eintrags-ID wie "xkqpwmnb-01-k19" → "XKQPWMNB". */
 export function moduleFromEntryId(id: string | null | undefined): ModuleId | null {
-  if (!id) return null;
+  if (!id || !ENTRY_ID_RE.test(id)) return null;
   const prefix = id.split('-')[0]?.toUpperCase();
-  return MODULES.includes(prefix as ModuleId) ? (prefix as ModuleId) : null;
+  return prefix && MODULE_ID_RE.test(prefix) ? prefix : null;
 }
 
 /** Akzeptiert nur sichere interne Rücksprung-Pfade (z. B. "/level/ds-15-l2"). */
@@ -49,7 +49,7 @@ export function entryHref(
 ): string {
   const params = new URLSearchParams();
   const mod = opts.module?.toUpperCase();
-  const resolvedMod = MODULES.includes(mod as ModuleId) ? (mod as ModuleId) : moduleFromEntryId(id);
+  const resolvedMod = mod && MODULE_ID_RE.test(mod) ? mod : moduleFromEntryId(id);
   if (resolvedMod) params.set('m', resolvedMod);
   if (opts.view && opts.view !== 'library') params.set('view', opts.view);
   params.set('e', id);
@@ -61,13 +61,13 @@ export function entryHref(
   return `/wissen?${params.toString()}`;
 }
 
-/** Parst die Query-Parameter von /wissen deterministisch (inkl. Altlinks ?q=…&m=ds). */
-export function parseKnowledgeSearch(search: string, fallbackMod: ModuleId): KnowledgeUrlState {
+/** Parst die Query-Parameter von /wissen deterministisch (inkl. Altlinks ?q=…&m=…). */
+export function parseKnowledgeSearch(search: string, fallbackMod: ModuleId | null): KnowledgeUrlState {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const rawEntry = params.get('e')?.trim() || null;
   const rawMod = params.get('m')?.toUpperCase();
-  const mod = MODULES.includes(rawMod as ModuleId)
-    ? (rawMod as ModuleId)
+  const mod = rawMod && MODULE_ID_RE.test(rawMod)
+    ? rawMod
     : (moduleFromEntryId(rawEntry) ?? fallbackMod);
 
   const rawView = params.get('view') as KnowledgeView | null;

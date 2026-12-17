@@ -1,16 +1,15 @@
 import { createHash } from 'node:crypto';
-import { ROOT } from '../env.ts';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { Unit, type ModuleId, type Question, type Unit as UnitType, type PathResponse, type DiscoverResponse, validateUnitTranslation } from '@lernquest/shared';
+import { dirname, join } from 'node:path';
+import { Unit, moduleInfo, type ModuleId, type Question, type Unit as UnitType, type PathResponse, type DiscoverResponse, validateUnitTranslation } from '@lernquest/shared';
 import type { LevelResponse } from '@lernquest/shared';
+import { contentDir } from './paths.ts';
 
-const contentRoot = () => resolve(process.env.CONTENT_DIR ?? resolve(ROOT, 'content'));
 const cache = new Map<string, { mtime: number; sourceMtime: number; metaMtime: number; unit: UnitType | null }>();
-export const englishModuleName = (module: ModuleId) => ({ DS: 'Discrete Structures', EIP: 'Introduction to Computer Science and Programming', ERA: 'Introduction to Computer Architecture' })[module];
+export const englishModuleName = (module: ModuleId) => moduleInfo(module).name;
 
 export function sourceUnitFile(module: ModuleId, number: number) {
-  const dir = join(contentRoot(), module.toLowerCase());
+  const dir = join(contentDir(), module.toLowerCase());
   if (!existsSync(dir)) return null;
   const prefix = `${String(number).padStart(2, '0')}-`;
   const name = readdirSync(dir).filter((x) => x.startsWith(prefix) && x.endsWith('.json')).sort()[0];
@@ -20,7 +19,7 @@ export function sourceUnitFile(module: ModuleId, number: number) {
 /** Returns a validated, current English JSON overlay. Missing or stale data returns null for German fallback. */
 export function translatedUnit(unitId: string, locale: 'de' | 'en'): UnitType | null {
   if (locale !== 'en') return null;
-  const match = /^([a-z]+)-(\d{2})$/.exec(unitId);
+  const match = /^([a-z]{2,12})-(\d{2,3})$/.exec(unitId);
   if (!match) return null;
   const module = match[1]!.toUpperCase() as ModuleId;
   const source = sourceUnitFile(module, Number(match[2]));
@@ -49,7 +48,7 @@ export function translatedUnit(unitId: string, locale: 'de' | 'en'): UnitType | 
 }
 
 export function localizedQuestion(question: Question, locale: 'de' | 'en'): Question {
-  const unitId = /^([a-z]+-\d{2})-/.exec(question.id)?.[1];
+  const unitId = /^([a-z]{2,12}-\d{2,3})-/.exec(question.id)?.[1];
   const translated = unitId ? translatedUnit(unitId, locale) : null;
   return translated?.levels.flatMap((level) => level.questions).find((q) => q.id === question.id) ?? question;
 }
@@ -61,7 +60,7 @@ export function localizedUnitTitle(unitId: string, fallback: string, locale: 'de
 export function localizedConcept(unitId: string, concept: string, locale: 'de' | 'en') {
   const translated = translatedUnit(unitId, locale);
   if (!translated) return concept;
-  const match = /^([a-z]+)-(\d{2})$/.exec(unitId);
+  const match = /^([a-z]{2,12})-(\d{2,3})$/.exec(unitId);
   if (!match) return concept;
   const sourceFile = sourceUnitFile(match[1]!.toUpperCase() as ModuleId, Number(match[2]));
   if (!sourceFile) return concept;

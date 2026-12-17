@@ -1,4 +1,4 @@
-import type { ModuleId } from '@lernquest/shared';
+import { moduleInfo, type ModuleId } from '@lernquest/shared';
 import { Link } from 'wouter';
 import { Icon } from '../../components/icons.tsx';
 import { MathText } from '../../components/MathText.tsx';
@@ -9,21 +9,16 @@ import { useLocale } from '../../i18n/index.tsx';
 import { moduleColor } from '../../lib/theme.ts';
 import type { ModuleOverview } from './homeModel.ts';
 
-const PILL_TONE: Record<ModuleId, 'ds' | 'eip' | 'era'> = {
-  DS: 'ds',
-  EIP: 'eip',
-  ERA: 'era',
-};
-
 export function ModulesGrid({
   modules,
   activeModule,
 }: {
   modules: ModuleOverview[];
-  activeModule: ModuleId;
+  activeModule: ModuleId | null;
 }) {
   const t = useHomeT();
   const { locale } = useLocale();
+  if (!modules.length) return null;
 
   const selectModule = (mod: ModuleId) => {
     try {
@@ -67,7 +62,10 @@ export function ModulesGrid({
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    <Pill tone={PILL_TONE[m.id]}>{m.id}</Pill>
+                    <Pill className="border border-line bg-surface-2">
+                      <span className="h-2 w-2 rounded-full" style={{ background: color }} aria-hidden="true" />
+                      <span style={{ color }}>{moduleInfo(m.id).short}</span>
+                    </Pill>
                     {isCurrent && (
                       <span className="text-[11px] font-semibold text-muted">{t('Aktuell')}</span>
                     )}

@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { setModuleInfo } from '@lernquest/shared';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Redirect, Route, Switch, useLocation, useSearch } from 'wouter';
 import { Spinner } from './components/ui.tsx';
@@ -46,10 +47,12 @@ function RunQuiz(props: Omit<RunSpec, 'key'>) {
   return <Quiz key={key} run={{ ...props, key }} />;
 }
 
-/** Individuelles Training über URL-Parameter (/custom?m=DS&units=…&concepts=…&count=…). */
+/** Individuelles Training über URL-Parameter (/custom?m=…&units=…&concepts=…&count=…). */
 function CustomQuiz() {
   const search = useSearch();
-  const parsed = useMemo(() => parseCustomRunParams(search, savedModule()), [search]);
+  const { data: me } = useMe();
+  const parsed = useMemo(() => parseCustomRunParams(search, savedModule(me?.modules)), [search, me?.modules]);
+  if (!parsed.body.module) return <Redirect to="/train" />;
   return <RunQuiz key={parsed.key} url="/api/runs/custom" body={parsed.body} back={parsed.back} />;
 }
 
@@ -167,7 +170,11 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
       </div>
     );
   }
-  if (me?.user.mustChangePassword) return <ChangePassword forced onDone={onLogin} username={me.user.username} />;
+  if (isLoading || !me) return <Spinner label={t('Loading…')} />;
+  if (me.user.mustChangePassword) return <ChangePassword forced onDone={onLogin} username={me.user.username} />;
+
+  // Register synchron vor dem Rendern jeder Seite befüllen
+  setModuleInfo(me.modules);
 
   return (
     <>

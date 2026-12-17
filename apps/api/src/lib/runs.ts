@@ -7,11 +7,10 @@ import {
   EXAM,
   LEITNER_INTERVALS,
   LEITNER_MAX_BOX,
-  MODULE_INFO,
-  MODULES,
   WEAK,
   checkAnswer,
   examGrade,
+  moduleInfo,
   type ConceptMastery,
   type ExamTopicSummary,
   type ExamsResponse,
@@ -26,6 +25,7 @@ import {
 } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
 import { answers, levels, questions, quizRuns, reviewItems, units, users } from '../db/schema.ts';
+import { accessibleModuleIds, accessibleModules, assertModule } from './access.ts';
 import type { AuthUser } from './auth.ts';
 import { activePetSnapshot, award, unlockedAchievements, type AnyDb } from './game.ts';
 import { badRequest, conflict, forbidden, notFound } from './http.ts';
@@ -35,14 +35,23 @@ import { berlinDay, berlinMidnight } from './time.ts';
 
 export type PoolQuestion = { id: string; unitId: string; module: ModuleId; data: Question };
 
-/** Alle aktiven Fragen der Haupt-Level (ohne Praxis), optional eines Moduls. */
-export function corePool(db: AnyDb, module?: ModuleId): PoolQuestion[] {
+/** Alle aktiven Fragen der Haupt-Level (ohne Praxis), optional gefiltert nach Modul oder erlaubten Modulen. */
+export function corePool(db: AnyDb, module?: ModuleId, allowedModules?: readonly ModuleId[]): PoolQuestion[] {
+  if (allowedModules && !allowedModules.length) return [];
+  if (module && allowedModules && !allowedModules.includes(module)) return [];
   const rows = db
     .select({ id: questions.id, unitId: questions.unitId, module: units.module, data: questions.data })
     .from(questions)
     .innerJoin(levels, eq(levels.id, questions.levelId))
     .innerJoin(units, eq(units.id, questions.unitId))
-    .where(and(eq(questions.active, true), ne(levels.kind, BONUS_KIND), module ? eq(units.module, module) : undefined))
+    .where(
+      and(
+        eq(questions.active, true),
+        ne(levels.kind, BONUS_KIND),
+        module ? eq(units.module, module) : undefined,
+        !module && allowedModules ? inArray(units.module, [...allowedModules]) : undefined,
+      ),
+    )
     .all();
   return rows.map((r) => ({ ...r, module: r.module as ModuleId, data: r.data as Question }));
 }
@@ -134,14 +143,17 @@ function levelOf(h: boolean[]): MasteryLevel {
 }
 
 export function mastery(db: DB, u: AuthUser): MasteryResponse {
-  const pool = corePool(db);
+  const mods = accessibleModules(db, u.id);
+  const modIds = mods.map((m) => m.id);
+  if (!modIds.length) return { modules: [] };
+  const pool = corePool(db, undefined, modIds);
   const stats = conceptStats(db, u.id, pool);
-  const unitRows = db.select({ id: units.id, module: units.module, number: units.number, title: units.title, concepts: units.concepts }).from(units).all();
+  const unitRows = db.select({ id: units.id, module: units.module, number: units.number, title: units.title, concepts: units.concepts }).from(units).where(inArray(units.module, modIds)).all();
   const unitById = new Map(unitRows.map((x) => [x.id, x]));
   return {
-    modules: MODULES.map((m) => {
+    modules: mods.map((m) => {
       const concepts: ConceptMastery[] = [...stats.values()]
-        .filter((s) => s.module === m)
+        .filter((s) => s.module === m.id)
         .map((s) => {
           const un = unitById.get(s.unitId);
           const correct = s.history.filter(Boolean).length;
@@ -161,15 +173,17 @@ export function mastery(db: DB, u: AuthUser): MasteryResponse {
           };
         })
         .sort((a, b) => a.score - b.score || b.answered - a.answered);
-      const seen = new Set(concepts.map((c) => conceptKey(m, c.concept)));
-      const all = new Set(unitRows.filter((x) => x.module === m).flatMap((x) => x.concepts.map((c) => conceptKey(m, c))));
-      return { id: m, name: MODULE_INFO[m].name, color: MODULE_INFO[m].color, concepts, untouched: [...all].filter((k) => !seen.has(k)).length };
+      const seen = new Set(concepts.map((c) => conceptKey(m.id, c.concept)));
+      const all = new Set(unitRows.filter((x) => x.module === m.id).flatMap((x) => x.concepts.map((c) => conceptKey(m.id, c))));
+      return { id: m.id, name: m.name, color: m.color, concepts, untouched: [...all].filter((k) => !seen.has(k)).length };
     }),
   };
 }
 
 export function startWeak(db: DB, u: AuthUser, module?: ModuleId): RunStart {
-  const pool = corePool(db, module);
+  if (module) assertModule(db, u, module);
+  const allowed = accessibleModuleIds(db, u.id);
+  const pool = corePool(db, module, allowed);
   const stats = [...conceptStats(db, u.id, pool).values()].filter((s) => s.history.length >= 1);
   if (!stats.length) throw badRequest('no_data', 'Spiel erst ein paar Level – dann sehen wir, wo es noch hakt.');
   const uncertain = stats.filter((s) => isConceptUncertain(s.history));
@@ -211,7 +225,8 @@ export type ExamOptions = {
 
 export function startExam(db: DB, u: AuthUser, input: ModuleId | ExamOptions): RunStart {
   const opts: ExamOptions = typeof input === 'string' ? { module: input } : input;
-  let pool = corePool(db, opts.module);
+  const mod = assertModule(db, u, opts.module);
+  let pool = corePool(db, mod.id);
   if (opts.unitIds?.length) {
     const allowed = new Set(opts.unitIds);
     pool = pool.filter((q) => allowed.has(q.unitId));
@@ -220,12 +235,12 @@ export function startExam(db: DB, u: AuthUser, input: ModuleId | ExamOptions): R
   const count = opts.questions ?? EXAM.questions;
   const picked = stratified(pool, count);
   const timeLimitSec = opts.minutes !== undefined ? opts.minutes * 60 : picked.length * EXAM.secondsPerQuestion;
-  const runId = insertRun(db, u.id, 'exam', opts.module, picked.map((q) => q.id), null, timeLimitSec);
+  const runId = insertRun(db, u.id, 'exam', mod.id, picked.map((q) => q.id), null, timeLimitSec);
   return {
     runId,
     kind: 'exam',
-    title: `Klausur-Check ${MODULE_INFO[opts.module].short}`,
-    module: opts.module,
+    title: `Klausur-Check ${moduleInfo(mod.id).short}`,
+    module: mod.id,
     questions: picked.map((q) => q.data),
     timeLimitSec,
     duelId: null,
@@ -242,7 +257,8 @@ export type CustomRunOptions = {
 };
 
 export function startCustom(db: DB, u: AuthUser, opts: CustomRunOptions): RunStart {
-  let pool = modulePool(db, opts.module);
+  const mod = assertModule(db, u, opts.module);
+  let pool = modulePool(db, mod.id);
   if (opts.unitIds?.length) {
     const allowed = new Set(opts.unitIds);
     pool = pool.filter((q) => allowed.has(q.unitId));
@@ -268,12 +284,12 @@ export function startCustom(db: DB, u: AuthUser, opts: CustomRunOptions): RunSta
   }
   if (!pool.length) throw badRequest('no_data', 'Keine passenden Fragen für diese Auswahl gefunden.');
   const picked = stratified(pool, opts.count);
-  const runId = insertRun(db, u.id, 'custom', opts.module, picked.map((q) => q.id));
+  const runId = insertRun(db, u.id, 'custom', mod.id, picked.map((q) => q.id));
   return {
     runId,
     kind: 'custom',
-    title: `Freies Training ${MODULE_INFO[opts.module].short}`,
-    module: opts.module,
+    title: `Freies Training ${moduleInfo(mod.id).short}`,
+    module: mod.id,
     questions: picked.map((q) => q.data),
     timeLimitSec: null,
     duelId: null,
@@ -281,10 +297,12 @@ export function startCustom(db: DB, u: AuthUser, opts: CustomRunOptions): RunSta
 }
 
 export function examHistory(db: DB, u: AuthUser): ExamsResponse {
+  const allowed = accessibleModuleIds(db, u.id);
+  if (!allowed.length) return { exams: [] };
   const rows = db
     .select()
     .from(quizRuns)
-    .where(and(eq(quizRuns.userId, u.id), eq(quizRuns.kind, 'exam'), isNotNull(quizRuns.completedAt)))
+    .where(and(eq(quizRuns.userId, u.id), eq(quizRuns.kind, 'exam'), isNotNull(quizRuns.completedAt), inArray(quizRuns.module, allowed)))
     .orderBy(desc(quizRuns.completedAt))
     .limit(50)
     .all();
@@ -337,6 +355,8 @@ export function completeRun(
 ): RunResult {
   const run = db.select().from(quizRuns).where(eq(quizRuns.id, runId)).get();
   if (!run) throw notFound('Runde nicht gefunden');
+  const allowed = new Set(accessibleModuleIds(db, u.id));
+  if (run.module && !allowed.has(run.module)) throw notFound('Runde nicht gefunden');
   if (run.userId !== u.id) throw forbidden('Das ist nicht deine Runde.');
   if (run.completedAt) throw conflict('already_done', 'Diese Runde ist schon gewertet.');
   const kind = run.kind as RunKind;

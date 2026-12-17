@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import {
   KnowledgeGraph,
@@ -21,15 +21,15 @@ import {
   type QuestionFoundationEntry,
   type QuestionFoundationsResponse,
 } from '@lernquest/shared';
-import { ROOT } from '../env.ts';
 import type { DB } from '../db/index.ts';
 import { answers, cardItems, levels, questions, units } from '../db/schema.ts';
+import { assertModule, assertQuestion } from './access.ts';
 import { localizedQuestion, sourceUnitFile } from './content-locale.ts';
 import { notFound } from './http.ts';
 import type { Locale } from './locale.ts';
+import { knowledgeDir as dir } from './paths.ts';
 
-/** Wissenssammlung: wissen/<modul>/<unit-id>.json (schreibt die Pipeline), hier nur gelesen + nach mtime gecacht. */
-const dir = () => process.env.KNOWLEDGE_DIR || resolve(ROOT, 'wissen');
+/** Wissenssammlung: <ENGINE_DATA_DIR>/wissen/<modul>/<unit-id>.json, hier nur gelesen + nach mtime gecacht. */
 const cache = new Map<string, { mtime: number; sourceMtime: number; metaMtime: number; data: UnitKnowledge | null }>();
 
 export function unitKnowledge(unitId: string, locale: Locale = 'de'): UnitKnowledge | null {
@@ -342,6 +342,7 @@ export function computeEntryStates(db: DB, module: ModuleId, userId: number, ind
 }
 
 export function knowledgeForModule(db: DB, module: ModuleId, userId?: number, locale: Locale = 'de'): KnowledgeModuleResponse {
+  if (userId != null) assertModule(db, userId, module);
   const list = db.select({ id: units.id, number: units.number, title: units.title }).from(units).where(eq(units.module, module)).orderBy(asc(units.number)).all();
   const loaded = list.map((u) => ({ u, k: unitKnowledge(u.id, locale) }));
   const ids = new Set(loaded.flatMap(({ k }) => k?.entries.map((e) => e.id) ?? []));
@@ -371,7 +372,8 @@ export function knowledgeForModule(db: DB, module: ModuleId, userId?: number, lo
 }
 
 /** Passende aktive Fragen zu einem Wissenseintrag (gleiche Unit bevorzugt, ohne Raten). */
-export function entryQuestions(db: DB, module: ModuleId, entryId: string, limit = 3, locale: Locale = 'de'): KnowledgeEntryQuestionsResponse {
+export function entryQuestions(db: DB, userId: number, module: ModuleId, entryId: string, limit = 3, locale: Locale = 'de'): KnowledgeEntryQuestionsResponse {
+  assertModule(db, userId, module);
   const index = moduleKnowledgeIndex(db, module);
   const entry = index.byId.get(entryId);
   if (!entry) throw notFound('Wissenseintrag nicht gefunden');
@@ -428,15 +430,9 @@ export function entryQuestions(db: DB, module: ModuleId, entryId: string, limit 
 
 /** Konzepte einer Frage als Wissenseinträge + deren direkte essential-Voraussetzungen. */
 export function questionFoundations(db: DB, userId: number, questionId: string, locale: Locale = 'de'): QuestionFoundationsResponse {
-  const row = db
-    .select({ unitId: questions.unitId, module: units.module, data: questions.data, active: questions.active })
-    .from(questions)
-    .innerJoin(units, eq(units.id, questions.unitId))
-    .where(eq(questions.id, questionId))
-    .get();
-  if (!row || !row.active) throw notFound('Frage nicht gefunden');
+  const { question: row, unit } = assertQuestion(db, userId, questionId, { activeOnly: true });
 
-  const module = row.module as ModuleId;
+  const module = unit.module as ModuleId;
   const q = row.data as Question;
   const index = moduleKnowledgeIndex(db, module);
   const states = computeEntryStates(db, module, userId, index);

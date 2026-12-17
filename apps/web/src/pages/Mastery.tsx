@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
-import { MODULE_INFO, MODULES, type ModuleId } from '@lernquest/shared';
+import { moduleInfo, type ModuleId } from '@lernquest/shared';
 import { useTrainT } from '../i18n/features/train.ts';
 import { useLocale } from '../i18n/index.tsx';
 import { Icon } from '../components/icons.tsx';
@@ -9,7 +9,7 @@ import { Page } from '../components/Shell.tsx';
 import { Button, EmptyState, Pill, ProgressBar, Segmented, Spinner, Stat } from '../components/ui.tsx';
 import { groupMasteryByLecture, type MasteryFilter, type MasteryStatus } from '../features/train/logic.ts';
 import { knowledgeHref } from '../lib/knowledge.ts';
-import { savedModule, useMastery, usePath } from '../lib/queries.ts';
+import { savedModule, useMastery, useMe, usePath } from '../lib/queries.ts';
 import { moduleColor } from '../lib/theme.ts';
 
 const STATUS_STYLE: Record<MasteryStatus, { bar: string; tone: 'error' | 'success' | 'neutral' }> = {
@@ -24,20 +24,24 @@ export default function Mastery() {
   const { locale } = useLocale();
   const [, navigate] = useLocation();
   const search = useSearch();
+  const { data: me } = useMe();
+  const modules = me?.modules ?? [];
+  const moduleIds = useMemo(() => modules.map((m) => m.id), [modules]);
 
   const initialMod = useMemo(() => {
     const m = new URLSearchParams(search).get('m')?.toUpperCase();
-    return (MODULES as readonly string[]).includes(m ?? '') ? (m as ModuleId) : savedModule();
-  }, [search]);
+    return m && moduleIds.includes(m) ? m : savedModule(modules);
+  }, [search, moduleIds, modules]);
 
-  const [mod, setMod] = useState<ModuleId>(initialMod);
+  const [selectedMod, setMod] = useState<ModuleId | null>(initialMod);
+  const mod = selectedMod && moduleIds.includes(selectedMod) ? selectedMod : initialMod;
   const [filter, setFilter] = useState<MasteryFilter>('all');
 
   const { data: mastery, isLoading: masteryLoading } = useMastery();
   const { data: path, isLoading: pathLoading } = usePath();
 
-  const modMastery = mastery?.modules.find((x) => x.id === mod);
-  const modUnits = path?.modules.find((x) => x.id === mod)?.units ?? [];
+  const modMastery = mod ? mastery?.modules.find((x) => x.id === mod) : undefined;
+  const modUnits = mod ? (path?.modules.find((x) => x.id === mod)?.units ?? []) : [];
 
   const { groups, totals } = useMemo(
     () => groupMasteryByLecture(modUnits, modMastery?.concepts ?? []),
@@ -82,15 +86,17 @@ export default function Mastery() {
               {t('Nach Vorlesung gruppiert — direkt üben oder im Wissen nachschlagen')}
             </p>
           </div>
-          <Segmented
-            value={mod}
-            onChange={changeModule}
-            options={MODULES.map((m) => ({
-              value: m,
-              label: MODULE_INFO[m].short,
-              color: moduleColor(m),
-            }))}
-          />
+          {mod && modules.length > 0 && (
+            <Segmented
+              value={mod}
+              onChange={changeModule}
+              options={modules.map((m) => ({
+                value: m.id,
+                label: moduleInfo(m.id).short,
+                color: moduleColor(m.id),
+              }))}
+            />
+          )}
         </div>
 
         {/* Zusammenfassung */}
@@ -125,7 +131,7 @@ export default function Mastery() {
         {!isLoading && totals.all === 0 && (
           <EmptyState
             icon={<Icon name="book" size={22} />}
-            title={t('Noch keine Konzepte für {module} vorhanden.', { module: MODULE_INFO[mod].short })}
+            title={t('Noch keine Konzepte für {module} vorhanden.', { module: mod ? moduleInfo(mod).short : '' })}
           />
         )}
 
@@ -187,10 +193,10 @@ export default function Mastery() {
                     const style = STATUS_STYLE[item.status];
                     const pct = Math.round(item.score * 100);
                     // Bei getaggten Konzepten in Deutsch gezielt nach Konzept filtern; sonst sicher nach Vorlesung
-                    const practiceHref =
-                      item.answered > 0 && locale === 'de'
-                        ? `/custom?module=${mod}&units=${encodeURIComponent(item.unitId)}&concepts=${encodeURIComponent(item.concept)}&count=10`
-                        : `/custom?module=${mod}&units=${encodeURIComponent(item.unitId)}&count=10`;
+                      const practiceHref =
+                        item.answered > 0 && locale === 'de'
+                          ? `/custom?module=${mod ?? ''}&units=${encodeURIComponent(item.unitId)}&concepts=${encodeURIComponent(item.concept)}&count=10`
+                          : `/custom?module=${mod ?? ''}&units=${encodeURIComponent(item.unitId)}&count=10`;
 
                     return (
                       <li
@@ -235,14 +241,14 @@ export default function Mastery() {
 
                         <div className="flex shrink-0 items-center gap-2">
                           <Link
-                            href={knowledgeHref(item.concept, mod)}
+                            href={knowledgeHref(item.concept, mod ?? '')}
                             className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line bg-surface-2 px-3 text-[13px] font-semibold text-ink transition-colors hover:border-line-strong hover:bg-surface"
                           >
                             <Icon name="book" size={14} />
                             <span>{t('Wissen')}</span>
                           </Link>
                           <Link
-                            href={item.status === 'uncertain' ? `/weak/${mod}` : practiceHref}
+                            href={item.status === 'uncertain' && mod ? `/weak/${mod}` : practiceHref}
                             className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-primary/30 bg-primary-soft px-3 text-[13px] font-semibold text-primary-text transition-colors hover:brightness-105"
                           >
                             <Icon name="play" size={14} />

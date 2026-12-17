@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { and, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { DB } from '../db/index.ts';
-import { answers, authTokens, levelProgress, questClaims, quizRuns, reviewItems, users, xpEvents, studyBlocks, studyClaims } from '../db/schema.ts';
+import { answers, authTokens, invites, levelProgress, questClaims, quizRuns, reviewItems, users, xpEvents, studyBlocks, studyClaims } from '../db/schema.ts';
 import type { AuthUser } from './auth.ts';
+import type { AnyDb } from './game.ts';
 import { hashPassword } from './auth.ts';
 import { decrypt, emailHash, encrypt, newToken, normalizeEmail, sign, tokenHash } from './crypto.ts';
 import { badRequest, conflict, HttpError } from './http.ts';
@@ -98,6 +99,28 @@ export function suggestUsername(db: DB, base: string) {
 
 /** Unbenutzbarer Passwort-Hash für reine Google-Konten */
 export const unusablePasswordHash = () => hashPassword(randomBytes(32).toString('base64url'));
+
+/** Löst einen Einladungscode atomar in der Transaktion ein; prüft revoked, maxUses und expiresAt. */
+export function consumeInviteCode(tx: AnyDb, rawCode: string, now = Date.now()): string {
+  const code = rawCode.trim().toUpperCase();
+  const res = tx
+    .update(invites)
+    .set({ uses: sql`${invites.uses} + 1` })
+    .where(
+      and(
+        eq(invites.code, code),
+        eq(invites.revoked, false),
+        sql`${invites.uses} < ${invites.maxUses}`,
+        sql`(${invites.expiresAt} is null or ${invites.expiresAt} > ${now})`,
+      ),
+    )
+    .run();
+  if (res.changes === 1) return code;
+  const inv = tx.select().from(invites).where(eq(invites.code, code)).get();
+  if (!inv || inv.revoked) throw badRequest('invalid_invite', 'Diesen Einladungscode gibt es nicht – lass das Feld einfach leer.');
+  if (inv.expiresAt !== null && inv.expiresAt <= now) throw badRequest('invalid_invite', 'Dieser Einladungscode ist abgelaufen.');
+  throw badRequest('invalid_invite', 'Dieser Einladungscode wurde schon maximal oft verwendet.');
+}
 
 /** Lernfortschritt, XP, Coins und Streak zurücksetzen (Konto, Pets und gekaufte Items bleiben) */
 export function resetProgress(db: DB, userId: number) {

@@ -1,5 +1,4 @@
 import {
-  MODULES,
   PET_STAGE_XP,
   petStage,
   type CardsOverview,
@@ -76,9 +75,12 @@ export function estimateLevelMinutes(questionCount: number): number {
 }
 
 /** Wählt das nächste offene Level im zuletzt genutzten Modul (mit Fallback auf andere Module). */
-export function selectContinueTarget(path: PathResponse | undefined, preferredMod: ModuleId): ContinueTarget | null {
+export function selectContinueTarget(path: PathResponse | undefined, preferredMod: ModuleId | null): ContinueTarget | null {
   if (!path?.modules.length) return null;
-  const ordered: ModuleId[] = [preferredMod, ...MODULES.filter((m) => m !== preferredMod)];
+  const ids = path.modules.map((m) => m.id);
+  const ordered: ModuleId[] = preferredMod && ids.includes(preferredMod)
+    ? [preferredMod, ...ids.filter((m) => m !== preferredMod)]
+    : ids;
 
   for (const modId of ordered) {
     const mod = path.modules.find((m) => m.id === modId);
@@ -91,7 +93,7 @@ export function selectContinueTarget(path: PathResponse | undefined, preferredMo
           unit,
           level: open,
           isReplay: false,
-          fromFallbackModule: mod.id !== preferredMod,
+          fromFallbackModule: preferredMod !== null && mod.id !== preferredMod,
         };
       }
     }
@@ -115,20 +117,17 @@ export function selectContinueTarget(path: PathResponse | undefined, preferredMo
       unit: pick.unit,
       level: pick.level,
       isReplay: true,
-      fromFallbackModule: mod.id !== preferredMod,
+      fromFallbackModule: preferredMod !== null && mod.id !== preferredMod,
     };
   }
 
   return null;
 }
 
-/** Liefert für alle drei Module Fortschritt und aktuelle Vorlesung. */
+/** Liefert für alle zugänglichen Module Fortschritt und aktuelle Vorlesung. */
 export function selectModuleOverviews(path: PathResponse | undefined): ModuleOverview[] {
-  return MODULES.map((modId) => {
-    const mod = path?.modules.find((m) => m.id === modId);
-    if (!mod) {
-      return { id: modId, progress: 0, doneLevels: 0, totalLevels: 0, currentUnit: null, allDone: false };
-    }
+  if (!path?.modules.length) return [];
+  return path.modules.map((mod) => {
     let doneLevels = 0;
     let totalLevels = 0;
     let currentUnit: UnitNode | null = null;
@@ -143,7 +142,7 @@ export function selectModuleOverviews(path: PathResponse | undefined): ModuleOve
       currentUnit = mod.units[mod.units.length - 1] ?? null;
     }
     return {
-      id: modId,
+      id: mod.id,
       progress: mod.progress,
       doneLevels,
       totalLevels,
@@ -157,15 +156,14 @@ export function selectModuleOverviews(path: PathResponse | undefined): ModuleOve
 export function selectLatestUnits(path: PathResponse | undefined): LatestUnitItem[] {
   if (!path) return [];
   const items: LatestUnitItem[] = [];
-  for (const modId of MODULES) {
-    const mod = path.modules.find((m) => m.id === modId);
-    if (!mod || !mod.units.length) continue;
+  for (const mod of path.modules) {
+    if (!mod.units.length) continue;
     const newUnits = mod.units.filter((u) => u.isNew);
     const pool = newUnits.length > 0 ? newUnits : mod.units;
     const picked = [...pool].sort((a, b) => b.number - a.number)[0]!;
     const practiceLevel = picked.levels.find((l) => l.kind === 'basics') ?? picked.levels[0] ?? null;
     items.push({
-      module: modId,
+      module: mod.id,
       unit: picked,
       practiceLevelId: practiceLevel?.id ?? null,
     });

@@ -151,7 +151,7 @@ export function QuizFeedback({
   const [collapsed, setCollapsed] = useState(false);
 
   const isCorrect = phase === 'correct';
-  const fallbackModule = moduleFromQuestionId(q.id) ?? 'DS';
+  const fallbackModule = moduleFromQuestionId(q.id);
 
   const { data: foundations, isLoading: loadingFoundations } = useQuery({
     queryKey: ['question-foundations', q.id],
@@ -289,7 +289,7 @@ export function QuizFeedback({
                         <li key={entry.id}>
                           <button
                             type="button"
-                            onClick={() => onOpenGraph(graphModule, entry.id)}
+                            onClick={() => graphModule && onOpenGraph(graphModule, entry.id)}
                             className="flex w-full flex-wrap items-center justify-between gap-2 rounded-[9px] border border-line bg-surface-2/60 px-2.5 py-1.5 text-left transition-colors hover:border-primary"
                           >
                             <div className="flex min-w-0 items-center gap-2">
@@ -323,7 +323,7 @@ export function QuizFeedback({
                     size="sm"
                     full
                     className="mt-2"
-                    onClick={() => onOpenGraph(graphModule, targetEntryId)}
+                    onClick={() => graphModule && onOpenGraph(graphModule, targetEntryId)}
                   >
                     <Icon name="graph" size={16} />
                     {t('Warum verstehe ich das noch nicht?')}

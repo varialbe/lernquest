@@ -11,7 +11,7 @@ import { translatedUnit } from '../src/lib/content-locale.ts';
 import { unitKnowledge, knowledgeForModule } from '../src/lib/knowledge.ts';
 import { detectLocale } from '../src/lib/locale.ts';
 import { users } from '../src/db/schema.ts';
-import { testDb, makeUnit } from './helpers.ts';
+import { grantTestModules, makeUnit, testDb } from './helpers.ts';
 
 const contentDir = mkdtempSync(join(tmpdir(), 'lq-content-locale-'));
 const knowledgeDir = mkdtempSync(join(tmpdir(), 'lq-knowledge-locale-'));
@@ -48,6 +48,7 @@ beforeAll(async () => {
     payload: { username: 'locale', email: 'locale@test.local', displayName: 'Locale', password: 'geheim1234', acceptPrivacy: true },
   });
   token = login.json().token;
+  grantTestModules(db, 'locale');
 });
 
 const auth = () => ({ authorization: `Bearer ${token}` });
@@ -68,7 +69,7 @@ describe('locale preference and translated content', () => {
     await app.inject({ method: 'PATCH', url: '/api/me/settings', headers: auth(), payload: { locale: 'en' } });
     const path = (await app.inject({ url: '/api/path', headers: auth() })).json();
     const ds = path.modules.find((item: { id: string }) => item.id === 'DS');
-    expect(ds.name).toBe('Discrete Structures');
+    expect(ds.name).toBe('Diskrete Strukturen');
     expect(ds.units[0].title).toBe('Relations and sets');
     expect(ds.units[0].levels[0].title).toBe('Foundations');
     expect(ds.units[1].title).toBe('Unit 2'); // stale English file is ignored
@@ -153,7 +154,8 @@ describe('authenticated cache variants', () => {
       expect(response.headers['content-language']).toBe(language);
       expect(response.headers['cache-control']).toBe('private');
       const ds = response.json().modules.find((item: { id: string }) => item.id === 'DS');
-      expect(ds.name).toBe(language === 'en' ? 'Discrete Structures' : 'Diskrete Strukturen');
+      expect(ds.name).toBe('Diskrete Strukturen');
+      expect(ds.units[0].title).toBe(language === 'en' ? 'Relations and sets' : 'Unit 1');
     }
   });
 

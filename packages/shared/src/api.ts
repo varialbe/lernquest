@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { EngineStatus, UserModuleDto } from './engine.ts';
 import { ModuleId, QuestionType, type LevelKind, type Question } from './quiz.ts';
 
 // ---------- Requests ----------
@@ -75,13 +76,13 @@ export const RunSubmitReq = z.object({
 export const StartWeakReq = z.object({ module: ModuleId.optional() });
 export const StartExamReq = z.object({
   module: ModuleId,
-  unitIds: z.array(z.string().min(1).max(20)).max(50).optional(),
+  unitIds: z.array(z.string().min(1).max(30)).max(50).optional(),
   questions: z.union([z.literal(10), z.literal(20), z.literal(30), z.literal(40)]).optional(),
   minutes: z.number().int().min(5).max(90).optional(),
 });
 export const StartCustomReq = z.object({
   module: ModuleId,
-  unitIds: z.array(z.string().min(1).max(20)).max(50).optional(),
+  unitIds: z.array(z.string().min(1).max(30)).max(50).optional(),
   concepts: z.array(z.string().min(1).max(120)).max(50).optional(),
   types: z.array(QuestionType).max(8).optional(),
   difficulty: z
@@ -137,6 +138,8 @@ export type MeResponse = {
   };
   pets: PetState[];
   inventory: string[];
+  modules: UserModuleDto[];
+  engine: EngineStatus;
 };
 
 export type LevelStatus = 'locked' | 'open' | 'done' | 'gold';
@@ -277,7 +280,7 @@ export type MasteryResponse = { modules: { id: ModuleId; name: string; color: st
 export type TrainingNextKind = 'review' | 'weak' | 'cards' | 'continue' | 'explore';
 export type TrainingNextResponse = {
   kind: TrainingNextKind;
-  module: ModuleId;
+  module: ModuleId | null;
   title?: string;
   concept?: string;
   count?: number;

@@ -7,9 +7,11 @@ import type { CardSession, CardsOverview, KnowledgeModuleResponse, RecapResponse
 import { nextCard } from '../src/lib/cards.ts';
 import { buildApp } from '../src/app.ts';
 import { FETCH_TEXT } from '../src/lib/botPipeline.ts';
-import { testDb } from './helpers.ts';
+import type { DB } from '../src/db/index.ts';
+import { grantTestModules, testDb } from './helpers.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'lq-wissen-'));
+let db: DB;
 let app: FastifyInstance;
 let token: string;
 
@@ -46,8 +48,10 @@ beforeAll(async () => {
     units: { 'ds-01': { knowledgeAt: knowledge.generator.generatedAt, generatedAt: knowledge.generator.generatedAt, model: 'legacy' } },
     requires: { 'ds-01-k02': [{ id: 'ds-01-k01', why: 'Die Mengenbasis wird bei Teilmengen verwendet.' }] },
   }));
-  app = await buildApp(testDb());
+  db = testDb();
+  app = await buildApp(db);
   const res = await app.inject({ method: 'POST', url: '/api/auth/register', headers: { 'accept-language': 'de' }, payload: { inviteCode: 'LQ-TEST-CODE', username: 'wissen', email: 'w@test.local', displayName: 'W', password: 'geheim1234', acceptPrivacy: true } });
+  grantTestModules(db, 'wissen');
   token = res.json().token;
 });
 
@@ -69,7 +73,8 @@ describe('wissenssammlung', () => {
   });
 
   it('rejects unknown modules and anonymous requests', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/knowledge/xyz', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/api/knowledge/xyz', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: '/api/knowledge/bad!', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(400);
     expect((await app.inject({ method: 'GET', url: '/api/knowledge/ds' })).statusCode).toBe(401);
   });
 });

@@ -29,7 +29,7 @@ function LabMiniPreview() {
   );
 }
 
-export function ExploreSection({ activeModule }: { activeModule: ModuleId }) {
+export function ExploreSection({ activeModule }: { activeModule: ModuleId | null }) {
   const t = useHomeT();
 
   return (
@@ -38,7 +38,7 @@ export function ExploreSection({ activeModule }: { activeModule: ModuleId }) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Link
-          href={`/wissen?m=${activeModule}&view=graph`}
+          href={activeModule ? `/wissen?m=${activeModule}&view=graph` : '/wissen?view=graph'}
           className="group flex items-center gap-3.5 rounded-[16px] border border-line bg-surface p-3.5 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary"
         >
           <GraphMiniPreview />
@@ -79,19 +79,19 @@ export function ExploreSection({ activeModule }: { activeModule: ModuleId }) {
                 href="/labs/graph"
                 className="inline-flex items-center gap-1 rounded-[8px] border border-ds/25 bg-ds-soft px-2 py-0.5 text-xs font-semibold text-ds-text hover:brightness-95"
               >
-                <span>DS · {t('Graph')}</span>
+                <span>{t('Graph')}</span>
               </Link>
               <Link
                 href="/labs/java"
                 className="inline-flex items-center gap-1 rounded-[8px] border border-eip/25 bg-eip-soft px-2 py-0.5 text-xs font-semibold text-eip-text hover:brightness-95"
               >
-                <span>EIP · {t('Java')}</span>
+                <span>{t('Java')}</span>
               </Link>
               <Link
                 href="/labs/cache"
                 className="inline-flex items-center gap-1 rounded-[8px] border border-era/25 bg-era-soft px-2 py-0.5 text-xs font-semibold text-era-text hover:brightness-95"
               >
-                <span>ERA · {t('Cache')}</span>
+                <span>{t('Cache')}</span>
               </Link>
             </div>
           </div>

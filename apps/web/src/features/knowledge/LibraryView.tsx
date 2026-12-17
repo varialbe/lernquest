@@ -1,6 +1,6 @@
 import {
   KNOWLEDGE_KIND_LABEL,
-  MODULE_INFO,
+  moduleInfo,
   type KnowledgeEntryView,
   type ModuleId,
 } from '@lernquest/shared';
@@ -278,7 +278,7 @@ export function LibraryView({
         <p className="mt-1 max-w-md text-sm text-muted">
           {t(
             'Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade für {module} zusammengestellt.',
-            { module: MODULE_INFO[module].short },
+            { module: moduleInfo(module).short },
           )}
         </p>
       </div>
@@ -373,7 +373,7 @@ export function LibraryView({
               onChange={(ev) => onChangeQ(ev.target.value)}
               placeholder={t('{count} Begriffe in {module} durchsuchen …', {
                 count: total,
-                module: MODULE_INFO[module].short,
+                module: moduleInfo(module).short,
               })}
               aria-label={t('Begriff suchen …')}
               className="w-full rounded-[12px] border border-line bg-surface py-2.5 pl-10 pr-9 text-[15px] font-medium text-ink outline-none transition-colors focus:border-primary"

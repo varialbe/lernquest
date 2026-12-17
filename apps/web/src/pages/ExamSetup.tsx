@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
-import { EXAM, MODULE_INFO, MODULES, type ModuleId } from '@lernquest/shared';
+import { EXAM, moduleInfo, type ModuleId } from '@lernquest/shared';
 import { useExamT } from '../i18n/features/exam.ts';
 import { formatDate, useLocale } from '../i18n/index.tsx';
 import { Icon } from '../components/icons.tsx';
@@ -16,7 +16,7 @@ import {
   type ExamQuestionCount,
 } from '../features/train/logic.ts';
 import { useExams } from '../features/train/queries.ts';
-import { savedModule, usePath } from '../lib/queries.ts';
+import { savedModule, useMe, usePath } from '../lib/queries.ts';
 import { moduleColor, moduleTextColor } from '../lib/theme.ts';
 
 const fmtDuration = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -27,13 +27,17 @@ export default function ExamSetup() {
   const { locale } = useLocale();
   const [, navigate] = useLocation();
   const search = useSearch();
+  const { data: me } = useMe();
+  const modules = me?.modules ?? [];
+  const moduleIds = useMemo(() => modules.map((m) => m.id), [modules]);
 
   const initialMod = useMemo(() => {
     const m = new URLSearchParams(search).get('m')?.toUpperCase();
-    return (MODULES as readonly string[]).includes(m ?? '') ? (m as ModuleId) : savedModule();
-  }, [search]);
+    return m && moduleIds.includes(m) ? m : savedModule(modules);
+  }, [search, moduleIds, modules]);
 
-  const [mod, setMod] = useState<ModuleId>(initialMod);
+  const [selectedMod, setMod] = useState<ModuleId | null>(initialMod);
+  const mod = selectedMod && moduleIds.includes(selectedMod) ? selectedMod : initialMod;
   const [allUnits, setAllUnits] = useState(true);
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([]);
   const [questions, setQuestions] = useState<ExamQuestionCount>(20);
@@ -42,7 +46,7 @@ export default function ExamSetup() {
   const { data: pathData, isLoading: pathLoading } = usePath();
   const { data: examsData, isLoading: examsLoading } = useExams();
 
-  const units = pathData?.modules.find((m) => m.id === mod)?.units ?? [];
+  const units = mod ? (pathData?.modules.find((m) => m.id === mod)?.units ?? []) : [];
 
   const changeModule = (next: ModuleId) => {
     setMod(next);
@@ -91,7 +95,7 @@ export default function ExamSetup() {
   const maxXp = questions * EXAM.xpPerCorrect + EXAM.passBonusXp;
 
   const startExam = () => {
-    if (!enoughQuestions) return;
+    if (!enoughQuestions || !mod) return;
     navigate(
       buildExamHref({
         module: mod,
@@ -119,15 +123,17 @@ export default function ExamSetup() {
             <Icon name="chevronLeft" size={16} />
             {t('Zurück zum Training')}
           </Link>
-          <Segmented
-            value={mod}
-            onChange={changeModule}
-            options={MODULES.map((m) => ({
-              value: m,
-              label: MODULE_INFO[m].short,
-              color: moduleColor(m),
-            }))}
-          />
+          {mod && modules.length > 0 && (
+            <Segmented
+              value={mod}
+              onChange={changeModule}
+              options={modules.map((m) => ({
+                value: m.id,
+                label: moduleInfo(m.id).short,
+                color: moduleColor(m.id),
+              }))}
+            />
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -383,7 +389,7 @@ export default function ExamSetup() {
                               aria-hidden
                             />
                             <span style={{ color: moduleTextColor(ex.module) }}>
-                              {MODULE_INFO[ex.module].short}
+                              {moduleInfo(ex.module).short}
                             </span>
                           </Pill>
                           <span className="font-mono text-[14px] font-semibold text-ink">
