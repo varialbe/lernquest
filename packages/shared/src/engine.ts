@@ -147,6 +147,6 @@ export type UploadsResponse = z.infer<typeof UploadsResponse>;
 
 export const CreateUploadFields = z.object({
   moduleId: ModuleId,
-  rights: z.literal('true'),
+  rights: z.literal('true').optional(),
 });
 export type CreateUploadFields = z.infer<typeof CreateUploadFields>;

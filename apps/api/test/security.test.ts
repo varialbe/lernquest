@@ -30,6 +30,7 @@ const PUBLIC = new Set([
   'GET /api/newsletter/unsubscribe',
   'POST /api/newsletter/unsubscribe',
   'POST /api/live/:code/join',
+  'GET /api/join/:token',
   'POST /api/live/:code/answer',
   'GET /api/live/:code/state',
   'GET /api/live/:code/events',

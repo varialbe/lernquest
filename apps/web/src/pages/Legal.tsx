@@ -4,7 +4,7 @@ import { Icon } from '../components/icons.tsx';
 import { useLocale } from '../i18n/index.tsx';
 
 const OWNER = { name: 'Mateen Batt', street: 'Neustifter Straße 37', city: '80807 München', email: 'varialbe@varialbe.xyz' };
-const UPDATED = '16. Dezember 2026';
+const UPDATED = '17. Dezember 2026';
 
 /** © unten auf Login, Profil und den Rechtsseiten */
 export function Copyright({ className = '' }: { className?: string }) {
@@ -105,7 +105,7 @@ export function Datenschutz() {
       {locale === 'en' && (
         <section className="rounded-2xl border border-line bg-surface p-4">
           <H>English summary</H>
-          <p>LernQuest processes account details, learning progress and settings to provide the app. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. A running study timer is saved locally so it can continue after reloading; it is deleted when finished or discarded. You can change your language preference in your profile. The German version is legally binding.</p>
+          <p>LernQuest processes account details, learning progress and settings to provide the app. If you upload learning material, its content is sent to OpenAI for AI processing and stored in your knowledge space with the generated learning content. Members of that space can access the generated content. Uploads and their generated content remain stored until the space owner deletes the upload or subject. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. A running study timer is saved locally so it can continue after reloading; it is deleted when finished or discarded. You can change your language preference in your profile. The German version is legally binding.</p>
         </section>
       )}
       <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest (Web-App unter lernquest.app, lern.varialbe.xyz und mateenbatt.de/lernen sowie die iOS-App) verarbeitet, wozu und wie lange.</p>
@@ -219,8 +219,7 @@ export function Datenschutz() {
 
       <H>12. Erstellung der Lerninhalte</H>
       <p>
-        Aus Vorlesungsmitschriften und den dazugehörigen Folien werden Übungen, Karteikarten und Lernpfade mithilfe eines KI-Dienstes (OpenAI) erstellt und geprüft. Dabei werden <strong>keine</strong> Daten von Nutzerinnen und Nutzern übertragen. Technische Statusmeldungen zur Inhaltserstellung erhält nur der Betreiber
-        per Telegram, ebenfalls ohne Nutzerdaten.
+        Aus Vorlesungsmitschriften und den dazugehörigen Folien werden Übungen, Karteikarten und Lernpfade mithilfe eines KI-Dienstes (OpenAI) erstellt und geprüft. Zusätzlich können Besitzer eines Wissensbereichs eigene Lernmaterialien hochladen. Der Dateiinhalt wird zur Verarbeitung an OpenAI übermittelt und zusammen mit den daraus erstellten Lerninhalten im Wissensbereich gespeichert. Mitglieder dieses Bereichs können die daraus erstellten Lerninhalte sehen. Uploads und daraus erstellte Inhalte bleiben gespeichert, bis der Besitzer den Upload oder das Fach löscht. Technische Statusmeldungen zur Inhaltserstellung erhält nur der Betreiber per Telegram.
       </p>
 
       <H>13. Speicherdauer und Löschung</H>
