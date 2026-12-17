@@ -4,7 +4,7 @@ export type PresetId = 'lecture' | 'detour' | 'unreachable' | 'social';
 
 export interface GraphPreset {
   id: PresetId;
-  titleKey: 'Aus der Vorlesung' | 'Umweg' | 'Nicht erreichbar' | 'Kleines soziales Netzwerk';
+  titleKey: 'Standardgraph' | 'Umweg' | 'Nicht erreichbar' | 'Kleines soziales Netzwerk';
   subtitleKey:
     | 'Zwei kürzeste Wege von s nach t (Länge 2)'
     | 'Direkte Abzweigung führt in eine Sackgasse'
@@ -35,7 +35,7 @@ export const LECTURE_GRAPH: GraphData = {
 export const GRAPH_PRESETS: GraphPreset[] = [
   {
     id: 'lecture',
-    titleKey: 'Aus der Vorlesung',
+    titleKey: 'Standardgraph',
     subtitleKey: 'Zwei kürzeste Wege von s nach t (Länge 2)',
     graph: LECTURE_GRAPH,
   },

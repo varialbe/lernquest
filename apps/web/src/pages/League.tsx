@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { LEAGUES } from '@lernquest/shared';
+import { Link } from 'wouter';
+import { Icon } from '../components/icons.tsx';
 import { Page } from '../components/Shell.tsx';
-import { Spinner } from '../components/ui.tsx';
+import { EmptyState, Spinner } from '../components/ui.tsx';
 import { LeagueOverview, LeaderboardRow, PersonalStanding, RankingTabs, type RankingKind } from '../features/community/LeagueComponents.tsx';
 import { useCommunityT } from '../i18n/features/community.ts';
 import { useLocale } from '../i18n/index.tsx';
@@ -32,6 +34,7 @@ export default function League() {
   const countdown = useCountdown(data?.resetsAt);
   const tier = data?.league ? LEAGUES.indexOf(data.league as (typeof LEAGUES)[number]) : -1;
   const myEntry = data?.entries.find((entry) => entry.me);
+  const hasPeers = data?.entries.some((entry) => !entry.me) ?? false;
   const active = kind === 'league' ? activeLeagueEntries(data?.entries ?? []) : [];
   const podium = kind === 'league' ? leaguePodium(data?.entries ?? []) : null;
   const unit = kind === 'streak' ? t('Tage') : 'XP';
@@ -45,8 +48,22 @@ export default function League() {
       </div>
 
       <PersonalStanding kind={kind} title={data?.title ?? t('Deine Rangliste')} rank={myEntry?.rank} weekXp={me?.stats.weekXp ?? 0} locale={locale} />
-      <RankingTabs value={kind} onChange={setKind} modules={me?.modules} />
-      {isLoading && <Spinner label={t('Rangliste wird geladen …')} />}
+      {data && !hasPeers ? (
+        <EmptyState
+          className="mt-4"
+          icon={<Icon name="users" size={23} />}
+          title={t('Noch keine Mitlernenden in deiner Rangliste')}
+          description={t('Die Liga zeigt nur Personen, mit denen du mindestens einen Wissensbereich teilst.')}
+          action={(
+            <Link href="/bereich" className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-line bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary">
+              {t('Wissensbereich öffnen')} <Icon name="arrowRight" size={16} />
+            </Link>
+          )}
+        />
+      ) : (
+        <>
+          <RankingTabs value={kind} onChange={setKind} modules={me?.modules} />
+          {isLoading && <Spinner label={t('Rangliste wird geladen …')} />}
 
       {kind === 'league' && data?.league && (
         <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(300px,0.9fr)_minmax(0,1.1fr)]">
@@ -80,7 +97,7 @@ export default function League() {
         </div>
       )}
 
-      {kind !== 'league' && data && (
+          {kind !== 'league' && data && (
         <section className="mt-4" aria-labelledby="ranking-table-title">
           <h2 id="ranking-table-title" className="mb-2 px-0.5 font-display text-lg font-semibold">{translateGameText(data.title, locale)}</h2>
           {data.entries.length > 0 ? (
@@ -89,6 +106,8 @@ export default function League() {
             <div className="rounded-[14px] border border-dashed border-line-strong bg-surface px-4 py-6 text-center text-sm text-muted">{t('Hier gibt es noch keine Einträge.')}</div>
           )}
         </section>
+          )}
+        </>
       )}
     </Page>
   );

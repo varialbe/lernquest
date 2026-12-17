@@ -1,4 +1,4 @@
-/** Kürzt das wiederholte Praxis-Präfix und den Vorlesungstitel aus einem Leveltitel. */
+/** Kürzt das wiederholte Praxis-Präfix und den Kapiteltitel aus einem Leveltitel. */
 export function shortPracticeTitle(title: string, unitTitle: string): string {
   let short = title.trim().replace(/^(?:praxis|real-world practice)\s*[:–—-]\s*/i, '');
   if (unitTitle.trim()) {

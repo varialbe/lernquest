@@ -10,13 +10,13 @@ import type { IndexedSearchDoc, SearchDocKind, SearchIndex } from './engine.ts';
  * [
  *   {
  *     "id": "ds-15-k19",
- *     "module": "DS",
+ *     "module": "XKQPWMNB",
  *     "term": "Distanz",
  *     "kind": "entry",
  *     "entryKind": "definition",
- *     "lecture": "VO 15 · Graphen",
- *     "href": "/wissen?m=DS&e=ds-15-k19",
- *     "graphHref": "/wissen?m=DS&view=graph&e=ds-15-k19",
+ *     "lecture": "Kapitel 15 · Graphen",
+ *     "href": "/wissen?m=XKQPWMNB&e=xkqpwmnb-15-k19",
+ *     "graphHref": "/wissen?m=XKQPWMNB&view=graph&e=xkqpwmnb-15-k19",
  *     "at": 1765840000000
  *   }
  * ]
@@ -41,7 +41,7 @@ export type RecentSearchEntry = {
   at: number;
 };
 
-const VALID_KINDS = new Set<SearchDocKind>(['entry', 'lecture', 'level', 'lab', 'page']);
+const VALID_KINDS = new Set<SearchDocKind>(['entry', 'lecture', 'level', 'page']);
 
 function readJsonArray(key: string): unknown[] {
   try {
@@ -105,6 +105,7 @@ export function loadRecentSearchEntries(index?: SearchIndex): RecentSearchEntry[
 
     if (!raw || typeof raw !== 'object') return;
     const obj = raw as Record<string, unknown>;
+    if (obj.kind === 'lab') return;
     const rawId = typeof obj.id === 'string' ? obj.id.trim() : '';
     if (!rawId) return;
     const at = typeof obj.at === 'number' && Number.isFinite(obj.at) ? obj.at : fallbackTimestamp;
@@ -174,6 +175,7 @@ export function recordRecentSearchEntry(doc: IndexedSearchDoc, now = Date.now())
   for (const raw of existing) {
     if (!raw || typeof raw !== 'object') continue;
     const obj = raw as Record<string, unknown>;
+    if (obj.kind === 'lab') continue;
     if (typeof obj.id !== 'string' || obj.id === doc.itemId) continue;
     if (typeof obj.term !== 'string' || typeof obj.href !== 'string') continue;
     cleaned.push({

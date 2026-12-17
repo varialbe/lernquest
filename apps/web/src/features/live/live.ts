@@ -1,8 +1,6 @@
 import { isCorrect, type LiveQuestion, type LiveResult, type QuestionContext } from '@lernquest/shared';
 import { analyzeGraph, parseMermaidGraph, type GraphAnalysis, type GraphData, type GraphNode } from '../graphlab/graph.ts';
 
-export const PRESET_SHORTEST_PATH_ID = 'ds-15-l3-q07';
-export const PRESET_SHORTEST_PATH_LEVEL = 'ds-15-l3';
 export const DEFAULT_DURATION_SEC = 20;
 export const DURATION_OPTIONS = [15, 20, 30, 45, 60] as const;
 export const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;

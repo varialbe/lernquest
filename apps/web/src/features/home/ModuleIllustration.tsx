@@ -12,6 +12,16 @@ export function ModuleIllustration({ module, className = '' }: { module: ModuleI
   const soft = `color-mix(in oklab, ${accent} 16%, var(--c-surface-2))`;
   const arrowMutedId = `mod-arrow-muted-${module}`;
   const arrowAccentId = `mod-arrow-accent-${module}`;
+  const seed = Array.from(module).reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 7);
+  const layouts = [
+    [{ x: 38, y: 52 }, { x: 118, y: 33 }, { x: 99, y: 100 }, { x: 180, y: 66 }],
+    [{ x: 44, y: 37 }, { x: 92, y: 86 }, { x: 148, y: 41 }, { x: 177, y: 98 }],
+    [{ x: 42, y: 96 }, { x: 84, y: 42 }, { x: 138, y: 92 }, { x: 179, y: 44 }],
+    [{ x: 43, y: 65 }, { x: 91, y: 35 }, { x: 137, y: 101 }, { x: 178, y: 62 }],
+  ] as const;
+  const points = layouts[seed % layouts.length]!;
+  const edges = seed % 2 === 0 ? [[0, 1], [1, 3], [0, 2], [2, 3]] : [[0, 2], [2, 1], [1, 3], [0, 3]];
+  const activeMask = 5 | ((seed >>> 3) & 10);
 
   return (
     <svg
@@ -30,38 +40,41 @@ export function ModuleIllustration({ module, className = '' }: { module: ModuleI
 
       <rect x="1" y="1" width="218" height="130" rx="12" fill="var(--c-surface-2)" stroke="var(--c-border)" strokeWidth="1" />
 
-      <line x1="48" y1="62" x2="86" y2="92" stroke="var(--c-border-strong)" strokeWidth="1.75" markerEnd={`url(#${arrowMutedId})`} />
-      <line x1="114" y1="46" x2="102" y2="85" stroke="var(--c-border-strong)" strokeWidth="1.75" markerEnd={`url(#${arrowMutedId})`} />
-      <line x1="115" y1="98" x2="165" y2="74" stroke="var(--c-border-strong)" strokeWidth="1.75" markerEnd={`url(#${arrowMutedId})`} />
+      {edges.map(([from, to], index) => {
+        const a = points[from]!;
+        const b = points[to]!;
+        return <line key={`${from}-${to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--c-border-strong)" strokeWidth="1.75" markerEnd={`url(#${arrowMutedId})`} opacity={index === seed % edges.length ? 0.45 : 1} />;
+      })}
 
       <motion.g
         animate={reduced ? undefined : { opacity: [0.72, 1, 0.72] }}
         transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
       >
-        <line x1="50" y1="48" x2="100" y2="36" stroke={accent} strokeWidth="2.2" markerEnd={`url(#${arrowAccentId})`} />
-        <line x1="131" y1="38" x2="168" y2="57" stroke={accent} strokeWidth="2.2" markerEnd={`url(#${arrowAccentId})`} />
+        {edges.slice(0, 2).map(([from, to]) => {
+          const a = points[from]!;
+          const b = points[to]!;
+          return <line key={`${from}-${to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={accent} strokeWidth="2.2" markerEnd={`url(#${arrowAccentId})`} />;
+        })}
       </motion.g>
 
       {!reduced && (
         <motion.circle
-          cx="118"
-          cy="33"
+          cx={points[seed % points.length]!.x}
+          cy={points[seed % points.length]!.y}
           r="17"
           fill="none"
           stroke={accent}
           strokeWidth="1.5"
           animate={{ scale: [0.92, 1.12, 0.92], opacity: [0.45, 0.12, 0.45] }}
           transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ transformOrigin: '118px 33px' }}
+          style={{ transformOrigin: `${points[seed % points.length]!.x}px ${points[seed % points.length]!.y}px` }}
         />
       )}
 
-      {[
-        { x: 38, y: 52, label: 'v₁', active: true },
-        { x: 118, y: 33, label: 'v₂', active: true },
-        { x: 99, y: 100, label: 'v₃', active: false },
-        { x: 180, y: 66, label: 'v₄', active: true },
-      ].map((n) => (
+      {points.map((point, index) => {
+        const active = Boolean(activeMask & (1 << index));
+        const n = { ...point, label: String(index + 1), active };
+        return (
         <g key={n.label}>
           <circle
             cx={n.x}
@@ -83,7 +96,8 @@ export function ModuleIllustration({ module, className = '' }: { module: ModuleI
             {n.label}
           </text>
         </g>
-      ))}
+        );
+      })}
     </svg>
   );
 }

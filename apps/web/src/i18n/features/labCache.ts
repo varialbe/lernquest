@@ -2,7 +2,7 @@ import { createFeatureT } from '../feature.ts';
 
 const en = {
   'Cache-Labor': 'Cache lab',
-  'ERA · Speicherhierarchie': 'ERA · Memory hierarchy',
+  Speicherhierarchie: 'Memory hierarchy',
   'Cache-Zugriffe nachvollziehen': 'Follow cache accesses',
   'Cache-Adresszerlegung': 'Cache address breakdown',
   'Konfiguration': 'Configuration',

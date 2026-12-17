@@ -1,11 +1,13 @@
 import type { DiscoverItem, ModuleId, UserModuleDto } from '@lernquest/shared';
-import { moduleInfo } from '@lernquest/shared';
+import { moduleInfo, type EngineStatus } from '@lernquest/shared';
 import { Link } from 'wouter';
 import { Icon } from '../../components/icons.tsx';
 import { MathText } from '../../components/MathText.tsx';
 import { Segmented } from '../../components/ui.tsx';
 import { moduleColor, moduleTextColor } from '../../lib/theme.ts';
 import { useLabsHubT } from '../../i18n/features/labsHub.ts';
+import { ContentEmptyState } from '../content/ContentEmptyState.tsx';
+import { useContentT } from '../../i18n/features/content.ts';
 import { shortPracticeTitle } from './practiceTitle.ts';
 
 export function PracticeSection({
@@ -16,6 +18,7 @@ export function PracticeSection({
   isLoading,
   isError,
   onRetry,
+  engine,
 }: {
   modules: UserModuleDto[];
   selectedModule: ModuleId | null;
@@ -24,8 +27,10 @@ export function PracticeSection({
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  engine?: EngineStatus;
 }) {
   const t = useLabsHubT();
+  const contentT = useContentT();
 
   return (
     <section id="praxis" className="scroll-mt-24 pt-4 sm:pt-7" aria-labelledby="practice-heading">
@@ -33,16 +38,18 @@ export function PracticeSection({
         <div>
           <p className="mb-1 hidden font-mono text-xs font-semibold tracking-wide text-muted sm:block">{t('ANWENDEN')}</p>
           <h2 id="practice-heading" className="font-display text-2xl font-bold tracking-tight text-ink">{t('Praxislevel')}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-5 text-muted">{t('Wende Ideen aus den Vorlesungen in Alltagsszenarien an.')}</p>
+          <p className="mt-1 max-w-2xl text-sm leading-5 text-muted">{t('Wende Inhalte aus deinen Fächern in Alltagsszenarien an.')}</p>
         </div>
         {modules.length > 0 && selectedModule && (
           <Segmented
             value={selectedModule}
             onChange={onSelectModule}
+            ariaLabel={t('Fach auswählen')}
             className="max-w-full"
             options={modules.map((module) => ({
               value: module.id,
               label: moduleInfo(module.id).short,
+              ariaLabel: moduleInfo(module.id).name,
               color: moduleColor(module.id),
             }))}
           />
@@ -65,13 +72,13 @@ export function PracticeSection({
       )}
 
       {!isLoading && !isError && items.length === 0 && (
-        <div className="mt-4 rounded-[14px] border border-dashed border-line-strong bg-surface px-5 py-8 text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-surface-2 text-muted">
-            <Icon name="flask" size={21} />
-          </div>
-          <h3 className="mt-3 font-display text-lg font-semibold text-ink">{t('Hier gibt es noch keine Praxislevel.')}</h3>
-          <p className="mx-auto mt-1 max-w-lg text-sm leading-5 text-muted">{t('Wähle ein anderes Modul oder erkunde eines der Experimente oben.')}</p>
-        </div>
+        <ContentEmptyState
+          className="mt-4"
+          icon={<Icon name="sparkle" size={22} />}
+          title={contentT('Noch keine Praxis-Level in diesem Fach')}
+          description={contentT('Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.')}
+          engine={engine}
+        />
       )}
 
       {!isLoading && !isError && items.length > 0 && (
@@ -107,7 +114,7 @@ export function PracticeSection({
             {item.isNew && <span className="rounded-full border border-primary/20 bg-primary-soft px-2 py-0.5 text-[13px] font-semibold text-primary-text">{t('Neu')}</span>}
           </div>
           <p className="mt-1 truncate text-[13px] leading-5 text-muted">
-            {t('Vorlesung {number}', { number: item.unitNumber })} · <MathText text={item.unitTitle} />
+            {t('Kapitel {number}', { number: item.unitNumber })} · <MathText text={item.unitTitle} />
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-5">
             {locked ? (

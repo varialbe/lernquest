@@ -1,6 +1,6 @@
 import type { MotifId } from './logic.ts';
 
-/** Kompaktes fachliches SVG-Motiv je Vorlesungsthema (12 technische Motive, ohne feste Hex-Farben). */
+/** Kompaktes fachliches SVG-Motiv je Kapitelthema (12 technische Motive, ohne feste Hex-Farben). */
 export function UnitMotif({
   motif,
   accentColor,

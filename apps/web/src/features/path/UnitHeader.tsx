@@ -56,7 +56,7 @@ export function UnitHeader({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {isCurrent && (
-              <Pill tone={mod.toLowerCase() as 'ds' | 'eip' | 'era'}>
+              <Pill tone="primary">
                 {t('Aktuell')}
               </Pill>
             )}
@@ -100,8 +100,8 @@ export function UnitHeader({
           type="button"
           onClick={onToggleExpand}
           aria-expanded={expanded}
-          aria-label={expanded ? t('Vorlesung einklappen') : t('Vorlesung aufklappen')}
-          title={expanded ? t('Vorlesung einklappen') : t('Vorlesung aufklappen')}
+          aria-label={expanded ? t('Kapitel einklappen') : t('Kapitel aufklappen')}
+          title={expanded ? t('Kapitel einklappen') : t('Kapitel aufklappen')}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-surface-2/60 text-muted transition-colors hover:border-line-strong hover:text-ink"
         >
           <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={18} />

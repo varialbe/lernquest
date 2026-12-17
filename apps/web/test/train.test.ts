@@ -159,8 +159,8 @@ describe('exam result helpers & i18n', () => {
     expect(trainText('{correct} von {answered} richtig — gezielt nachschärfen', { correct: 3, answered: 4 }, 'en')).toBe(
       '3 of 4 right — sharpen this concept',
     );
-    expect(examText('Schwerpunkt: Vorlesung {n} ({title}) — {wrong} von {total} falsch.', { n: 2, title: 'Graphen', wrong: 3, total: 5 }, 'en')).toBe(
-      'Focus area: Lecture 2 (Graphen) — 3 of 5 missed.',
+    expect(examText('Schwerpunkt: Kapitel {n} ({title}) — {wrong} von {total} falsch.', { n: 2, title: 'Graphen', wrong: 3, total: 5 }, 'en')).toBe(
+      'Focus area: Unit 2 (Graphen) — 3 of 5 missed.',
     );
   });
 });

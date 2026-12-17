@@ -122,7 +122,7 @@ export function moduleFromQuestionId(questionId: string): ModuleId | null {
   return prefix && MODULE_ID_RE.test(prefix) ? prefix : null;
 }
 
-/** Extrahiert Modul, Vorlesungsnummer und Abschnitt aus `q.source` ohne externe URLs. */
+/** Extrahiert Modul, Kapitelnummer und Abschnitt aus `q.source` ohne externe URLs. */
 export function parseQuestionSource(q: Pick<Question, 'id' | 'source'>): ParsedSource {
   const file = q.source.file;
   const fromId = moduleFromQuestionId(q.id);
@@ -134,7 +134,7 @@ export function parseQuestionSource(q: Pick<Question, 'id' | 'source'>): ParsedS
   const unitId = module && lectureNumber ? `${module.toLowerCase()}-${String(lectureNumber).padStart(2, '0')}` : null;
 
   const baseName = file.split('/').pop()?.replace(/\.md$/i, '') ?? file;
-  const fallbackLabel = baseName.replace(/^(Diskrete Strukturen|Einführung in die Rechnerarchitektur|EIP)\s*/i, '').trim() || baseName;
+  const fallbackLabel = baseName.trim() || baseName;
 
   return {
     module,
@@ -170,7 +170,7 @@ export function findMatchingKnowledgeEntry(
       const conceptKeys = q.concepts.map(normMatchText).filter(Boolean);
       const headingKey = parsed.heading ? normMatchText(parsed.heading) : '';
 
-      // 1. Exakter oder enthaltender Konzepttreffer in dieser Vorlesung
+      // 1. Exakter oder enthaltender Konzepttreffer in dieser Kapitel
       for (const ck of conceptKeys) {
         const hit = unit.entries.find((e) => {
           const term = normMatchText(e.term);
@@ -190,7 +190,7 @@ export function findMatchingKnowledgeEntry(
     }
   }
 
-  // 3. Fallback über Foundations-Konzepte aus derselben Vorlesung
+  // 3. Fallback über Foundations-Konzepte aus derselben Kapitel
   if (foundations && parsed.lectureNumber !== null) {
     const sameLecture = foundations.entries.find(
       (e) => e.relation === 'concept' && e.unitNumber === parsed.lectureNumber,

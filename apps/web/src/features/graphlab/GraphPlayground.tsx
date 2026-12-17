@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../components/icons.tsx';
 import { useLabGraphT } from '../../i18n/features/labGraph.ts';
 import { sfx } from '../../lib/sound.ts';
-import { moduleColor } from '../../lib/theme.ts';
 import { AdjacencyMatrix } from './AdjacencyMatrix.tsx';
 import { GraphCanvas, type ExploreTool } from './GraphCanvas.tsx';
 import {
@@ -66,7 +65,7 @@ function ToolGlyph({ kind }: { kind: 'cursor' | 'edge' | 'plus' | 'undo' | 'redo
 }
 
 /**
- * Interactive DS Graph Playground supporting Explore (live editing, BFS,
+ * Interactive graph playground supporting Explore (live editing, BFS,
  * shortest paths, synchronized adjacency matrix) and Task (guided shortest-path check).
  */
 export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolved }: GraphPlaygroundProps) {
@@ -390,7 +389,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
   const taskEdgeCount = Math.max(0, userPath.length - 1);
   const startLbl = nodeLabel(activeGraph.startId);
   const targetLbl = nodeLabel(activeGraph.targetId);
-  const dsAccent = 'var(--c-ds)';
+  const accent = 'var(--c-primary)';
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -419,7 +418,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
                 className={`rounded-[8px] px-3 py-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   active ? 'text-on-primary' : 'text-muted hover:text-ink'
                 }`}
-                style={active ? { backgroundColor: dsAccent } : undefined}
+                style={active ? { backgroundColor: accent } : undefined}
               >
                 {m === 'explore' ? t('Erkunden') : t('Aufgabe')}
               </button>
@@ -467,7 +466,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
             hoveredEdgeId={hoveredEdgeId}
             hoveredPair={hoveredPair}
             bfsStep={mode === 'explore' ? bfsStep : null}
-            ariaLabel={t('DS Graph-Labor')}
+            ariaLabel={t('Graph-Labor')}
             labels={{
               start: t('Start'),
               target: t('Ziel'),

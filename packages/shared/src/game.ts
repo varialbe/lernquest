@@ -65,7 +65,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'theme:candy', category: 'theme', name: 'Zuckerwatte', price: 120, description: 'Pink & verspielt.', color: '#ec4899' },
   { id: 'frame:gold', category: 'frame', name: 'Goldrahmen', price: 100, description: 'Glänzt im Leaderboard.', color: '#f5b301' },
   { id: 'frame:rainbow', category: 'frame', name: 'Regenbogen', price: 160, description: 'Alle Farben auf einmal.', color: '#a855f7' },
-  { id: 'frame:circuit', category: 'frame', name: 'Platine', price: 140, description: 'Für echte ERA-Fans.', color: '#22c55e' },
+  { id: 'frame:circuit', category: 'frame', name: 'Platine', price: 140, description: 'Für Technikfans.', color: '#22c55e' },
 ];
 export const THEMES: Record<string, { name: string; primary: string; primaryDark: string }> = {
   default: { name: 'LernQuest', primary: '#6346f2', primaryDark: '#4d32d1' },

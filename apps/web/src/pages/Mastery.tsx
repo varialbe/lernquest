@@ -11,6 +11,8 @@ import { groupMasteryByLecture, type MasteryFilter, type MasteryStatus } from '.
 import { knowledgeHref } from '../lib/knowledge.ts';
 import { savedModule, useMastery, useMe, usePath } from '../lib/queries.ts';
 import { moduleColor } from '../lib/theme.ts';
+import { ContentEmptyState } from '../features/content/ContentEmptyState.tsx';
+import { useContentT } from '../i18n/features/content.ts';
 
 const STATUS_STYLE: Record<MasteryStatus, { bar: string; tone: 'error' | 'success' | 'neutral' }> = {
   uncertain: { bar: 'var(--c-error)', tone: 'error' },
@@ -18,9 +20,10 @@ const STATUS_STYLE: Record<MasteryStatus, { bar: string; tone: 'error' | 'succes
   untested: { bar: 'var(--c-muted)', tone: 'neutral' },
 };
 
-/** Kompetenzübersicht: nach Vorlesung gruppiert, Filter unsicher/sicher/ungetestet, direkt üben + Wissen-Link. */
+/** Kompetenzübersicht: nach Kapitel gruppiert, Filter unsicher/sicher/ungetestet, direkt üben + Wissen-Link. */
 export default function Mastery() {
   const t = useTrainT();
+  const contentT = useContentT();
   const { locale } = useLocale();
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -66,6 +69,19 @@ export default function Mastery() {
 
   const isLoading = masteryLoading || pathLoading;
 
+  if (me && modules.length === 0) {
+    return (
+      <Page width="wide" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Kompetenzübersicht')}</h1>}>
+        <ContentEmptyState
+          icon={<Icon name="book" size={22} />}
+          title={contentT('Noch kein Fach vorhanden')}
+          description={contentT('Dein Wissensbereich ist leer. Lege ein Fach an, damit hier Lerninhalte erscheinen.')}
+          engine={me.engine}
+        />
+      </Page>
+    );
+  }
+
   return (
     <Page
       width="wide"
@@ -83,16 +99,18 @@ export default function Mastery() {
               {t('Zurück zum Training')}
             </Link>
             <p className="mt-0.5 text-[14px] text-muted">
-              {t('Nach Vorlesung gruppiert — direkt üben oder im Wissen nachschlagen')}
+              {t('Nach Kapiteln gruppiert — direkt üben oder im Wissen nachschlagen')}
             </p>
           </div>
           {mod && modules.length > 0 && (
             <Segmented
               value={mod}
               onChange={changeModule}
+              ariaLabel={t('Fach auswählen')}
               options={modules.map((m) => ({
                 value: m.id,
                 label: moduleInfo(m.id).short,
+                ariaLabel: moduleInfo(m.id).name,
                 color: moduleColor(m.id),
               }))}
             />
@@ -129,10 +147,20 @@ export default function Mastery() {
         {isLoading && <Spinner />}
 
         {!isLoading && totals.all === 0 && (
-          <EmptyState
-            icon={<Icon name="book" size={22} />}
-            title={t('Noch keine Konzepte für {module} vorhanden.', { module: mod ? moduleInfo(mod).short : '' })}
-          />
+          modUnits.length === 0 ? (
+            <ContentEmptyState
+              icon={<Icon name="book" size={22} />}
+              title={contentT('Noch keine Units in diesem Fach')}
+              description={contentT('Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.')}
+              engine={me?.engine}
+            />
+          ) : (
+            <EmptyState
+              icon={<Icon name="book" size={22} />}
+              title={t('Noch keine Konzepte für {module} vorhanden.', { module: mod ? moduleInfo(mod).name : '' })}
+              description={t('Deine ersten Antworten zeigen hier sichere, unsichere und noch ungeprüfte Konzepte.')}
+            />
+          )
         )}
 
         {!isLoading && totals.all > 0 && visibleGroups.length === 0 && (
@@ -148,7 +176,7 @@ export default function Mastery() {
           />
         )}
 
-        {/* Vorlesungsgruppen */}
+        {/* Kapitelgruppen */}
         {!isLoading && visibleGroups.length > 0 && (
           <div className="space-y-4">
             {visibleGroups.map((group) => (
@@ -161,7 +189,7 @@ export default function Mastery() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-muted">
-                        {t('VO {n}', { n: group.unitNumber })}
+                        {t('Kapitel {n}', { n: group.unitNumber })}
                       </span>
                       {group.counts.uncertain > 0 && (
                         <Pill tone="error" className="font-mono">
@@ -184,7 +212,7 @@ export default function Mastery() {
                     className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface-2 px-3 text-sm font-semibold text-ink transition-colors hover:border-primary/40 hover:text-primary-text"
                   >
                     <Icon name="play" size={14} />
-                    <span>{t('Vorlesung üben')}</span>
+                    <span>{t('Kapitel üben')}</span>
                   </Link>
                 </div>
 
@@ -192,7 +220,7 @@ export default function Mastery() {
                   {group.items.map((item) => {
                     const style = STATUS_STYLE[item.status];
                     const pct = Math.round(item.score * 100);
-                    // Bei getaggten Konzepten in Deutsch gezielt nach Konzept filtern; sonst sicher nach Vorlesung
+                    // Bei getaggten Konzepten in Deutsch gezielt nach Konzept filtern; sonst sicher nach Kapitel
                       const practiceHref =
                         item.answered > 0 && locale === 'de'
                           ? `/custom?module=${mod ?? ''}&units=${encodeURIComponent(item.unitId)}&concepts=${encodeURIComponent(item.concept)}&count=10`

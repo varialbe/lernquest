@@ -1,7 +1,7 @@
 import type { KnowledgeKind, ModuleId } from '@lernquest/shared';
 import { damerauDistanceBounded, normalizeSearchText, tokenizeNormalized } from './normalize.ts';
 
-export type SearchDocKind = 'entry' | 'lecture' | 'level' | 'lab' | 'page';
+export type SearchDocKind = 'entry' | 'lecture' | 'level' | 'page';
 
 export type SearchDocInput = {
   id: string;
@@ -44,7 +44,6 @@ export type SearchHit = {
 
 const KIND_PRIORITY: Record<SearchDocKind, number> = {
   entry: 0,
-  lab: 1,
   page: 2,
   lecture: 3,
   level: 4,
@@ -188,7 +187,7 @@ function scoreDoc(
     return 20_000 + contiguousBonus - lenPenalty;
   }
 
-  // 5. Treffer über Titel + Unterzeile (Vorlesung/Modul/Keywords) + Textkörper
+  // 5. Treffer über Titel + Unterzeile (Kapitel/Modul/Keywords) + Textkörper
   let directMatches = 0;
   let titleTokenScore = 0;
   let subtitleTokenScore = 0;

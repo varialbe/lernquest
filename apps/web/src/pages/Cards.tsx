@@ -7,7 +7,7 @@ import { Icon } from '../components/icons.tsx';
 import { MathText } from '../components/MathText.tsx';
 import { Mascot } from '../components/Pet.tsx';
 import { Page } from '../components/Shell.tsx';
-import { Button, EmptyState, ProgressBar, Spinner } from '../components/ui.tsx';
+import { Button, ProgressBar, Spinner } from '../components/ui.tsx';
 import { CardSetup } from '../features/cards/CardSetup.tsx';
 import { FlashCard } from '../features/cards/FlashCard.tsx';
 import { cardSessionHref, getCardCounts, parseCardRound, restoreCardQueue, type CardRoundProgress } from '../features/cards/cardModel.ts';
@@ -19,6 +19,9 @@ import { api } from '../lib/api.ts';
 import { savedModule, useCardsOverview, useMe } from '../lib/queries.ts';
 import { sfx } from '../lib/sound.ts';
 import { moduleColor } from '../lib/theme.ts';
+import { ContentEmptyState } from '../features/content/ContentEmptyState.tsx';
+import { ModuleContentEmptyState } from '../features/content/ModuleContentEmptyState.tsx';
+import { useContentT } from '../i18n/features/content.ts';
 
 type Card = CardSession['cards'][number];
 type ReviewResult = { box: number; dueDay: string };
@@ -30,6 +33,7 @@ const emptyRoundProgress = (): CardRoundProgress => ({
 export default function Cards() {
   const pageT = usePageT();
   const t = useCardsT();
+  const contentT = useContentT();
   const shellT = useShellT();
   const { locale } = useLocale();
   const search = useSearch();
@@ -262,6 +266,36 @@ export default function Cards() {
     ? new Intl.DateTimeFormat(dateLocale, { dateStyle: 'long', timeZone: 'Europe/Berlin' }).format(new Date(`${nextDueDay}T12:00:00`))
     : null;
 
+  if (me && availableModules.length === 0) {
+    return (
+      <Page title={<Link href="/train" className="flex items-center gap-1 text-xl font-bold"><Icon name="chevronLeft" /> {pageT('Karteikarten')}</Link>}>
+        <ContentEmptyState
+          icon={<Icon name="cards" size={24} />}
+          title={contentT('Noch kein Fach vorhanden')}
+          description={contentT('Dein Wissensbereich ist leer. Lege ein Fach an, damit hier Lerninhalte erscheinen.')}
+          engine={me.engine}
+        />
+      </Page>
+    );
+  }
+
+  const hasKnowledgeEntries = knowledge?.units.some((item) => item.entries.length > 0) ?? false;
+  if (me && mod && knowledge && !knowledgeLoading && !hasKnowledgeEntries) {
+    return (
+      <Page title={<Link href="/train" className="flex items-center gap-1 text-xl font-bold"><Icon name="chevronLeft" /> {pageT('Karteikarten')}</Link>}>
+        <ModuleContentEmptyState
+          modules={availableModules}
+          selectedModule={mod}
+          onSelectModule={selectModule}
+          icon={<Icon name="cards" size={24} />}
+          title={contentT(knowledge.units.length ? 'Wissen wird noch aufgebaut' : 'Noch keine Units in diesem Fach')}
+          description={contentT('Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.')}
+          engine={me.engine}
+        />
+      </Page>
+    );
+  }
+
   if (activeRound && card && session) {
     return (
       <div className="min-h-dvh bg-bg text-ink">
@@ -395,18 +429,6 @@ export default function Cards() {
             <Button className="mt-4" variant="secondary" onClick={backToSetup}>{t('Zur Übersicht')}</Button>
           </div>
         ) : <div className="py-16"><Spinner label={t('Karten werden geladen …')} /></div>}
-      </Page>
-    );
-  }
-
-  if (me && availableModules.length === 0) {
-    return (
-      <Page title={<Link href="/train" className="flex items-center gap-1 text-xl font-bold"><Icon name="chevronLeft" /> {pageT('Karteikarten')}</Link>}>
-        <EmptyState
-          icon={<Icon name="cards" size={24} />}
-          title={t('Noch keine Module vorhanden')}
-          description={t('Sobald ein Modul angelegt wurde, stehen hier Karteikarten bereit.')}
-        />
       </Page>
     );
   }

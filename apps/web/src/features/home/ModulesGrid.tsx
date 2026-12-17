@@ -29,7 +29,7 @@ export function ModulesGrid({
   };
 
   return (
-    <section aria-label={t('Meine Module')}>
+    <section aria-label={t('Meine Fächer')}>
       <SectionTitle
         className="mt-5"
         action={
@@ -42,7 +42,7 @@ export function ModulesGrid({
           </Link>
         }
       >
-        {t('Meine Module')}
+        {t('Meine Fächer')}
       </SectionTitle>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -84,11 +84,11 @@ export function ModulesGrid({
                   <span className="min-w-0 truncate">
                     {m.currentUnit ? (
                       <>
-                        {t('Vorlesung {number}', { number: m.currentUnit.number })}:{' '}
+                        {t('Kapitel {number}', { number: m.currentUnit.number })}:{' '}
                         <MathText text={m.currentUnit.title} />
                       </>
                     ) : (
-                      t('Noch keine Vorlesungen')
+                      t('Noch keine Kapitel')
                     )}
                   </span>
                   <Icon name="chevronRight" size={15} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />

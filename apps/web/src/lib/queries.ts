@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { registeredModuleIds, setModuleInfo, type CardsOverview, type DuelsResponse, type LeaderboardResponse, type MasteryResponse, type MeResponse, type ModuleId, type PathResponse, type ProfileResponse, type QuestsResponse, type ShopItem } from '@lernquest/shared';
+import { registeredModuleIds, setModuleInfo, type CardsOverview, type DuelsResponse, type LeaderboardResponse, type MasteryResponse, type MeResponse, type ModuleId, type PathResponse, type ProfileResponse, type QuestsResponse, type ShopItem, type SpacesResponse } from '@lernquest/shared';
 import { api } from './api.ts';
 
 export const useMe = (enabled = true) =>
@@ -23,6 +23,7 @@ export const useMastery = () => useQuery({ queryKey: ['mastery'], queryFn: () =>
 export const useQuests = () => useQuery({ queryKey: ['quests'], queryFn: () => api<QuestsResponse>('/api/quests'), staleTime: 15_000 });
 export const useCardsOverview = () => useQuery({ queryKey: ['cards'], queryFn: () => api<CardsOverview>('/api/cards'), staleTime: 30_000 });
 export const useDuels = () => useQuery({ queryKey: ['duels'], queryFn: () => api<DuelsResponse>('/api/duels'), staleTime: 10_000, refetchInterval: 60_000 });
+export const useSpaces = (enabled = true) => useQuery({ queryKey: ['spaces'], queryFn: () => api<SpacesResponse>('/api/spaces'), enabled, staleTime: 60_000 });
 
 /** Modul-Auswahl, über Seiten hinweg gemerkt (null, falls noch kein Fach vorhanden). */
 export const savedModule = (modules?: readonly { id: ModuleId }[]): ModuleId | null => {

@@ -1,6 +1,7 @@
 import { createFeatureT } from '../feature.ts';
 
 const en = {
+  'Fach auswählen': 'Choose a subject',
   // Ansichten & Navigation
   'Bibliothek': 'Library',
   'Wissensgraph': 'Knowledge Graph',
@@ -10,11 +11,10 @@ const en = {
   'Zurück zur Liste': 'Back to list',
   'Ansicht wählen': 'Choose view',
 
-  // Bibliothek: Vorlesungen, Suche, Filter, Listen
-  'Vorlesungen': 'Lectures',
-  'Vorlesungen filtern …': 'Filter lectures …',
-  'Alle Vorlesungen': 'All lectures',
-  'Keine passende Vorlesung.': 'No matching lecture.',
+  // Bibliothek: Kapitel, Suche, Filter, Listen
+  'Kapitel filtern …': 'Filter units …',
+  'Alle Kapitel': 'All units',
+  'Kein passendes Kapitel.': 'No matching unit.',
   '{count} Begriffe': '{count} concepts',
   '{count} Begriff': '{count} concept',
   'Alle': 'All',
@@ -23,8 +23,8 @@ const en = {
   'Keine Lesezeichen gespeichert.': 'No bookmarks saved yet.',
   'Noch keine Einträge angesehen.': 'No entries viewed yet.',
   'Wähle einen Begriff aus der Liste': 'Select a concept from the list',
-  'Klicke links auf eine Vorlesung oder suche einen Begriff, um Erklärung, Beispiele, Voraussetzungen und Übungsfragen zu sehen.':
-    'Pick a lecture on the left or search for a concept to inspect its explanation, examples, prerequisites, and practice questions.',
+  'Klicke links auf ein Kapitel oder suche einen Begriff, um Erklärung, Beispiele, Voraussetzungen und Übungsfragen zu sehen.':
+    'Pick a unit on the left or search for a concept to inspect its explanation, examples, prerequisites, and practice questions.',
   '{count} Begriffe in {module} durchsuchen …': 'Search {count} concepts in {module} …',
   'Begriff suchen …': 'Search concept …',
   'Suche leeren': 'Clear search',
@@ -33,20 +33,20 @@ const en = {
   'Nichts gefunden für „{q}“.': 'Nothing found for “{q}”.',
   'Sortieren': 'Sort',
   'Sortieren nach': 'Sort by',
-  'Vorlesung': 'Lecture',
+  'Kapitel': 'Unit',
   'A–Z': 'A–Z',
   'Art': 'Type',
   'Älteste ↓': 'Oldest ↓',
   'Neueste ↓': 'Newest ↓',
-  'Älteste Vorlesung zuerst': 'Oldest lecture first',
-  'Neueste Vorlesung zuerst': 'Newest lecture first',
-  'Vorlesung auswählen': 'Choose lecture',
-  'VO {num}': 'L{num}',
-  'Vorlesung {num} · {title}': 'Lecture {num} · {title}',
-  'Vorlesungsüberblick': 'Lecture overview',
+  'Älteste Kapitel zuerst': 'Oldest unit first',
+  'Neueste Kapitel zuerst': 'Newest unit first',
+  'Kapitel auswählen': 'Choose unit',
+  'Kapitel {num}': 'Unit {num}',
+  'Kapitel {num} · {title}': 'Unit {num} · {title}',
+  'Kapitelüberblick': 'Unit overview',
   'Noch keine Einträge': 'No entries yet',
-  'Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade für {module} zusammengestellt.':
-    'Interactive exercises, flashcards, and learning paths for {module} are compiled from lecture notes and slides.',
+  'Aus deinem Stoff entstehen Übungen, Karteikarten und Lernpfade für {module}.':
+    'Your material becomes exercises, flashcards, and learning paths for {module}.',
   'Die Wissenssammlung konnte nicht geladen werden.': 'Could not load the knowledge collection.',
 
   // Detailansicht & Zustände
@@ -82,9 +82,9 @@ const en = {
 
   // Wissensgraph: Einstieg, Entfaltung, Steuerung, Legende
   'Einstieg in den Wissensgraph': 'Start exploring the knowledge graph',
-  'Wähle einen Begriff – dann siehst du Schritt für Schritt, welche Grundlagen aus früheren Vorlesungen du dafür brauchst.':
-    'Pick a concept to unfold step by step which foundations from earlier lectures lead up to it.',
-  'Beliebt in dieser Vorlesung': 'Popular in this lecture',
+  'Wähle einen Begriff – dann siehst du Schritt für Schritt, welche Grundlagen aus früheren Kapiteln du dafür brauchst.':
+    'Pick a concept to unfold step by step which foundations from earlier units lead up to it.',
+  'Beliebt in diesem Kapitel': 'Popular in this unit',
   'Begriffe mit den meisten abhängigen Einträgen': 'Concepts with the most dependent entries',
   '{count} aufbauende Begriffe': '{count} dependent concepts',
   '{count} aufbauender Begriff': '{count} dependent concept',
@@ -139,10 +139,6 @@ const en = {
   'Noch nicht ganz.': 'Not quite yet.',
   'Frage {current} von {total}': 'Question {current} of {total}',
   'Ausblenden': 'Hide',
-  'Noch keine Module vorhanden': 'No modules yet',
-  'Sobald ein Modul angelegt wurde, erscheinen hier Begriffe, Zusammenhänge und der Wissensgraph.':
-    'Once a module is added, concepts, connections, and the knowledge graph will appear here.',
-  'Mein Stoff': 'My materials',
 } as const;
 
 export const { useT: useKnowledgeT, text: knowledgeText } = createFeatureT(en);

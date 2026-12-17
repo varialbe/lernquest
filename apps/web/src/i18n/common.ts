@@ -10,7 +10,6 @@ export const commonEn = {
   "Google-Anmeldung abgelaufen – bitte nochmal.": "Google sign-in expired. Please try again.",
   "oder": "or",
   "Einen Moment …": "One moment…",
-  "DS, EIP und ERA – jeden Tag ein kleines Level. Kostenlos.": "DS, EIP and ERA — a short level every day. Free.",
   "Los geht’s": "Get started",
   "Ich habe schon ein Konto": "I already have an account",
   "Willkommen zurück!": "Welcome back!",

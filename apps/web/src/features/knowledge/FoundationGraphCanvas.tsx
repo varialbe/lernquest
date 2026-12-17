@@ -85,7 +85,7 @@ const KnowledgeGraphNode = memo(function KnowledgeGraphNode({ data }: NodeProps<
       role="button"
       tabIndex={0}
       data-graph-node={data.id}
-      aria-label={`${plainMath(data.term)}, ${t('VO {num}', { num: data.unitNumber })}, ${stateLabel}${data.isBackground ? `, ${t('Hintergrund')}` : ''}`}
+      aria-label={`${plainMath(data.term)}, ${t('Kapitel {num}', { num: data.unitNumber })}, ${stateLabel}${data.isBackground ? `, ${t('Hintergrund')}` : ''}`}
       aria-pressed={data.selected}
       onClick={(e) => {
         e.stopPropagation();
@@ -140,7 +140,7 @@ const KnowledgeGraphNode = memo(function KnowledgeGraphNode({ data }: NodeProps<
           <span className="inline-flex h-2.5 w-2.5 rounded-full bg-warning" title={t('Unsicher')} aria-hidden />
         )}
         <span className="rounded-[5px] bg-surface-2/85 px-1.5 py-px font-mono text-[10.5px] font-semibold tracking-tight text-muted">
-          {t('VO {num}', { num: data.unitNumber })}
+          {t('Kapitel {num}', { num: data.unitNumber })}
         </span>
       </div>
     </div>

@@ -77,7 +77,7 @@ export function classifyMasteryStatus(c?: ConceptMastery): MasteryStatus {
   return 'untested';
 }
 
-/** Gruppiert alle bekannten und noch ungetesteten Konzepte eines Moduls nach Vorlesungen. */
+/** Gruppiert alle bekannten und noch ungetesteten Konzepte eines Moduls nach Kapitel. */
 export function groupMasteryByLecture(
   units: UnitNode[],
   concepts: ConceptMastery[],
@@ -203,7 +203,7 @@ export function examRewardStatus(questions: number, minutes: number): 'rewarded'
   return 'rewarded';
 }
 
-/** Zählt verfügbare Kernfragen (ohne Praxis-Bonuslevel) in gewählten Vorlesungen. */
+/** Zählt verfügbare Kernfragen (ohne Praxis-Bonuslevel) in gewählten Kapitel. */
 export function countAvailableExamQuestions(units: UnitNode[], selectedUnitIds: string[] | null): number {
   const allowed = selectedUnitIds ? new Set(selectedUnitIds) : null;
   let total = 0;

@@ -27,7 +27,7 @@ import type { RecentKnowledgeItem } from './storage.ts';
 const KIND_ORDER = Object.keys(KNOWLEDGE_KIND_LABEL) as KnowledgeEntryView['kind'][];
 
 const SORTS: { value: KnowledgeSort; label: string }[] = [
-  { value: 'lecture', label: 'Vorlesung' },
+  { value: 'lecture', label: 'Kapitel' },
   { value: 'az', label: 'A–Z' },
   { value: 'kind', label: 'Art' },
 ];
@@ -264,7 +264,7 @@ export function LibraryView({
         isKnown={status.isKnown}
         isUncertain={!status.isKnown && status.serverState === 'uncertain'}
         kindLabel={knowledgeKindLabel(item.entry.kind, locale)}
-        lectureShortLabel={showLecture ? t('VO {num}', { num: item.unitNumber }) : undefined}
+        lectureShortLabel={showLecture ? t('Kapitel {num}', { num: item.unitNumber }) : undefined}
         onSelect={onSelectEntry}
       />
     );
@@ -277,7 +277,7 @@ export function LibraryView({
         <p className="mt-2 font-display text-lg font-bold text-ink">{t('Noch keine Einträge')}</p>
         <p className="mt-1 max-w-md text-sm text-muted">
           {t(
-            'Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade für {module} zusammengestellt.',
+            'Aus deinem Stoff entstehen Übungen, Karteikarten und Lernpfade für {module}.',
             { module: moduleInfo(module).short },
           )}
         </p>
@@ -287,10 +287,10 @@ export function LibraryView({
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:grid-cols-[250px_minmax(0,1fr)_minmax(360px,430px)] lg:items-start">
-      {/* Spalte 1 (Desktop lg+): Suchbare Vorlesungsliste */}
+      {/* Spalte 1 (Desktop lg+): Suchbare Kapitelliste */}
       <aside className="hidden lg:flex lg:max-h-[calc(100dvh-13.2rem)] lg:flex-col lg:rounded-[16px] lg:border lg:border-line lg:bg-surface lg:p-3">
         <div className="flex items-center justify-between gap-2 pb-2">
-          <h2 className="font-display text-sm font-semibold text-ink">{t('Vorlesungen')}</h2>
+          <h2 className="font-display text-sm font-semibold text-ink">{t('Kapitel')}</h2>
           <span className="font-mono text-xs text-muted">{lectures.length}</span>
         </div>
 
@@ -300,8 +300,8 @@ export function LibraryView({
             type="search"
             value={lectureQuery}
             onChange={(ev) => setLectureQuery(ev.target.value)}
-            placeholder={t('Vorlesungen filtern …')}
-            aria-label={t('Vorlesungen filtern …')}
+            placeholder={t('Kapitel filtern …')}
+            aria-label={t('Kapitel filtern …')}
             className="w-full rounded-[10px] border border-line bg-surface-2 py-1.5 pl-8 pr-2.5 text-[13px] text-ink outline-none focus:border-primary"
           />
         </div>
@@ -319,12 +319,12 @@ export function LibraryView({
                 : 'border-transparent text-ink hover:bg-surface-2'
             }`}
           >
-            <span className="truncate">{t('Alle Vorlesungen')}</span>
+            <span className="truncate">{t('Alle Kapitel')}</span>
             <span className="font-mono text-xs text-muted">{total}</span>
           </button>
 
           {filteredLectures.length === 0 && (
-            <p className="px-2 py-3 text-xs text-muted">{t('Keine passende Vorlesung.')}</p>
+            <p className="px-2 py-3 text-xs text-muted">{t('Kein passendes Kapitel.')}</p>
           )}
 
           {filteredLectures.map((u) => {
@@ -390,7 +390,7 @@ export function LibraryView({
             )}
           </div>
 
-          {/* Sortierung + Vorlesungsfilter (mobil/tablet) + Lesezeichen/Zuletzt */}
+          {/* Sortierung + Kapitelfilter (mobil/tablet) + Lesezeichen/Zuletzt */}
           <div className="flex flex-wrap items-center gap-2">
             <div
               className="inline-flex rounded-[10px] border border-line bg-surface p-0.5"
@@ -424,7 +424,7 @@ export function LibraryView({
               <button
                 type="button"
                 onClick={() => setNewestFirst((v) => !v)}
-                aria-label={newestFirst ? t('Älteste Vorlesung zuerst') : t('Neueste Vorlesung zuerst')}
+                aria-label={newestFirst ? t('Älteste Kapitel zuerst') : t('Neueste Kapitel zuerst')}
                 className="rounded-[10px] border border-line bg-surface px-2.5 py-1.5 text-[13px] font-medium text-muted hover:border-line-strong hover:text-ink"
               >
                 {newestFirst ? t('Neueste ↓') : t('Älteste ↓')}
@@ -463,7 +463,7 @@ export function LibraryView({
             </div>
           </div>
 
-          {/* Kompakter Vorlesungs-Wähler unterhalb von lg */}
+          {/* Kompakter Kapitel-Wähler unterhalb von lg */}
           <div className="lg:hidden">
             <select
               value={lecture ?? ''}
@@ -471,15 +471,15 @@ export function LibraryView({
                 onChangeLecture(ev.target.value || null);
                 setScope('all');
               }}
-              aria-label={t('Vorlesung auswählen')}
+              aria-label={t('Kapitel auswählen')}
               className="w-full rounded-[10px] border border-line bg-surface px-3 py-2 text-sm font-medium text-ink outline-none focus:border-primary"
             >
               <option value="">
-                {t('Alle Vorlesungen')} ({lectures.length})
+                {t('Alle Kapitel')} ({lectures.length})
               </option>
               {lectures.map((u) => (
                 <option key={u.unitId} value={u.unitId}>
-                  {t('Vorlesung {num} · {title}', { num: u.unitNumber, title: plainMath(u.unitTitle) })} ({u.entries.length})
+                  {t('Kapitel {num} · {title}', { num: u.unitNumber, title: plainMath(u.unitTitle) })} ({u.entries.length})
                 </option>
               ))}
             </select>
@@ -532,13 +532,13 @@ export function LibraryView({
               {shownUnits.map((u) => (
                 <section
                   key={u.unitId}
-                  aria-label={t('Vorlesung {num} · {title}', { num: u.unitNumber, title: plainMath(u.unitTitle) })}
+                  aria-label={t('Kapitel {num} · {title}', { num: u.unitNumber, title: plainMath(u.unitTitle) })}
                   style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 380px' }}
                 >
                   <div className="mb-2 flex items-baseline justify-between gap-2 border-b border-line px-0.5 pb-1.5">
                     <div className="min-w-0">
                       <span className="font-mono text-xs font-semibold" style={{ color: accentColor }}>
-                        {t('VO {num}', { num: u.unitNumber })}
+                        {t('Kapitel {num}', { num: u.unitNumber })}
                       </span>
                       <h3 className="truncate font-display text-base font-semibold text-ink">
                         <MathText text={u.unitTitle} />
@@ -587,7 +587,7 @@ export function LibraryView({
               icon={<Icon name="book" size={22} />}
               title={t('Wähle einen Begriff aus der Liste')}
               description={t(
-                'Klicke links auf eine Vorlesung oder suche einen Begriff, um Erklärung, Beispiele, Voraussetzungen und Übungsfragen zu sehen.',
+                'Klicke links auf ein Kapitel oder suche einen Begriff, um Erklärung, Beispiele, Voraussetzungen und Übungsfragen zu sehen.',
               )}
             />
 

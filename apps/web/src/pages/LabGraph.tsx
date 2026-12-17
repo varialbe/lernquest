@@ -8,7 +8,7 @@ import { useLabGraphT } from '../i18n/features/labGraph.ts';
 
 export default function LabGraph({ publicPage = false }: { publicPage?: boolean }) {
   const t = useLabGraphT();
-  const dsColor = 'var(--c-ds)';
+  const accent = 'var(--c-primary)';
   const search = useSearch();
 
   const initialGraph = useMemo(() => {
@@ -37,13 +37,13 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
           )}
           <span
             className="rounded-[7px] px-2 py-0.5 font-mono text-xs font-bold text-on-primary"
-            style={{ backgroundColor: dsColor }}
+            style={{ backgroundColor: accent }}
           >
-            DS
+            {t('Graph-Labor')}
           </span>
           {publicPage && (
             <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
-              {t('DS Graph-Labor')}
+              {t('Graph-Labor')}
             </h1>
           )}
           <span className={publicPage ? 'hidden text-sm text-muted xl:inline' : 'text-sm text-muted'}>
@@ -69,7 +69,7 @@ export default function LabGraph({ publicPage = false }: { publicPage?: boolean 
   }
 
   return (
-    <Page width="full" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('DS Graph-Labor')}</h1>}>
+    <Page width="full" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Graph-Labor')}</h1>}>
       {body}
     </Page>
   );

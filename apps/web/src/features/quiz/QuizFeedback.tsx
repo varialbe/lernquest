@@ -97,8 +97,8 @@ function InternalSourceBadge({
   const label =
     parsed.lectureNumber !== null
       ? parsed.heading
-        ? t('Vorlesung {num} · Abschnitt {heading}', { num: parsed.lectureNumber, heading: parsed.heading })
-        : t('Vorlesung {num}', { num: parsed.lectureNumber })
+        ? t('Kapitel {num} · Abschnitt {heading}', { num: parsed.lectureNumber, heading: parsed.heading })
+        : t('Kapitel {num}', { num: parsed.lectureNumber })
       : parsed.heading
         ? `${parsed.fallbackLabel} · ${parsed.heading}`
         : parsed.fallbackLabel;
@@ -294,7 +294,7 @@ export function QuizFeedback({
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <span className="shrink-0 font-mono text-xs text-muted">
-                                VO{entry.unitNumber}
+                                Kapitel {entry.unitNumber}
                               </span>
                               <span className="truncate text-sm font-medium text-ink">
                                 <MathText text={entry.term} />

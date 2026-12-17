@@ -18,12 +18,16 @@ import {
 import { useExams } from '../features/train/queries.ts';
 import { savedModule, useMe, usePath } from '../lib/queries.ts';
 import { moduleColor, moduleTextColor } from '../lib/theme.ts';
+import { ContentEmptyState } from '../features/content/ContentEmptyState.tsx';
+import { ModuleContentEmptyState } from '../features/content/ModuleContentEmptyState.tsx';
+import { useContentT } from '../i18n/features/content.ts';
 
 const fmtDuration = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 const gradeTone = (g: number) => (g <= 2.3 ? 'text-success-text' : g <= 4.0 ? 'text-primary-text' : 'text-error-text');
 
 export default function ExamSetup() {
   const t = useExamT();
+  const contentT = useContentT();
   const { locale } = useLocale();
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -43,7 +47,7 @@ export default function ExamSetup() {
   const [questions, setQuestions] = useState<ExamQuestionCount>(20);
   const [minutes, setMinutes] = useState<number>(() => defaultExamMinutes(20));
 
-  const { data: pathData, isLoading: pathLoading } = usePath();
+  const { data: pathData, isLoading: pathLoading, error: pathError } = usePath();
   const { data: examsData, isLoading: examsLoading } = useExams();
 
   const units = mod ? (pathData?.modules.find((m) => m.id === mod)?.units ?? []) : [];
@@ -109,6 +113,43 @@ export default function ExamSetup() {
 
   const exams = examsData?.exams ?? [];
 
+  if (me && modules.length === 0) {
+    return (
+      <Page width="wide" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Klausur vorbereiten')}</h1>}>
+        <ContentEmptyState
+          icon={<Icon name="clock" size={22} />}
+          title={contentT('Noch kein Fach vorhanden')}
+          description={contentT('Dein Wissensbereich ist leer. Lege ein Fach an, damit hier Lerninhalte erscheinen.')}
+          engine={me.engine}
+        />
+      </Page>
+    );
+  }
+
+  if (pathError && !pathData) {
+    return (
+      <Page width="wide" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Klausur vorbereiten')}</h1>}>
+        <EmptyState icon={<Icon name="alert" size={22} />} title={t('Die Themen konnten nicht geladen werden.')} />
+      </Page>
+    );
+  }
+
+  if (me && mod && !pathLoading && pathData && units.length === 0) {
+    return (
+      <Page width="wide" title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Klausur vorbereiten')}</h1>}>
+        <ModuleContentEmptyState
+          modules={modules}
+          selectedModule={mod}
+          onSelectModule={changeModule}
+          icon={<Icon name="clock" size={22} />}
+          title={contentT('Noch keine Units in diesem Fach')}
+          description={contentT('Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.')}
+          engine={me.engine}
+        />
+      </Page>
+    );
+  }
+
   return (
     <Page
       width="wide"
@@ -127,9 +168,11 @@ export default function ExamSetup() {
             <Segmented
               value={mod}
               onChange={changeModule}
+              ariaLabel={t('Fach auswählen')}
               options={modules.map((m) => ({
                 value: m.id,
                 label: moduleInfo(m.id).short,
+                ariaLabel: moduleInfo(m.id).name,
                 color: moduleColor(m.id),
               }))}
             />
@@ -156,7 +199,7 @@ export default function ExamSetup() {
                         : 'border-line bg-surface-2 text-muted hover:text-ink'
                     }`}
                   >
-                    {t('Alle Vorlesungen')}
+                    {t('Alle Kapitel')}
                   </button>
                   {!allUnits && selectedUnitIds.length > 0 && (
                     <button
@@ -170,7 +213,7 @@ export default function ExamSetup() {
                 </div>
               </div>
               <p className="mt-1 text-[13px] text-muted">
-                {t('{count} von {total} Vorlesungen · {questions} Fragen verfügbar', {
+                {t('{count} von {total} Kapiteln · {questions} Fragen verfügbar', {
                   count: selectedLectureCount,
                   total: units.length,
                   questions: availableQuestions,
@@ -198,7 +241,7 @@ export default function ExamSetup() {
                       >
                         <div className="min-w-0 flex-1">
                           <span className="font-mono text-[12px] font-semibold text-muted">
-                            {t('VO {n}', { n: u.number })}
+                            {t('Kapitel {n}', { n: u.number })}
                           </span>
                           <p className="truncate text-[14px] font-semibold text-ink">
                             <MathText text={u.title} />
@@ -330,7 +373,7 @@ export default function ExamSetup() {
 
             {!enoughQuestions && !pathLoading && (
               <p className="rounded-[10px] border border-error/30 bg-error-soft px-3 py-2 text-[13px] font-semibold text-error-text">
-                {t('In den gewählten Vorlesungen gibt es nur {count} Fragen — mindestens 10 nötig.', {
+                {t('In den gewählten Kapiteln gibt es nur {count} Fragen — mindestens 10 nötig.', {
                   count: availableQuestions,
                 })}
               </p>
