@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { and, asc, eq, inArray, isNull, lt, lte, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
 import { importUnit } from '@lernquest/api/import';
 import { getDb, type DB } from '@lernquest/api/db';
 import { modules, units, uploads } from '@lernquest/api/schema';
@@ -36,12 +36,18 @@ export function syncModulesFromDb(db: DB): void {
 
 /** Setzt nach einem Neustart hängengebliebene Uploads wieder auf `queued`. */
 export function recoverStuckUploads(db: DB): number {
+  // Unit schon importiert (Abbruch in der Wissensphase): fertig, sonst entstünde sie doppelt. Wissen holt catchUp nach.
+  const finished = db
+    .update(uploads)
+    .set({ status: 'done', progress: 100, finishedAt: Date.now(), error: null })
+    .where(and(inArray(uploads.status, [...ACTIVE_STATUSES]), isNotNull(uploads.unitId)))
+    .run();
   const res = db
     .update(uploads)
     .set({ status: 'queued', progress: 0, startedAt: null })
     .where(inArray(uploads.status, [...ACTIVE_STATUSES]))
     .run();
-  return res.changes;
+  return finished.changes + res.changes;
 }
 
 /** Löscht fehlgeschlagene Arbeitsordner, die älter als `maxAgeMs` (Standard: 7 Tage) sind. */

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, lstatSync, mkdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { DOC_UPLOAD_EXTS } from '@lernquest/shared';
 import { codexJson } from './codex.ts';
@@ -221,6 +221,16 @@ function mapSandboxFailure(code: string, pages?: number, chars?: number): Perman
   }
 }
 
+/** Echte Datei (kein Symlink) unterhalb der Größengrenze? */
+export function isRegularFile(path: string, maxBytes: number): boolean {
+  try {
+    const st = lstatSync(path);
+    return st.isFile() && st.size <= maxBytes;
+  } catch {
+    return false;
+  }
+}
+
 /** Führt Office→PDF + pdftotext + pdftoppm isoliert im Docker-Image `lq-sandbox` aus. */
 export async function extractDocumentInSandbox(
   sourceFile: string,
@@ -304,7 +314,8 @@ export async function extractDocumentInSandbox(
 
   checkCancelled?.();
   const resultFile = join(outDir, 'result.json');
-  if (!existsSync(resultFile)) {
+  // Ausgabe des Containers ist nicht vertrauenswürdig: nur echte Dateien, keine Symlinks auf Host-Pfade
+  if (!isRegularFile(resultFile, 20 * 1024 * 1024)) {
     throw new Error('Sandbox-Konvertierung lieferte kein Ergebnis');
   }
 
@@ -326,7 +337,7 @@ export async function extractDocumentInSandbox(
   for (const [pStr, fname] of Object.entries(parsed.imagePages)) {
     const p = Number(pStr);
     const full = join(outDir, fname);
-    if (Number.isInteger(p) && p >= 1 && p <= parsed.pages && existsSync(full)) {
+    if (Number.isInteger(p) && p >= 1 && p <= parsed.pages && /^page-\d+\.png$/.test(fname) && isRegularFile(full, 30 * 1024 * 1024)) {
       imagePaths.set(p, full);
     }
   }
