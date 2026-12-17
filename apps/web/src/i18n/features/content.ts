@@ -11,6 +11,10 @@ const en = {
   'Wissen wird noch aufgebaut': 'Knowledge is still being prepared',
   'Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.':
     'Learning content will appear here once it is available for this subject.',
+  'Stoff wird gerade verarbeitet': 'Your material is being processed',
+  'Das dauert meist 30 bis 60 Minuten. Deine Lerninhalte erscheinen hier automatisch.':
+    'This usually takes 30 to 60 minutes. Your learning content will appear here automatically.',
+  'Fortschritt ansehen': 'View progress',
   'Stoff hochladen': 'Upload material',
   'Uploads sind für dein Konto aktuell nicht freigeschaltet. Bitte eine uploadberechtigte Person aus deinem Wissensbereich, Inhalte einzustellen.':
     'Uploads are not enabled for your account. Ask someone with upload access in your knowledge space to add material.',
