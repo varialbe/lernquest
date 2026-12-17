@@ -10,9 +10,11 @@ describe('shell navigation config', () => {
       '/wissen',
       '/train',
       '/labs',
+      '/stoff',
       '/duels',
       '/league',
       '/live/host',
+      '/bereich',
       '/pets',
       '/shop',
     ]);
@@ -28,10 +30,12 @@ describe('shell navigation config', () => {
     expect(activeDesktopRoute('/klausur')?.label).toBe('Training');
     expect(activeDesktopRoute('/labs')?.label).toBe('Labs');
     expect(activeDesktopRoute('/praxis')?.label).toBe('Labs');
+    expect(activeDesktopRoute('/stoff')?.label).toBe('Mein Stoff');
     expect(activeDesktopRoute('/duels')?.label).toBe('Duelle');
     expect(activeDesktopRoute('/league')?.label).toBe('Liga');
     expect(activeDesktopRoute('/live/host')?.label).toBe('Live-Challenge');
     expect(activeDesktopRoute('/live/ABCD')?.label).toBe('Live-Challenge');
+    expect(activeDesktopRoute('/bereich')?.label).toBe('Wissensbereich');
     expect(activeDesktopRoute('/pets')?.label).toBe('Sammlung');
     expect(activeDesktopRoute('/shop')?.label).toBe('Shop');
     expect(activeDesktopRoute('/profile')?.label).toBe('Profil');
@@ -41,6 +45,7 @@ describe('shell navigation config', () => {
   it('matches mobile tabs and sub-routes correctly', () => {
     expect(activeMobileRoute('/')?.label).toBe('Lernen');
     expect(activeMobileRoute('/lernpfad')?.label).toBe('Lernen');
+    expect(activeMobileRoute('/stoff')?.label).toBe('Lernen');
     expect(activeMobileRoute('/wissen')?.label).toBe('Wissen');
     expect(activeMobileRoute('/karten')?.label).toBe('Wissen');
     expect(activeMobileRoute('/train')?.label).toBe('Üben');
@@ -52,6 +57,7 @@ describe('shell navigation config', () => {
     expect(activeMobileRoute('/duels')?.label).toBe('Community');
     expect(activeMobileRoute('/league')?.label).toBe('Community');
     expect(activeMobileRoute('/live')?.label).toBe('Community');
+    expect(activeMobileRoute('/bereich')?.label).toBe('Community');
     expect(activeMobileRoute('/profile')?.label).toBe('Profil');
     expect(activeMobileRoute('/pets')?.label).toBe('Profil');
     expect(activeMobileRoute('/shop')?.label).toBe('Profil');

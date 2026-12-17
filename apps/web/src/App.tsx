@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Redirect, Route, Switch, useLocation, useSearch } from 'wouter';
 import { Spinner } from './components/ui.tsx';
 import { parseCustomRunParams } from './features/quiz/questionLayout.ts';
+import { consumePendingJoinToken } from './features/engine/engineModel.ts';
 import { getToken, setToken, setUnauthorizedHandler } from './lib/api.ts';
 import { flushPending } from './lib/offline.ts';
 import { savedModule, useMe } from './lib/queries.ts';
@@ -40,6 +41,10 @@ const LiveJoin = lazy(() => import('./pages/LiveJoin.tsx'));
 const Demo = lazy(() => import('./pages/Demo.tsx'));
 const GlobalSearch = lazy(() => import('./features/search/GlobalSearch.tsx'));
 const Quiz = lazy(() => import('./pages/Quiz.tsx').then((module) => ({ default: module.Quiz })));
+const StoffPage = lazy(() => import('./features/engine/StoffPage.tsx'));
+const BereichPage = lazy(() => import('./features/engine/BereichPage.tsx'));
+const JoinPage = lazy(() => import('./features/engine/JoinPage.tsx'));
+const TermsPage = lazy(() => import('./features/engine/TermsPage.tsx'));
 
 /** Jede Runde bekommt beim Öffnen eine neue Server-Runde (eigener Query-Key pro Aufruf). */
 function RunQuiz(props: Omit<RunSpec, 'key'>) {
@@ -66,7 +71,13 @@ export function App() {
     setTok(t);
     rememberDevice();
     qc.clear();
-    navigate('/');
+    const pendingJoin = consumePendingJoinToken();
+    const target = pendingJoin
+      ? `/join/${encodeURIComponent(pendingJoin)}`
+      : locationPath.startsWith('/join/')
+        ? locationPath
+        : '/';
+    navigate(target);
   };
   const logout = () => {
     setToken(null);
@@ -105,6 +116,8 @@ export function App() {
           <Route path="/agb" component={Agb} />
           <Route path="/impressum" component={Impressum} />
           <Route path="/datenschutz" component={Datenschutz} />
+          <Route path="/agb" component={TermsPage} />
+          <Route path="/join/:token">{({ token: joinToken }) => <JoinPage token={joinToken} authenticated={false} />}</Route>
           <Route path="/live">
             <LiveJoin publicPage />
           </Route>
@@ -210,6 +223,10 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
         <Route path="/agb" component={Agb} />
         <Route path="/impressum" component={Impressum} />
         <Route path="/datenschutz" component={Datenschutz} />
+        <Route path="/agb" component={TermsPage} />
+        <Route path="/stoff" component={StoffPage} />
+        <Route path="/bereich" component={BereichPage} />
+        <Route path="/join/:token">{({ token: joinToken }) => <JoinPage token={joinToken} authenticated />}</Route>
         <Route path="/free/:id">{(p) => <Quiz key={`free:${p.id}`} levelId={p.id} free />}</Route>
         <Route path="/custom" component={CustomQuiz} />
         <Route path="/level/:id">{(p) => <Quiz key={p.id} levelId={p.id} />}</Route>

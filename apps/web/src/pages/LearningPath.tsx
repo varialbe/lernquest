@@ -1,6 +1,6 @@
 import { moduleInfo, type LevelNode, type ModuleId, type UnitNode } from '@lernquest/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearch } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { Icon } from '../components/icons.tsx';
 import { Page } from '../components/Shell.tsx';
 import { Button, EmptyState, ProgressBar, Segmented, Skeleton } from '../components/ui.tsx';
@@ -229,6 +229,33 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
   }, [units]);
 
   const progressPct = module ? Math.round(module.progress * 100) : 0;
+
+  if (me && availableModules.length === 0) {
+    return (
+      <EmptyState
+        icon={<Icon name="route" size={24} />}
+        title={t('Noch keine Fächer vorhanden')}
+        description={t('Lege unter „Mein Stoff“ dein erstes Fach an oder tritt einem Wissensbereich bei.')}
+        action={
+          <div className="flex flex-wrap justify-center gap-2.5">
+            <Link
+              href="/stoff"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-primary bg-primary px-4 text-sm font-semibold text-on-primary transition-[filter] hover:brightness-105"
+            >
+              {t('Mein Stoff')}
+              <Icon name="arrowRight" size={16} />
+            </Link>
+            <Link
+              href="/bereich"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-2"
+            >
+              {t('Wissensbereich')}
+            </Link>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

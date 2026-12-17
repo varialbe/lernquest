@@ -53,6 +53,11 @@ const en = {
   'Abgeschlossene einklappen': 'Collapse completed',
   'Mehr anzeigen': 'Show more',
   'Weniger anzeigen': 'Show less',
+  'Noch keine Fächer vorhanden': 'No subjects yet',
+  'Lege unter „Mein Stoff“ dein erstes Fach an oder tritt einem Wissensbereich bei.':
+    'Create your first subject under “My materials” or join a knowledge space.',
+  'Mein Stoff': 'My materials',
+  Wissensbereich: 'Knowledge space',
 } as const;
 
 export const { useT: usePathT, text: pathText } = createFeatureT(en);

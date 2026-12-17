@@ -41,14 +41,20 @@ export function ContinueHero({
     return (
       <section className="rounded-[18px] border border-line bg-surface p-5">
         <h2 className="font-display text-xl font-bold text-ink">{t('Noch keine Vorlesungen verfügbar')}</h2>
-        <p className="mt-1.5 text-base text-muted">{t('Sobald Inhalte bereitstehen, kannst du hier direkt weitermachen.')}</p>
-        <div className="mt-4">
+        <p className="mt-1.5 text-base text-muted">{t('Lade deinen eigenen Stoff hoch oder tritt einem Wissensbereich per Link bei.')}</p>
+        <div className="mt-4 flex flex-wrap gap-2.5">
           <Link
-            href="/wissen"
+            href="/stoff"
+            className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-primary bg-primary px-4 text-[15px] font-semibold text-on-primary transition-[filter] hover:brightness-105"
+          >
+            {t('Mein Stoff')}
+            <Icon name="arrowRight" size={17} />
+          </Link>
+          <Link
+            href="/bereich"
             className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-line bg-surface-2 px-4 text-[15px] font-semibold text-ink transition-colors hover:border-line-strong"
           >
-            {t('Wissensgraph')}
-            <Icon name="arrowRight" size={17} />
+            {t('Wissensbereich')}
           </Link>
         </div>
       </section>

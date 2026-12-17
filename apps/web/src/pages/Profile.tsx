@@ -82,11 +82,24 @@ function ProfileLinks() {
     { href: '/shop', label: t('Shop'), icon: 'store' as const },
     { href: '/einstellungen', label: t('Einstellungen'), icon: 'settings' as const },
   ];
+  const engineLinks = [
+    { href: '/stoff', label: t('Mein Stoff'), icon: 'book' as const },
+    { href: '/bereich', label: t('Wissensbereich'), icon: 'users' as const },
+  ];
   return (
-    <nav aria-label={t('Profil')} className="grid grid-cols-3 gap-2">
-      {links.map(({ href, label, icon }) => <Link key={href} href={href} className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface px-1.5 text-center text-[10px] font-bold leading-tight text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm">
-        <Icon name={icon} size={16} /> <span className="max-w-full truncate">{label}</span>
-      </Link>)}
+    <nav aria-label={t('Profil')} className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        {engineLinks.map(({ href, label, icon }) => (
+          <Link key={href} href={href} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-bold text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <Icon name={icon} size={16} /> <span className="truncate">{label}</span>
+          </Link>
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {links.map(({ href, label, icon }) => <Link key={href} href={href} className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface px-1.5 text-center text-[10px] font-bold leading-tight text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm">
+          <Icon name={icon} size={16} /> <span className="max-w-full truncate">{label}</span>
+        </Link>)}
+      </div>
     </nav>
   );
 }
@@ -95,7 +108,9 @@ function ProgressByModule({ profile }: { profile: ProfileResponse }) {
   const t = useProfileT();
   const { locale } = useLocale();
   return <Card className="space-y-4">
-    {profile.moduleProgress.map((module) => {
+    {profile.moduleProgress.length === 0 ? (
+      <p className="text-sm text-muted">{t('Noch keine Fächer vorhanden.')}</p>
+    ) : profile.moduleProgress.map((module) => {
       const ratio = module.total ? module.done / module.total : 0;
       return <div key={module.module}>
         <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">

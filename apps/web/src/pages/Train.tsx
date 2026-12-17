@@ -62,6 +62,15 @@ export default function Train() {
           icon={<Icon name="dumbbell" size={24} />}
           title={t('Noch keine Module vorhanden')}
           description={t('Sobald ein Modul angelegt wurde, findest du hier Training, Klausuren und Wiederholungen.')}
+          action={
+            <Link
+              href="/stoff"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-primary bg-primary px-4 text-sm font-semibold text-on-primary transition-[filter] hover:brightness-105"
+            >
+              {t('Mein Stoff')}
+              <Icon name="arrowRight" size={16} />
+            </Link>
+          }
         />
       </Page>
     );

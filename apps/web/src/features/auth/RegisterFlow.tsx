@@ -98,12 +98,26 @@ function InviteCode({ code, onChange, open }: { code: string; onChange: (value: 
   const t = useAuthT();
   return (
     <details className="group rounded-xl border border-line bg-surface px-3.5 py-3" open={open}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-muted focus-visible:outline">
-        {t('Einladungscode (optional)')}
-        <Icon name="chevronRight" size={17} className="shrink-0 transition-transform group-open:rotate-90" />
+      <summary className="cursor-pointer list-none focus-visible:outline">
+        <span className="flex items-center justify-between gap-3 text-sm font-semibold text-ink">
+          {t('Einladungscode (optional)')}
+          <Icon name="chevronRight" size={17} className="shrink-0 text-muted transition-transform group-open:rotate-90" />
+        </span>
+        <span className="mt-1 block text-xs leading-5 text-muted">
+          {t('Nur mit gültigem Einladungscode kannst du eigenen Stoff hochladen – nachträglich geht das nicht.')}
+        </span>
       </summary>
       <div className="mt-3">
-        <Field label={t('Code von der Person, die dich eingeladen hat')} name="invite" autoComplete="off" placeholder="LQ-XXXX-XXXX" autoCapitalize="characters" value={code} onChange={(event) => onChange(event.target.value)} />
+        <Field
+          label={t('Code von der Person, die dich eingeladen hat')}
+          name="invite"
+          autoComplete="off"
+          placeholder="LQ-XXXX-XXXX"
+          autoCapitalize="characters"
+          hint={t('Ohne Code kannst du weiterhin über Bereichslinks mitlernen, aber nichts selbst hochladen.')}
+          value={code}
+          onChange={(event) => onChange(event.target.value)}
+        />
       </div>
     </details>
   );

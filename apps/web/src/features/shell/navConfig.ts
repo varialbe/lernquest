@@ -20,6 +20,7 @@ export const DESKTOP_GROUPS: { id: string; items: RouteItem[] }[] = [
       { to: '/wissen', label: 'Wissen', icon: 'knowledge', match: (path) => starts(path, '/wissen', '/karten') },
       { to: '/train', label: 'Training', icon: 'dumbbell', match: (path) => starts(path, '/train', '/practice', '/mastery', '/klausur', '/weak', '/exam') },
       { to: '/labs', label: 'Labs', icon: 'sparkle', match: (path) => starts(path, '/labs', '/praxis') },
+      { to: '/stoff', label: 'Mein Stoff', icon: 'upload', match: (path) => starts(path, '/stoff') },
     ],
   },
   {
@@ -28,6 +29,7 @@ export const DESKTOP_GROUPS: { id: string; items: RouteItem[] }[] = [
       { to: '/duels', label: 'Duelle', icon: 'duel', match: (path) => starts(path, '/duels', '/duel') },
       { to: '/league', label: 'Liga', icon: 'trophy', match: (path) => starts(path, '/league') },
       { to: '/live/host', label: 'Live-Challenge', icon: 'live', match: (path) => starts(path, '/live') },
+      { to: '/bereich', label: 'Wissensbereich', icon: 'users', match: (path) => starts(path, '/bereich') },
     ],
   },
   {
@@ -45,10 +47,10 @@ export const ACCOUNT_ITEMS: RouteItem[] = [
 ];
 
 export const MOBILE_ITEMS: RouteItem[] = [
-  { to: '/', label: 'Lernen', icon: 'book', match: (path) => path === '/' || starts(path, '/lernpfad') },
+  { to: '/', label: 'Lernen', icon: 'book', match: (path) => path === '/' || starts(path, '/lernpfad', '/stoff') },
   { to: '/wissen', label: 'Wissen', icon: 'knowledge', match: (path) => starts(path, '/wissen', '/karten') },
   { to: '/train', label: 'Üben', icon: 'dumbbell', match: (path) => starts(path, '/train', '/labs', '/praxis', '/klausur', '/mastery', '/practice', '/weak', '/exam') },
-  { to: '/community', label: 'Community', icon: 'trophy', match: (path) => starts(path, '/community', '/duels', '/duel', '/league', '/live') },
+  { to: '/community', label: 'Community', icon: 'trophy', match: (path) => starts(path, '/community', '/duels', '/duel', '/league', '/live', '/bereich') },
   { to: '/profile', label: 'Profil', icon: 'user', match: (path) => starts(path, '/profile', '/pets', '/shop', '/einstellungen', '/u') },
 ];
 

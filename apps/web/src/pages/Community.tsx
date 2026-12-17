@@ -126,6 +126,12 @@ export default function Community() {
           primaryAction={{ to: '/live/host', label: t('Runde starten') }}
           action={{ to: '/live', label: t('Mit Code beitreten') }}
         />
+        <CommunityCard
+          to="/bereich"
+          title={t('Wissensbereich')}
+          detail={t('Teile deine Fächer per Einladungslink oder lerne in fremden Bereichen mit.')}
+          icon="users"
+        />
       </section>
       <div className="sr-only" aria-live="polite">{myTurn ? t('{count} offene Duelle warten auf dich.', { count: myTurn }) : ''}</div>
     </Page>

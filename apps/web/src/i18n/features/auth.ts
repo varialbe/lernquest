@@ -57,6 +57,10 @@ const en = {
   'Pet auswählen: {pet}': 'Choose pet: {pet}',
   'Einladungscode (optional)': 'Invite code (optional)',
   'Code von der Person, die dich eingeladen hat': 'Code from the person who invited you',
+  'Nur mit gültigem Einladungscode kannst du eigenen Stoff hochladen – nachträglich geht das nicht.':
+    'You need a valid invite code to upload your own study materials — this cannot be unlocked afterwards.',
+  'Ohne Code kannst du weiterhin über Bereichslinks mitlernen, aber nichts selbst hochladen.':
+    'Without a code you can still learn via space invite links, but cannot upload your own files.',
   'Schon dabei?': 'Already have an account?',
   'Neu hier?': 'New here?',
   'Fast fertig!': 'Almost done!',

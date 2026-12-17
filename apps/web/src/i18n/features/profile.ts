@@ -97,6 +97,9 @@ const en = {
   'Timerziel: {time}': 'Timer goal: {time}',
   'Noch {time}': '{time} remaining',
   'Zurück zum Profil': 'Back to profile',
+  'Mein Stoff': 'My materials',
+  Wissensbereich: 'Knowledge space',
+  'Noch keine Fächer vorhanden.': 'No subjects yet.',
 } as const;
 
 export const { useT: useProfileT, text: profileText } = createFeatureT(en);
