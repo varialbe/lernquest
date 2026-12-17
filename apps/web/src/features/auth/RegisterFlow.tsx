@@ -7,6 +7,7 @@ import { useCommonT } from '../../i18n/common.ts';
 import { translateGameText } from '../../i18n/catalog.ts';
 import { useLocale } from '../../i18n/index.tsx';
 import { useAuthT } from '../../i18n/features/auth.ts';
+import { useLegalT } from '../../i18n/features/legal.ts';
 import { api } from '../../lib/api.ts';
 import { AuthPageFrame } from './AuthPageFrame.tsx';
 import { AuthGoogleButton } from './GoogleButton.tsx';
@@ -110,6 +111,7 @@ function InviteCode({ code, onChange, open }: { code: string; onChange: (value: 
 
 function Preferences({ newsletter, onNewsletter, privacy, onPrivacy }: { newsletter: boolean; onNewsletter: (value: boolean) => void; privacy: boolean; onPrivacy: (value: boolean) => void }) {
   const ct = useCommonT();
+  const t = useLegalT();
   return (
     <>
       <label className="flex cursor-pointer items-start gap-3 px-1 text-sm leading-5 text-ink">
@@ -118,8 +120,12 @@ function Preferences({ newsletter, onNewsletter, privacy, onPrivacy }: { newslet
       </label>
       <label className="flex cursor-pointer items-start gap-3 px-1 text-sm leading-5 text-ink">
         <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--c-primary)]" checked={privacy} onChange={(event) => onPrivacy(event.target.checked)} required />
-        <span>{ct('Ich habe die')}{' '}
-          <Link href="/datenschutz" className="text-primary-text underline underline-offset-2">{ct('Datenschutzerklärung')}</Link>{' '}{ct('gelesen und bin einverstanden.')}</span>
+        <span>
+          {t('Mit der Registrierung akzeptierst du die')}{' '}
+          <Link href="/agb" className="text-primary-text underline underline-offset-2">{t('AGB')}</Link>{' '}
+          {t('und bestätigst, die')}{' '}
+          <Link href="/datenschutz" className="text-primary-text underline underline-offset-2">{t('Datenschutzerklärung')}</Link>.
+        </span>
       </label>
     </>
   );
