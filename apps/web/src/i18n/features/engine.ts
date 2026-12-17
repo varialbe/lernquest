@@ -73,7 +73,7 @@ const en = {
     'Note about documents: Conversion takes longer and question quality may be lower than with .md or .txt.',
   'Das Werk gehört mir oder ich darf es hier verwenden. LernQuest prüft das nicht.':
     'I own this material or have permission to use it here. LernQuest does not verify this.',
-  'Nutzungsbedingungen (/agb)': 'Terms of use (/agb)',
+  'Nutzungsbedingungen': 'Terms of use',
   'Hochladen starten': 'Start upload',
   'Aus Liste entfernen': 'Remove from queue',
   'Wird hochgeladen … {pct} %': 'Uploading… {pct}%',

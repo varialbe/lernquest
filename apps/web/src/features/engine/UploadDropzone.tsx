@@ -364,7 +364,7 @@ export function UploadDropzone({
                   <span>
                     {t('Das Werk gehört mir oder ich darf es hier verwenden. LernQuest prüft das nicht.')}{' '}
                     <Link href="/agb" className="font-semibold text-primary-text underline underline-offset-2">
-                      {t('Nutzungsbedingungen (/agb)')}
+                      {t('Nutzungsbedingungen')}
                     </Link>
                   </span>
                 </label>
