@@ -1,6 +1,11 @@
 import { createFeatureT } from '../feature.ts';
 
 const en = {
+  'Fach auswählen': 'Choose a subject',
+  'Praxis-Level': 'Practice levels',
+  Praxislevel: 'Practice levels',
+  'Praxislevel öffnen': 'Open practice levels',
+  'Wende deine Inhalte in Alltagsszenarien an.': 'Apply your content in everyday scenarios.',
   Labs: 'Labs',
   'INTERAKTIVE EXPERIMENTE': 'INTERACTIVE EXPERIMENTS',
   'Teste Ideen direkt: Wege finden, Code verfolgen und Speicherzugriffe verstehen.':
@@ -18,16 +23,14 @@ const en = {
     'Explore cache hits and loaded memory blocks.',
   'Experiment öffnen': 'Open experiment',
   ANWENDEN: 'APPLY',
-  Praxislevel: 'Practice levels',
-  'Wende Ideen aus den Vorlesungen in Alltagsszenarien an.': 'Apply ideas from the lectures to everyday scenarios.',
-  'Modul wählen': 'Choose a module',
+  'Wende Inhalte aus deinen Fächern in Alltagsszenarien an.': 'Apply content from your subjects to everyday scenarios.',
+  'Fach wählen': 'Choose a subject',
   'Praxislevel werden geladen.': 'Loading practice levels.',
   'Die Praxislevel konnten nicht geladen werden.': 'Practice levels could not be loaded.',
   'Erneut versuchen': 'Try again',
   'Hier gibt es noch keine Praxislevel.': 'There are no practice levels here yet.',
-  'Wähle ein anderes Modul oder erkunde eines der Experimente oben.': 'Choose another module or explore one of the experiments above.',
   'Praxislevel werden aktualisiert.': 'Updating practice levels.',
-  'Vorlesung {number}': 'Lecture {number}',
+  'Kapitel {number}': 'Unit {number}',
   'Im Lernpfad gesperrt': 'Locked in the learning path',
   'Abgeschlossen · 3 Sterne': 'Complete · 3 stars',
   Abgeschlossen: 'Complete',

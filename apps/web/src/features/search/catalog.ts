@@ -11,92 +11,6 @@ export type SearchCatalogInput = {
   isAdmin?: boolean;
 };
 
-function staticLabs(locale: Locale): SearchDocInput[] {
-  const t = (key: Parameters<typeof searchText>[0]) => searchText(key, {}, locale);
-  return [
-    {
-      id: 'lab:graph',
-      itemId: 'lab:graph',
-      kind: 'lab',
-      module: null,
-      title: t('Graph-Labor'),
-      lecture: t('Kürzeste Wege, BFS & Adjazenzmatrix'),
-      href: '/labs/graph',
-      recordRecent: true,
-      keywords: [
-        'lab',
-        'labor',
-        'graph',
-        'graphen',
-        'dijkstra',
-        'bfs',
-        'breitensuche',
-        'adjazenzmatrix',
-        'kürzeste wege',
-        'shortest path',
-        'adjacency matrix',
-        'Graph-Labor',
-        'Graph lab',
-      ],
-    },
-    {
-      id: 'lab:cache',
-      itemId: 'lab:cache',
-      kind: 'lab',
-      module: null,
-      title: t('Cache-Labor'),
-      lecture: t('Cache-Zugriffe, 3C-Misses & LRU/FIFO'),
-      href: '/labs/cache',
-      recordRecent: true,
-      keywords: [
-        'lab',
-        'labor',
-        'cache',
-        '3c',
-        'hit',
-        'miss',
-        'compulsory',
-        'conflict',
-        'capacity',
-        'lru',
-        'fifo',
-        'assoziativ',
-        'direct-mapped',
-        'tag',
-        'index',
-        'offset',
-        'Cache-Labor',
-        'Cache lab',
-      ],
-    },
-    {
-      id: 'lab:java',
-      itemId: 'lab:java',
-      kind: 'lab',
-      module: null,
-      title: t('Java-Labor'),
-      lecture: t('Stack, Heap, Insertion Sort & Streams'),
-      href: '/labs/java',
-      recordRecent: true,
-      keywords: [
-        'lab',
-        'labor',
-        'java',
-        'stack',
-        'heap',
-        'insertion sort',
-        'streams',
-        'aufrufstapel',
-        'call stack',
-        'rekursion',
-        'recursion',
-        'Java-Labor',
-        'Java lab',
-      ],
-    },
-  ];
-}
-
 function staticPages(locale: Locale, isAdmin = false): SearchDocInput[] {
   const t = (key: Parameters<typeof searchText>[0]) => searchText(key, {}, locale);
   const pages: SearchDocInput[] = [
@@ -116,7 +30,7 @@ function staticPages(locale: Locale, isAdmin = false): SearchDocInput[] {
       kind: 'page',
       module: null,
       title: t('Wissenssammlung'),
-      lecture: t('Nachschlagewerk für alle drei Module'),
+      lecture: t('Nachschlagewerk für deine Fächer'),
       href: '/wissen',
       keywords: ['Wissen', 'Wissenssammlung', 'Knowledge', 'Knowledge library', 'bibliothek', 'library', 'begriffe', 'lexikon'],
     },
@@ -156,7 +70,7 @@ function staticPages(locale: Locale, isAdmin = false): SearchDocInput[] {
       kind: 'page',
       module: null,
       title: t('Kompetenzübersicht'),
-      lecture: t('Stärken & Lücken nach Vorlesung'),
+      lecture: t('Stärken & Lücken nach Unit'),
       href: '/mastery',
       keywords: ['Kompetenzübersicht', 'Concept mastery', 'konzepte', 'lücken', 'schwächen', 'mastery', 'gaps'],
     },
@@ -176,19 +90,9 @@ function staticPages(locale: Locale, isAdmin = false): SearchDocInput[] {
       kind: 'page',
       module: null,
       title: t('Lernpfad'),
-      lecture: t('Themen nach Vorlesung & Level'),
+      lecture: t('Themen nach Unit & Level'),
       href: '/lernpfad',
       keywords: ['Lernpfad', 'Learning path', 'units', 'vorlesungen', 'level'],
-    },
-    {
-      id: 'page:labs',
-      itemId: 'page:labs',
-      kind: 'page',
-      module: null,
-      title: t('Labs'),
-      lecture: t('Alle interaktiven Werkzeuge'),
-      href: '/labs',
-      keywords: ['Labs', 'labore', 'interaktiv', 'interactive', 'werkzeuge'],
     },
     {
       id: 'page:praxis',
@@ -296,7 +200,7 @@ function staticPages(locale: Locale, isAdmin = false): SearchDocInput[] {
       kind: 'page',
       module: null,
       title: t('Übersicht'),
-      lecture: t('Tagesziel, Aufgaben & aktuelles Modul'),
+      lecture: t('Tagesziel, Aufgaben & aktuelles Fach'),
       href: '/',
       keywords: ['Übersicht', 'Overview', 'home', 'start'],
     },
@@ -318,11 +222,11 @@ function staticPages(locale: Locale, isAdmin = false): SearchDocInput[] {
   return pages;
 }
 
-/** Baut den kompletten Suchindex über alle drei Module, Vorlesungen, Level, Labs und Seiten. */
+/** Baut den Suchindex über die Fächer, Units, Level und App-Seiten. */
 export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }: SearchCatalogInput): SearchIndex {
   const inputs: SearchDocInput[] = [];
   const seenUnits = new Set<string>();
-  const voLabel = (num: number) => searchText('VO {num}', { num }, locale);
+  const unitLabel = (num: number) => searchText('Kapitel {num}', { num }, locale);
 
   // 1. Wissenseinträge aus den geladenen Modulen
   const moduleIds = Object.keys(knowledge) as ModuleId[];
@@ -330,8 +234,8 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
     const data = knowledge[mod];
     if (!data) continue;
     for (const unit of data.units) {
-      const vo = voLabel(unit.unitNumber);
-      const lectureStr = `${vo} · ${unit.unitTitle}`;
+      const unitName = unitLabel(unit.unitNumber);
+      const lectureStr = `${unitName} · ${unit.unitTitle}`;
       for (const entry of unit.entries) {
         inputs.push({
           id: `entry:${entry.id}`,
@@ -348,9 +252,9 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
           recordRecent: true,
           keywords: [
             mod,
-            vo,
+            unitName,
             `unit ${unit.unitNumber}`,
-            `vorlesung ${unit.unitNumber}`,
+            `kapitel ${unit.unitNumber}`,
             `lecture ${unit.unitNumber}`,
             unit.unitTitle,
             entry.heading ?? '',
@@ -362,19 +266,19 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
     }
   }
 
-  // 2. Vorlesungen & Level aus /api/path
+  // 2. Units & Level aus /api/path
   if (path) {
     for (const modNode of path.modules) {
       for (const unit of modNode.units) {
         seenUnits.add(unit.id);
-        const vo = voLabel(unit.number);
+        const unitName = unitLabel(unit.number);
         inputs.push({
           id: `lecture:${unit.id}`,
           itemId: unit.id,
           kind: 'lecture',
           module: modNode.id,
           title: unit.title,
-          lecture: vo,
+          lecture: unitName,
           unitId: unit.id,
           unitNumber: unit.number,
           href: `/wissen?m=${modNode.id}&u=${encodeURIComponent(unit.id)}`,
@@ -382,9 +286,9 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
           keywords: [
             modNode.id,
             modNode.name,
-            vo,
+            unitName,
             `unit ${unit.number}`,
-            `vorlesung ${unit.number}`,
+            `kapitel ${unit.number}`,
             `lecture ${unit.number}`,
             ...unit.concepts,
           ],
@@ -398,7 +302,7 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
             kind: 'level',
             module: modNode.id,
             title: level.title,
-            lecture: `${vo} · ${unit.title}`,
+            lecture: `${unitName} · ${unit.title}`,
             unitId: unit.id,
             unitNumber: unit.number,
             href: level.status === 'locked' ? '/lernpfad' : `/level/${level.id}`,
@@ -406,7 +310,7 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
             recordRecent: true,
             keywords: [
               modNode.id,
-              vo,
+              unitName,
               `unit ${unit.number}`,
               unit.title,
               level.kind,
@@ -418,33 +322,32 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
     }
   }
 
-  // Fallback-Vorlesungen aus Wissen, falls /api/path noch nicht geladen ist
+  // Fallback-Units aus Wissen, falls /api/path noch nicht geladen ist
   for (const mod of moduleIds) {
     const data = knowledge[mod];
     if (!data) continue;
     for (const unit of data.units) {
       if (seenUnits.has(unit.unitId)) continue;
       seenUnits.add(unit.unitId);
-      const vo = voLabel(unit.unitNumber);
+      const unitName = unitLabel(unit.unitNumber);
       inputs.push({
         id: `lecture:${unit.unitId}`,
         itemId: unit.unitId,
         kind: 'lecture',
         module: mod,
         title: unit.unitTitle,
-        lecture: vo,
+        lecture: unitName,
         unitId: unit.unitId,
         unitNumber: unit.unitNumber,
         href: `/wissen?m=${mod}&u=${encodeURIComponent(unit.unitId)}`,
         recordRecent: true,
-        keywords: [mod, vo, `unit ${unit.unitNumber}`, `vorlesung ${unit.unitNumber}`, `lecture ${unit.unitNumber}`],
+        keywords: [mod, unitName, `unit ${unit.unitNumber}`, `kapitel ${unit.unitNumber}`, `lecture ${unit.unitNumber}`],
         body: unit.overview ?? '',
       });
     }
   }
 
-  // 3. Labs & Seiten/Aktionen
-  inputs.push(...staticLabs(locale));
+  // 3. App-Seiten und Aktionen
   inputs.push(...staticPages(locale, isAdmin));
 
   return createSearchIndex(inputs);
@@ -454,9 +357,6 @@ const QUICK_TARGET_IDS = [
   'page:graph',
   'page:wissen',
   'page:train',
-  'lab:graph',
-  'lab:cache',
-  'lab:java',
   'page:karten',
   'page:klausur',
 ] as const;

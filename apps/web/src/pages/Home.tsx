@@ -41,14 +41,14 @@ function renderContextLine(spec: HomeContextSpec, t: ReturnType<typeof useHomeT>
     case 'due_only':
       return t('{due} Wiederholungen und Karten warten auf dich', { due: spec.due });
     case 'start_fresh':
-      return t('Wähle dein Modul und starte die nächste Runde');
+      return t('Wähle ein Fach und starte die nächste Runde');
   }
 }
 
 export function Home() {
   const t = useHomeT();
   const { data: me } = useMe();
-  const { data: path, isLoading: pathLoading } = usePath();
+  const { data: path, isLoading: pathLoading, error: pathError } = usePath();
   const { data: cardsOverview } = useCardsOverview();
   const { data: profile } = useProfile('me');
 
@@ -92,7 +92,14 @@ export function Home() {
       </header>
 
       <div className="space-y-4">
-        <ContinueHero target={continueTarget} loading={pathLoading} />
+        <ContinueHero
+          target={continueTarget}
+          loading={pathLoading || !me}
+          hasModules={Boolean(me?.modules.length)}
+          hasUnits={Boolean(path?.modules.some((module) => module.units.length > 0))}
+          engine={me?.engine}
+          pathError={Boolean(pathError)}
+        />
 
         {me && (
           <MobileTodayBar
@@ -107,7 +114,7 @@ export function Home() {
 
       <ModulesGrid modules={moduleOverviews} activeModule={activeModule} />
       <NewLecturesSection items={latestUnits} />
-      <ExploreSection activeModule={activeModule} />
+      {activeModule && <ExploreSection activeModule={activeModule} />}
     </Page>
   );
 }

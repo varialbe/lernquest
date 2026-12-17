@@ -88,7 +88,7 @@ export function WeaknessPanel({
                     <ProgressBar value={Math.max(0.05, c.score)} height={6} color={barColor} className="mt-1.5" />
                     <div className="mt-1 flex items-center justify-between gap-2 text-[13px] text-muted">
                       <span className="truncate">
-                        {t('VO {n}', { n: c.unitNumber })} · <MathText text={c.unitTitle} />
+                        {t('Kapitel {n}', { n: c.unitNumber })} · <MathText text={c.unitTitle} />
                       </span>
                       <span className="shrink-0 font-mono tabular-nums">
                         {t('{correct}/{answered} richtig', { correct: c.correct, answered: c.answered })}

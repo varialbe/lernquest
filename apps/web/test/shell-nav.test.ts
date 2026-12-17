@@ -9,7 +9,6 @@ describe('shell navigation config', () => {
       '/lernpfad',
       '/wissen',
       '/train',
-      '/labs',
       '/duels',
       '/league',
       '/live/host',
@@ -26,8 +25,8 @@ describe('shell navigation config', () => {
     expect(activeDesktopRoute('/karten')?.label).toBe('Wissen');
     expect(activeDesktopRoute('/train')?.label).toBe('Training');
     expect(activeDesktopRoute('/klausur')?.label).toBe('Training');
-    expect(activeDesktopRoute('/labs')?.label).toBe('Labs');
-    expect(activeDesktopRoute('/praxis')?.label).toBe('Labs');
+    expect(activeDesktopRoute('/labs')?.label).toBe('Training');
+    expect(activeDesktopRoute('/praxis')?.label).toBe('Training');
     expect(activeDesktopRoute('/duels')?.label).toBe('Duelle');
     expect(activeDesktopRoute('/league')?.label).toBe('Liga');
     expect(activeDesktopRoute('/live/host')?.label).toBe('Live-Challenge');
@@ -60,7 +59,7 @@ describe('shell navigation config', () => {
 
   it('resolves fallback page titles', () => {
     expect(titleForPath('/community')).toBe('Community');
-    expect(titleForPath('/praxis')).toBe('Labs');
+    expect(titleForPath('/praxis')).toBe('Training');
     expect(titleForPath('/pets')).toBe('Sammlung');
     expect(titleForPath('/unknown')).toBe('LernQuest');
   });

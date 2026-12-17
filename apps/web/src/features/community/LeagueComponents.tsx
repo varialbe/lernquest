@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { LEAGUES, type LeaderboardEntry, type UserModuleDto } from '@lernquest/shared';
+import { LEAGUES, moduleInfo, type LeaderboardEntry, type UserModuleDto } from '@lernquest/shared';
 import { Icon } from '../../components/icons.tsx';
 import { Avatar } from '../../components/Pet.tsx';
 import { Pill } from '../../components/ui.tsx';
@@ -14,7 +14,7 @@ export const RANKINGS = [
 ] as const;
 export type RankingKind = 'league' | 'alltime' | 'streak' | (string & {});
 
-const TIER_COLORS = ['text-muted', 'text-muted', 'text-gold', 'text-eip', 'text-era', 'text-primary'];
+const TIER_COLORS = ['text-muted', 'text-muted', 'text-gold', 'text-success-text', 'text-warning-text', 'text-primary-text'];
 
 export function RankingTabs({
   value,
@@ -26,12 +26,12 @@ export function RankingTabs({
   modules?: readonly UserModuleDto[];
 }) {
   const t = useCommunityT();
-  const items: { value: RankingKind; label: string; icon: 'shield' | 'trophy' | 'flame' | 'book' }[] = [
+  const items: { value: RankingKind; label: string; icon: 'shield' | 'trophy' | 'flame' | 'book'; ariaLabel?: string }[] = [
     ...RANKINGS.map((r) => ({ ...r, label: t(r.label) })),
-    ...modules.map((m) => ({ value: m.id.toLowerCase(), label: m.short || m.id, icon: 'book' as const })),
+    ...modules.map((m) => ({ value: m.id.toLowerCase(), label: moduleInfo(m.id).short || m.id, ariaLabel: moduleInfo(m.id).name, icon: 'book' as const })),
   ];
   return (
-    <div className="mt-3 flex flex-wrap gap-1 rounded-[14px] border border-line bg-surface-2 p-1" role="tablist" aria-label={t('Rangliste auswählen')}>
+    <div className="no-scrollbar mt-3 flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-[14px] border border-line bg-surface-2 p-1" role="tablist" aria-label={t('Rangliste auswählen')}>
       {items.map((ranking) => {
         const selected = value === ranking.value;
         return (
@@ -40,8 +40,10 @@ export function RankingTabs({
             type="button"
             role="tab"
             aria-selected={selected}
+            aria-label={ranking.ariaLabel}
+            title={ranking.ariaLabel}
             onClick={() => onChange(ranking.value)}
-            className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? 'border border-line bg-surface text-ink' : 'border border-transparent text-muted hover:text-ink'}`}
+            className={`flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? 'border border-line bg-surface text-ink' : 'border border-transparent text-muted hover:text-ink'}`}
           >
             <Icon name={ranking.icon} size={16} />
             <span>{ranking.label}</span>

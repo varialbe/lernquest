@@ -18,8 +18,7 @@ export const DESKTOP_GROUPS: { id: string; items: RouteItem[] }[] = [
       { to: '/', label: 'Übersicht', icon: 'book', match: (path) => path === '/' },
       { to: '/lernpfad', label: 'Lernpfad', icon: 'flag', match: (path) => starts(path, '/lernpfad') },
       { to: '/wissen', label: 'Wissen', icon: 'knowledge', match: (path) => starts(path, '/wissen', '/karten') },
-      { to: '/train', label: 'Training', icon: 'dumbbell', match: (path) => starts(path, '/train', '/practice', '/mastery', '/klausur', '/weak', '/exam') },
-      { to: '/labs', label: 'Labs', icon: 'sparkle', match: (path) => starts(path, '/labs', '/praxis') },
+      { to: '/train', label: 'Training', icon: 'dumbbell', match: (path) => starts(path, '/train', '/labs', '/praxis', '/practice', '/mastery', '/klausur', '/weak', '/exam') },
     ],
   },
   {

@@ -130,7 +130,7 @@ export function CustomTraining({
             {t('Themen, Fragetypen und Schwierigkeit frei zusammenstellen')}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1 rounded-[10px] border border-line bg-surface-2 p-0.5" role="group" aria-label="Modul">
+        <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-[10px] border border-line bg-surface-2 p-0.5" role="group" aria-label={t('Fach auswählen')}>
           {modules.map(({ id: m }) => {
             const active = mod === m;
             return (
@@ -138,6 +138,8 @@ export function CustomTraining({
                 key={m}
                 type="button"
                 aria-pressed={active}
+                title={moduleInfo(m).name}
+                aria-label={moduleInfo(m).name}
                 onClick={() => {
                   setMod(m);
                   setAllUnits(true);
@@ -155,10 +157,10 @@ export function CustomTraining({
         </div>
       </div>
 
-      {/* Vorlesungen */}
+      {/* Kapitel */}
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[13px] font-semibold text-muted">{t('Vorlesungen')}</span>
+          <span className="text-[13px] font-semibold text-muted">{t('Kapitel')}</span>
           <button
             type="button"
             onClick={() => {
@@ -201,7 +203,7 @@ export function CustomTraining({
                     : 'border-line bg-surface-2 text-muted hover:text-ink'
                 }`}
               >
-                <span className="font-mono text-[12px]">{t('VO {n}', { n: u.number })}</span>{' '}
+                <span className="font-mono text-[12px]">{t('Kapitel {n}', { n: u.number })}</span>{' '}
                 <MathText text={u.title} />
               </button>
             );
@@ -299,7 +301,7 @@ export function CustomTraining({
 
       {!valid && (
         <p className="mt-3 text-[13px] font-medium text-error-text">
-          {t('Mindestens eine Vorlesung, einen Fragetyp und eine Schwierigkeitsstufe wählen.')}
+          {t('Mindestens ein Kapitel, einen Fragetyp und eine Schwierigkeitsstufe wählen.')}
         </p>
       )}
 

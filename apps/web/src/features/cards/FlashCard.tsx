@@ -54,7 +54,7 @@ export function FlashCard({
       <div className="flex shrink-0 flex-wrap items-center gap-1.5">
         <Pill>{translateGameText(KNOWLEDGE_KIND_LABEL[entry.kind], locale)}</Pill>
         <Pill>{card.box === null ? t('Neu') : card.box >= 6 ? t('Gemeistert') : t('Box {number}', { number: card.box })}</Pill>
-        <span className="ml-auto truncate font-mono text-xs font-medium text-muted">{t('VO {number}', { number: card.unitNumber })}</span>
+        <span className="ml-auto truncate font-mono text-xs font-medium text-muted">{t('Kapitel {number}', { number: card.unitNumber })}</span>
       </div>
       {isBack ? (
         <div className="mt-4 flex min-h-0 flex-1 flex-col">

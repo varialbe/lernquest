@@ -50,7 +50,7 @@ export const gameTextEn = {
   "Farbschemata": "Colour themes",
   "Fehlerfrei": "Flawless",
   "Fleißig": "Hard Worker",
-  "Für echte ERA-Fans.": "For true ERA fans.",
+  "Für Technikfans.": "For technology enthusiasts.",
   "Für jede bestandene Klausur.": "For every exam you pass.",
   "Gemeistert": "Mastered",
   "Gewinne ein Duell.": "Win a duel.",

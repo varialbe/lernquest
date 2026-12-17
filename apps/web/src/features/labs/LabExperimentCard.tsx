@@ -8,21 +8,21 @@ type Experiment = 'graph' | 'java' | 'cache';
 const experimentDetails = {
   graph: {
     tag: 'GRAPH',
-    color: 'var(--c-ds)',
+    color: 'var(--c-primary)',
     href: '/labs/graph',
     title: 'Finde den kürzesten Weg',
     description: 'Finde Wege im Graphen mit der Breitensuche.',
   },
   java: {
     tag: 'JAVA',
-    color: 'var(--c-eip)',
+    color: 'var(--c-primary)',
     href: '/labs/java',
     title: 'Verfolge ein Java-Programm',
     description: 'Verfolge Stack, Heap und Laufzeit Schritt für Schritt.',
   },
   cache: {
     tag: 'CACHE',
-    color: 'var(--c-era)',
+    color: 'var(--c-primary)',
     href: '/labs/cache',
     title: 'Warum macht ein Cache Programme schneller?',
     description: 'Erkunde Cache-Treffer und nachgeladene Speicherblöcke.',

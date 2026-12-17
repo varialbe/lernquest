@@ -12,10 +12,14 @@ import { useExams, useTrainingNext } from '../features/train/queries.ts';
 import { useLocale } from '../i18n/index.tsx';
 import { savedModule, useCardsOverview, useMastery, useMe, usePath } from '../lib/queries.ts';
 import { moduleColor } from '../lib/theme.ts';
+import { ContentEmptyState } from '../features/content/ContentEmptyState.tsx';
+import { ModuleContentEmptyState } from '../features/content/ModuleContentEmptyState.tsx';
+import { useContentT } from '../i18n/features/content.ts';
 
-/** Training-Hub: Empfehlung, Wiederholen, Wissenslücken, Klausurtraining, Freies Training, Labs. */
+/** Training-Hub: Empfehlung, Wiederholen, Wissenslücken, Klausurtraining und freies Training. */
 export default function Train() {
   const t = useTrainT();
+  const contentT = useContentT();
   const { locale } = useLocale();
   const [, navigate] = useLocation();
   const { data: me } = useMe();
@@ -27,7 +31,7 @@ export default function Train() {
   const { data: nextRec, isLoading: nextLoading } = useTrainingNext();
   const { data: mastery, isLoading: masteryLoading } = useMastery();
   const { data: cardsOverview } = useCardsOverview();
-  const { data: pathData } = usePath();
+  const { data: pathData, isLoading: pathLoading, error: pathError } = usePath();
   const { data: examsData } = useExams();
 
   const dueQuestions = me?.stats.dueReviews ?? 0;
@@ -58,11 +62,39 @@ export default function Train() {
         width="wide"
         topLeft={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Training')}</h1>}
       >
-        <EmptyState
+        <ContentEmptyState
           icon={<Icon name="dumbbell" size={24} />}
-          title={t('Noch keine Module vorhanden')}
-          description={t('Sobald ein Modul angelegt wurde, findest du hier Training, Klausuren und Wiederholungen.')}
+          title={contentT('Noch kein Fach vorhanden')}
+          description={contentT('Dein Wissensbereich ist leer. Lege ein Fach an, damit hier Lerninhalte erscheinen.')}
+          engine={me.engine}
         />
+      </Page>
+    );
+  }
+
+  if (me && mod && !pathLoading && pathData && !(pathData.modules.find((item) => item.id === mod)?.units.length ?? 0)) {
+    return (
+      <Page
+        width="wide"
+        topLeft={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Training')}</h1>}
+      >
+        <ModuleContentEmptyState
+          modules={modules}
+          selectedModule={mod}
+          onSelectModule={changeModule}
+          icon={<Icon name="dumbbell" size={24} />}
+          title={contentT('Noch keine Units in diesem Fach')}
+          description={contentT('Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.')}
+          engine={me.engine}
+        />
+      </Page>
+    );
+  }
+
+  if (pathError && !pathData) {
+    return (
+      <Page width="wide" topLeft={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Training')}</h1>}>
+        <EmptyState icon={<Icon name="alert" size={22} />} title={t('Training konnte nicht geladen werden.')} />
       </Page>
     );
   }
@@ -82,9 +114,11 @@ export default function Train() {
             <Segmented
               value={mod}
               onChange={changeModule}
+              ariaLabel={t('Fach auswählen')}
               options={modules.map((m) => ({
                 value: m.id,
                 label: moduleInfo(m.id).short,
+                ariaLabel: moduleInfo(m.id).name,
                 color: moduleColor(m.id),
               }))}
             />
@@ -246,9 +280,9 @@ export default function Train() {
           </div>
         </div>
 
-        {/* Schmaler Verweis auf Labs */}
+        {/* Praxislevel bleiben im Üben-Bereich erreichbar. */}
         <Link
-          href="/labs"
+          href="/praxis"
           className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong hover:bg-surface-2/60"
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -256,15 +290,15 @@ export default function Train() {
               <Icon name="flask" size={18} />
             </span>
             <div className="min-w-0">
-              <span className="font-display text-base font-semibold text-ink">{t('Interaktive Labs')}</span>
+              <span className="font-display text-base font-semibold text-ink">{t('Praxislevel')}</span>
               <span className="hidden text-[13px] text-muted sm:inline">
                 {' '}
-                — {t('Graph-Algorithmik, Cache-Simulator & Java-Trace selbst ausprobieren')}
+                — {t('Wende deine Inhalte in Alltagsszenarien an.')}
               </span>
             </div>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 text-[14px] font-semibold text-primary-text">
-            {t('Zu den Labs')}
+            {t('Praxislevel öffnen')}
             <Icon name="arrowRight" size={16} />
           </span>
         </Link>

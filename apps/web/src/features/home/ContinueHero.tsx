@@ -7,17 +7,29 @@ import { moduleName } from '../../i18n/catalog.ts';
 import { useHomeT } from '../../i18n/features/home.ts';
 import { useLocale } from '../../i18n/index.tsx';
 import { moduleColor } from '../../lib/theme.ts';
+import { ContentEmptyState } from '../content/ContentEmptyState.tsx';
+import { useContentT } from '../../i18n/features/content.ts';
+import type { EngineStatus } from '@lernquest/shared';
 import { estimateLevelMinutes, type ContinueTarget } from './homeModel.ts';
 import { ModuleIllustration } from './ModuleIllustration.tsx';
 
 export function ContinueHero({
   target,
   loading,
+  hasModules = false,
+  hasUnits = false,
+  engine,
+  pathError,
 }: {
   target: ContinueTarget | null;
   loading: boolean;
+  hasModules?: boolean;
+  hasUnits?: boolean;
+  engine?: EngineStatus;
+  pathError?: boolean;
 }) {
   const t = useHomeT();
+  const contentT = useContentT();
   const { locale } = useLocale();
   const [, navigate] = useLocation();
 
@@ -38,10 +50,43 @@ export function ContinueHero({
   }
 
   if (!target) {
+    if (pathError) {
+      return (
+        <section className="rounded-[18px] border border-line bg-surface p-5">
+          <h2 className="font-display text-xl font-bold text-ink">{t('Lernpfad nicht verfügbar')}</h2>
+          <p className="mt-1.5 text-base text-muted">{t('Der Lernpfad konnte gerade nicht geladen werden.')}</p>
+          <Link href="/lernpfad" className="mt-4 inline-flex h-11 items-center gap-2 rounded-[12px] border border-line bg-surface-2 px-4 text-[15px] font-semibold text-ink transition-colors hover:border-line-strong">
+            {t('Zum Lernpfad')} <Icon name="arrowRight" size={17} />
+          </Link>
+        </section>
+      );
+    }
+    if (!hasModules) {
+      return (
+        <ContentEmptyState
+          className="rounded-[18px] py-7"
+          icon={<Icon name="book" size={24} />}
+          title={contentT('Noch kein Fach vorhanden')}
+          description={contentT('Dein Wissensbereich ist leer. Lege ein Fach an, damit hier Lerninhalte erscheinen.')}
+          engine={engine}
+        />
+      );
+    }
+    if (!hasUnits) {
+      return (
+        <ContentEmptyState
+          className="rounded-[18px] py-7"
+          icon={<Icon name="route" size={24} />}
+          title={contentT('Noch keine Units in diesem Fach')}
+          description={contentT('Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.')}
+          engine={engine}
+        />
+      );
+    }
     return (
       <section className="rounded-[18px] border border-line bg-surface p-5">
-        <h2 className="font-display text-xl font-bold text-ink">{t('Noch keine Vorlesungen verfügbar')}</h2>
-        <p className="mt-1.5 text-base text-muted">{t('Sobald Inhalte bereitstehen, kannst du hier direkt weitermachen.')}</p>
+        <h2 className="font-display text-xl font-bold text-ink">{t('Kein offenes Level')}</h2>
+        <p className="mt-1.5 text-base text-muted">{t('Öffne den Lernpfad, um deine Units und deinen Fortschritt anzusehen.')}</p>
         <div className="mt-4">
           <Link
             href="/wissen"
@@ -101,7 +146,7 @@ export function ContinueHero({
           </div>
 
           <p className="mt-2.5 text-[13px] text-muted sm:text-sm">
-            {moduleName(target.module, locale)} · {t('Vorlesung {number}', { number: target.unit.number })}
+            {moduleName(target.module, locale)} · {t('Kapitel {number}', { number: target.unit.number })}
           </p>
 
           <h2 className="mt-1 font-display text-xl font-bold leading-snug text-ink sm:text-[1.45rem]">

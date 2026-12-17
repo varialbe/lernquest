@@ -1,8 +1,7 @@
 import { createFeatureT } from '../feature.ts';
 
 const en = {
-  'Graph-Labor': 'Graph Lab',
-  'DS Graph-Labor': 'DS Graph Lab',
+  'Graph-Labor': 'Graph lab',
   'Kürzeste Wege, Breitensuche und Adjazenzmatrix interaktiv erkunden.':
     'Explore shortest paths, breadth-first search, and adjacency matrices interactively.',
   'Zurück zu LernQuest': 'Back to LernQuest',
@@ -10,7 +9,7 @@ const en = {
   'Erkunden': 'Explore',
   'Aufgabe': 'Task',
   'Vorlagen': 'Presets',
-  'Aus der Vorlesung': 'From the lecture',
+  Standardgraph: 'Starting graph',
   'Umweg': 'Detour',
   'Nicht erreichbar': 'Unreachable',
   'Kleines soziales Netzwerk': 'Small social network',

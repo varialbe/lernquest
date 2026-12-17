@@ -35,7 +35,7 @@ export type ModuleKnowledgeIndex = {
   aliases: Record<string, string>;
   masteredIds: Set<string>;
   entryStates: Record<string, KnowledgeEntryState>;
-  /** Kanonische Eintrags-ID → abhängige Einträge (sortiert nach Vorlesung & Reihenfolge) */
+  /** Kanonische Eintrags-ID → abhängige Einträge (sortiert nach Kapitel & Reihenfolge) */
   usedBy: Map<string, DependentLink[]>;
 };
 
@@ -104,7 +104,7 @@ export type PopularEntryItem = {
   dependentCount: number;
 };
 
-/** Begriffe mit den meisten abhängigen Einträgen in der gewählten Vorlesung (oder im Modul). */
+/** Begriffe mit den meisten abhängigen Einträgen im gewählten Kapitel oder Fach. */
 export function getPopularEntries(index: ModuleKnowledgeIndex, unitId: string | null, limit = 8): PopularEntryItem[] {
   const candidates: PopularEntryItem[] = [];
   for (const item of index.byId.values()) {
@@ -123,7 +123,7 @@ export function getPopularEntries(index: ModuleKnowledgeIndex, unitId: string | 
   );
   if (candidates.length > 0) return candidates.slice(0, limit);
 
-  // Fallback nur falls noch gar keine Kanten existieren: Einträge der Vorlesung ehrlich mit 0 anzeigen
+  // Fallback nur falls noch gar keine Kanten existieren: Einträge der Kapitel ehrlich mit 0 anzeigen
   const fallback: PopularEntryItem[] = [];
   for (const item of index.byId.values()) {
     if (unitId && item.unitId !== unitId) continue;

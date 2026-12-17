@@ -70,11 +70,15 @@ export default function Community() {
   const { data: league, isLoading: leagueLoading, isError: leagueError } = useLeaderboard('league');
 
   const openDuels = duels?.duels.filter((duel) => duel.status === 'open') ?? [];
+  const hasSharedPeople = Boolean(duels && league && (duels.opponents.length > 0 || league.entries.some((entry) => !entry.me)));
+  const noSharedPeople = Boolean(duels && league && !hasSharedPeople && !duelsError && !leagueError);
   const myTurn = openDuels.filter((duel) => !duel.me.played).length;
   const duelStatus = duelsLoading
     ? t('Duelle werden geladen …')
     : duelsError
       ? t('Duelle gerade nicht verfügbar')
+      : !duels?.opponents.length
+        ? t('Noch keine Mitlernenden')
       : myTurn > 0
         ? t('{count} offen · du bist dran', { count: myTurn })
         : openDuels.length > 0
@@ -85,6 +89,8 @@ export default function Community() {
     ? t('Ligadaten werden geladen …')
     : meError || leagueError || !me
       ? t('Ligadaten gerade nicht verfügbar')
+      : league && !league.entries.some((entry) => !entry.me)
+        ? t('Noch keine Mitlernenden')
       : league?.entries.some((entry) => entry.me)
         ? t('{league} · Platz {rank} · {xp} XP diese Woche', {
             league: translateGameText(league.league ?? me.stats.league, locale),
@@ -103,6 +109,14 @@ export default function Community() {
         <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">{t('Community')}</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted sm:text-base">{t('Tritt an, vergleiche deine Woche und lerne gemeinsam.')}</p>
       </div>
+      {noSharedPeople && (
+        <div className="mb-4 flex flex-col gap-3 rounded-[14px] border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-2xl text-sm leading-6 text-muted">{t('Duelle und Ranglisten zeigen Personen, mit denen du mindestens einen Wissensbereich teilst.')}</p>
+          <Link href="/bereich" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-line bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary">
+            {t('Wissensbereich öffnen')} <Icon name="arrowRight" size={16} />
+          </Link>
+        </div>
+      )}
       <section className="grid gap-3 sm:grid-cols-2" aria-label={t('Community-Bereiche')}>
         <CommunityCard
           to="/duels"

@@ -328,16 +328,18 @@ export function Segmented<T extends string>({
   onChange,
   options,
   className = '',
+  ariaLabel,
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: { value: T; label: ReactNode; color?: string }[];
+  options: { value: T; label: ReactNode; color?: string; ariaLabel?: string }[];
   className?: string;
+  ariaLabel?: string;
 }) {
   const id = useId();
   const reduced = useReducedMotion();
   return (
-    <div className={`no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[12px] border border-line bg-surface-2 p-1 ${className}`} role="tablist">
+    <div aria-label={ariaLabel} className={`no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[12px] border border-line bg-surface-2 p-1 ${className}`} role="tablist">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -346,8 +348,10 @@ export function Segmented<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            aria-label={o.ariaLabel}
+            title={o.ariaLabel}
             onClick={() => onChange(o.value)}
-            className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-sm transition-colors ${
+            className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
               active ? 'font-semibold text-ink' : 'font-medium text-muted hover:text-ink'
             }`}
           >

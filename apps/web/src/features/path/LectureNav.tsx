@@ -64,8 +64,8 @@ function LectureNavList({
           type="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder={t('Vorlesung suchen …')}
-          aria-label={t('Vorlesung suchen …')}
+          placeholder={t('Kapitel suchen …')}
+          aria-label={t('Kapitel suchen …')}
           className="h-9 w-full rounded-[10px] border border-line bg-surface-2 pl-8 pr-8 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"
         />
         {query && (
@@ -82,7 +82,7 @@ function LectureNavList({
 
       {filtered.length === 0 ? (
         <p className="rounded-[10px] border border-dashed border-line px-3 py-5 text-center text-[13px] text-muted">
-          {t('Keine passende Vorlesung')}
+          {t('Kein passendes Kapitel')}
         </p>
       ) : (
         <ul
@@ -142,7 +142,7 @@ function LectureNavList({
   );
 }
 
-/** Desktop: links klebende Vorlesungsübersicht mit Suche und Scroll-Spy. */
+/** Desktop: links klebende Kapitelübersicht mit Suche und Scroll-Spy. */
 export function LectureSidebar({
   units,
   discoverItems,
@@ -166,11 +166,11 @@ export function LectureSidebar({
 
   return (
     <aside
-      aria-label={t('Vorlesungsübersicht')}
+      aria-label={t('Kapitelübersicht')}
       className="sticky top-20 hidden rounded-[16px] border border-line bg-surface p-3.5 lg:block"
     >
       <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
-        <span className="font-display text-sm font-bold text-ink">{t('Vorlesungsübersicht')}</span>
+        <span className="font-display text-sm font-bold text-ink">{t('Kapitelübersicht')}</span>
         <span className="font-mono text-xs tabular-nums text-muted">
           {doneCount}/{units.length}
         </span>
@@ -221,7 +221,7 @@ export function LectureJumpSheet({
   }, [open]);
 
   return (
-    <Modal open={open} onClose={onClose} title={t('Vorlesung wählen')} size="md">
+    <Modal open={open} onClose={onClose} title={t('Kapitel wählen')} size="md">
       <LectureNavList
         units={units}
         discoverItems={discoverItems}

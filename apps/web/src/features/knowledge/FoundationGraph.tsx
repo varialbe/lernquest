@@ -38,7 +38,7 @@ export type FoundationGraphProps = {
   onOpenInLibrary?: (id: string) => void;
 };
 
-/** Einstiegsansicht ohne gewählten Zielbegriff: Suche + „Beliebt in dieser Vorlesung“. */
+/** Einstiegsansicht ohne gewählten Zielbegriff: Suche + „Beliebt in dieser Kapitel“. */
 function GraphEntryPicker({
   index,
   accentColor,
@@ -81,7 +81,7 @@ function GraphEntryPicker({
       <div className="rounded-[16px] border border-line bg-surface p-5">
         <h2 className="font-display text-xl font-bold text-ink">{t('Einstieg in den Wissensgraph')}</h2>
         <p className="mt-1 text-sm text-muted">
-          {t('Wähle einen Begriff – dann siehst du Schritt für Schritt, welche Grundlagen aus früheren Vorlesungen du dafür brauchst.')}
+          {t('Wähle einen Begriff – dann siehst du Schritt für Schritt, welche Grundlagen aus früheren Kapiteln du dafür brauchst.')}
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_220px]">
@@ -99,13 +99,13 @@ function GraphEntryPicker({
           <select
             value={unitId ?? ''}
             onChange={(ev) => setUnitId(ev.target.value || null)}
-            aria-label={t('Vorlesung auswählen')}
+            aria-label={t('Kapitel auswählen')}
             className="rounded-[12px] border border-line bg-surface-2 px-3 py-2.5 text-sm font-medium text-ink outline-none focus:border-primary"
           >
-            <option value="">{t('Alle Vorlesungen')}</option>
+            <option value="">{t('Alle Kapitel')}</option>
             {lectures.map((u) => (
               <option key={u.unitId} value={u.unitId}>
-                {t('Vorlesung {num} · {title}', { num: u.unitNumber, title: plainMath(u.unitTitle) })}
+                {t('Kapitel {num} · {title}', { num: u.unitNumber, title: plainMath(u.unitTitle) })}
               </option>
             ))}
           </select>
@@ -129,7 +129,7 @@ function GraphEntryPicker({
                     </span>
                     <span className="ml-2 text-xs text-muted">{h.kind}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-xs text-muted">{t('VO {num}', { num: h.unitNumber })}</span>
+                  <span className="shrink-0 font-mono text-xs text-muted">{t('Kapitel {num}', { num: h.unitNumber })}</span>
                 </button>
               ))
             )}
@@ -140,7 +140,7 @@ function GraphEntryPicker({
       {!search.trim() && (
         <section className="rounded-[16px] border border-line bg-surface p-5">
           <div className="mb-3">
-            <h3 className="font-display text-base font-bold text-ink">{t('Beliebt in dieser Vorlesung')}</h3>
+            <h3 className="font-display text-base font-bold text-ink">{t('Beliebt in diesem Kapitel')}</h3>
             <p className="text-xs text-muted">{t('Begriffe mit den meisten abhängigen Einträgen')}</p>
           </div>
           {popular.length === 0 ? (
@@ -168,7 +168,7 @@ function GraphEntryPicker({
                     className="shrink-0 rounded-[6px] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white"
                     style={{ backgroundColor: accentColor }}
                   >
-                    {t('VO {num}', { num: item.unitNumber })}
+                    {t('Kapitel {num}', { num: item.unitNumber })}
                   </span>
                 </button>
               ))}
@@ -223,7 +223,7 @@ function MobileStepList({
               >
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-mono text-xs text-muted">#{idx + 1}</span>
-                  <span className="font-mono text-xs text-muted">{t('VO {num}', { num: node.unitNumber })}</span>
+                  <span className="font-mono text-xs text-muted">{t('Kapitel {num}', { num: node.unitNumber })}</span>
                   {node.isTarget && <Pill tone="primary">{t('Ziel')}</Pill>}
                   {node.isBackground && <Pill tone="neutral">{t('Hintergrund')}</Pill>}
                   {status.isKnown && (

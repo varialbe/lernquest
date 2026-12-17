@@ -46,7 +46,7 @@ export function normPathText(raw: string): string {
     .replace(/ß/g, 'ss');
 }
 
-/** Ermittelt ein Modul-Präfix aus einer Unit-ID wie "era-13" → "ERA". */
+/** Ermittelt ein Fach-Präfix aus einer Unit-ID wie "xkqpwmnb-13". */
 export function moduleFromUnitId(unitId: string | null | undefined): ModuleId | null {
   if (!unitId) return null;
   const prefix = unitId.split('-')[0]?.toUpperCase();
@@ -232,7 +232,7 @@ const MOTIF_RULES: { id: MotifId; keywords: string[] }[] = [
   },
 ];
 
-/** Ordnet jeder Vorlesung per Themen-Stichwort (Titel zuerst, dann Konzepte/Kurzfassung) ein klares Motiv zu. */
+/** Ordnet jeder Kapitel per Themen-Stichwort (Titel zuerst, dann Konzepte/Kurzfassung) ein klares Motiv zu. */
 export function matchUnitMotif(unit: Pick<UnitNode, 'title' | 'summary' | 'concepts'>): MotifId {
   const titleText = normPathText(unit.title);
   const fullText = normPathText(`${unit.title} ${unit.concepts.join(' ')} ${unit.summary}`);
@@ -271,7 +271,7 @@ export function isLevelDone(level: Pick<LevelNode, 'status'>): boolean {
   return level.status === 'done' || level.status === 'gold';
 }
 
-/** Eine Vorlesung gilt als abgeschlossen, wenn alle regulären Lernlevel abgeschlossen sind. */
+/** Eine Kapitel gilt als abgeschlossen, wenn alle regulären Lernlevel abgeschlossen sind. */
 export function isUnitCompleted(unit: Pick<UnitNode, 'levels'>): boolean {
   const core = unit.levels.filter((l) => l.kind !== 'bonus');
   const list = core.length > 0 ? core : unit.levels;
@@ -291,7 +291,7 @@ export function findCurrentLevelId(units: UnitNode[], discoverItems: DiscoverIte
   return null;
 }
 
-/** Liefert die ID der aktuell aktiven Vorlesung (Unit mit erstem offenem Level, sonst erste unfertige, sonst letzte). */
+/** Liefert die ID der aktuell aktiven Kapitel (Unit mit erstem offenem Level, sonst erste unfertige, sonst letzte). */
 export function findCurrentUnitId(units: UnitNode[]): string | null {
   if (!units.length) return null;
   const withOpen = units.find((u) => u.levels.some((l) => l.status === 'open'));
@@ -300,7 +300,7 @@ export function findCurrentUnitId(units: UnitNode[]): string | null {
   return incomplete?.id ?? units[units.length - 1]!.id;
 }
 
-/** Bestimmt, ob eine Vorlesungskarte aufgeklappt ist (gemerkter Zustand > Fokus/Aktuell > abgeschlossen). */
+/** Bestimmt, ob eine Kapitelkarte aufgeklappt ist (gemerkter Zustand > Fokus/Aktuell > abgeschlossen). */
 export function resolveUnitExpanded(
   unit: Pick<UnitNode, 'id' | 'levels'>,
   currentUnitId: string | null,
@@ -316,7 +316,7 @@ export function resolveUnitExpanded(
   return !isUnitCompleted(unit);
 }
 
-/** Filtert Vorlesungen nach Nummer, Titel, Kurzfassung oder Konzepten. */
+/** Filtert Kapitel nach Nummer, Titel, Kurzfassung oder Konzepten. */
 export function filterUnitsByQuery(units: UnitNode[], query: string): UnitNode[] {
   const words = normPathText(query).split(/\s+/).filter(Boolean);
   if (!words.length) return units;

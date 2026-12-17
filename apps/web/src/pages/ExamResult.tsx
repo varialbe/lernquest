@@ -200,7 +200,7 @@ export function ExamResult({
                     <li key={topic.unitId}>
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="min-w-0 truncate text-[14px] font-semibold text-ink">
-                          <span className="font-mono text-[12px] text-muted">VO {topic.unitNumber}</span> ·{' '}
+                          <span className="font-mono text-[12px] text-muted">Kapitel {topic.unitNumber}</span> ·{' '}
                           <MathText text={topic.unitTitle} />
                         </span>
                         <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-ink">
@@ -222,13 +222,13 @@ export function ExamResult({
             </div>
             {wrong.length === 0 ? (
               <p className="mt-2 text-base text-muted">
-                {t('Alle Themen sitzen — starte eine größere Simulation oder wechsle ins nächste Modul.')}
+                {t('Alle Themen sitzen — starte eine größere Simulation oder wechsle ins nächste Fach.')}
               </p>
             ) : (
               <div className="mt-2 space-y-2 text-[14px] text-muted">
                 {weakestTopic && (
                   <p className="text-base font-medium text-ink">
-                    {t('Schwerpunkt: Vorlesung {n} ({title}) — {wrong} von {total} falsch.', {
+                    {t('Schwerpunkt: Kapitel {n} ({title}) — {wrong} von {total} falsch.', {
                       n: weakestTopic.unitNumber,
                       title: weakestTopic.unitTitle,
                       wrong: weakestTopic.wrong,

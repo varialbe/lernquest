@@ -12,8 +12,8 @@ export function NewLecturesSection({ items }: { items: LatestUnitItem[] }) {
   if (!items.length) return null;
 
   return (
-    <section aria-label={t('Neu aus deinen Vorlesungen')}>
-      <SectionTitle className="mt-6">{t('Neu aus deinen Vorlesungen')}</SectionTitle>
+    <section aria-label={t('Neu aus deinen Kapiteln')}>
+      <SectionTitle className="mt-6">{t('Neu aus deinen Kapiteln')}</SectionTitle>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {items.map((item) => (
@@ -28,7 +28,7 @@ export function NewLecturesSection({ items }: { items: LatestUnitItem[] }) {
                   <span style={{ color: moduleColor(item.module) }}>{moduleInfo(item.module).short}</span>
                 </Pill>
                 <span className="font-mono text-[13px] font-medium text-muted">
-                  {t('Vorlesung {number}', { number: item.unit.number })}
+                  {t('Kapitel {number}', { number: item.unit.number })}
                 </span>
                 {item.unit.isNew && <Pill tone="primary">{t('Neu')}</Pill>}
               </div>

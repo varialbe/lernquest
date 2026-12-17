@@ -75,14 +75,14 @@ export function EntryDetail({
 
   return (
     <div className="space-y-4">
-      {/* Kopfzeile mit Begriff, Vorlesung & Wissensstand */}
+      {/* Kopfzeile mit Begriff, Kapitel & Wissensstand */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             className="rounded-[7px] px-2 py-0.5 font-mono text-xs font-semibold text-white"
             style={{ backgroundColor: accentColor }}
           >
-            {t('VO {num}', { num: item.unitNumber })}
+            {t('Kapitel {num}', { num: item.unitNumber })}
           </span>
           <Pill tone="neutral">{knowledgeKindLabel(e.kind, locale)}</Pill>
           {isTargetInGraph && <Pill tone="primary">{t('Zielbegriff')}</Pill>}
@@ -102,7 +102,7 @@ export function EntryDetail({
           <MathText text={e.term} />
         </h2>
         <p className="text-xs font-medium text-muted">
-          {t('Vorlesung {num} · {title}', { num: item.unitNumber, title: item.unitTitle })}
+          {t('Kapitel {num} · {title}', { num: item.unitNumber, title: item.unitTitle })}
         </p>
       </div>
 
@@ -169,7 +169,7 @@ export function EntryDetail({
                     {t('Wird gebraucht für {term}', { term: r.otherTerm })}
                   </button>
                   <span className="ml-1.5 font-mono text-[11px] text-muted">
-                    {t('VO {num}', { num: r.otherUnitNumber })}
+                    {t('Kapitel {num}', { num: r.otherUnitNumber })}
                   </span>
                   <p className="mt-0.5 text-ink">
                     {r.why ? <Markdown inline text={r.why} /> : t('Keine eigene Begründung hinterlegt.')}
@@ -281,7 +281,7 @@ export function EntryDetail({
                         <MathText text={target.entry.term} />
                       </button>
                       <span className="ml-1.5 font-mono text-[11px] text-muted">
-                        {t('VO {num}', { num: target.unitNumber })}
+                        {t('Kapitel {num}', { num: target.unitNumber })}
                       </span>
                       {r.why && (
                         <span className="text-muted">
@@ -314,7 +314,7 @@ export function EntryDetail({
                         <MathText text={target.entry.term} />
                       </button>
                       <span className="ml-1.5 font-mono text-[11px] text-muted">
-                        {t('VO {num}', { num: target.unitNumber })}
+                        {t('Kapitel {num}', { num: target.unitNumber })}
                       </span>
                       {r.why && (
                         <span className="text-muted">
@@ -374,7 +374,7 @@ export function EntryDetail({
                   >
                     <MathText text={d.term} />
                     <span className="font-mono text-[10.5px] text-muted">
-                      {t('VO {num}', { num: d.unitNumber })}
+                      {t('Kapitel {num}', { num: d.unitNumber })}
                     </span>
                   </button>
                 ))}

@@ -31,6 +31,8 @@ import { usePathT } from '../i18n/features/path.ts';
 import { useLocale } from '../i18n/index.tsx';
 import { savedModule, useMe, usePath } from '../lib/queries.ts';
 import { moduleColor, moduleTextColor } from '../lib/theme.ts';
+import { ContentEmptyState } from '../features/content/ContentEmptyState.tsx';
+import { useContentT } from '../i18n/features/content.ts';
 
 function PathSkeleton() {
   return (
@@ -56,6 +58,7 @@ function PathSkeleton() {
 
 export function LearningPathContent({ standalone = false }: { standalone?: boolean }) {
   const { locale } = useLocale();
+  const contentT = useContentT();
   const t = usePathT();
   const searchStr = useSearch();
   const [, navigate] = useLocation();
@@ -160,7 +163,7 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
     [mod, standalone, navigate, scrollToUnit],
   );
 
-  // Deep-Link ?u=<unitId> oder automatischer Sprung bei späteren aktuellen Vorlesungen
+  // Deep-Link ?u=<unitId> oder automatischer Sprung bei späteren aktuellen Kapitel
   useEffect(() => {
     if (!standalone || !units.length) return;
     const key = `${mod}:${focusedUnitId ?? ''}`;
@@ -186,7 +189,7 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
     }
   }, [standalone, mod, units, focusedUnitId, currentUnitId, scrollToUnit]);
 
-  // Scroll-Spy für die linke Vorlesungsübersicht
+  // Scroll-Spy für die linke Kapitelübersicht
   useEffect(() => {
     if (!units.length) return;
     let rafId = 0;
@@ -230,6 +233,19 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
 
   const progressPct = module ? Math.round(module.progress * 100) : 0;
 
+  if (me && availableModules.length === 0) {
+    return (
+      <Page title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Lernpfad')}</h1>}>
+        <ContentEmptyState
+          title={contentT('Noch kein Fach vorhanden')}
+          description={contentT('Dein Wissensbereich ist leer. Lege ein Fach an, damit hier Lerninhalte erscheinen.')}
+          engine={me.engine}
+          icon={<Icon name="route" size={24} />}
+        />
+      </Page>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Steuerleiste: Modul, Fortschritt, Liste/Pfad, Geführt/Frei, Mobil-Sprung */}
@@ -241,9 +257,11 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
                 <Segmented
                   value={mod}
                   onChange={handleChangeModule}
+                  ariaLabel={t('Fach auswählen')}
                   options={availableModules.map((m) => ({
                     value: m.id,
                     label: moduleInfo(m.id).short,
+                    ariaLabel: moduleInfo(m.id).name,
                     color: moduleColor(m.id),
                   }))}
                 />
@@ -286,7 +304,7 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
                   onClick={() => setJumpOpen(true)}
                 >
                   <Icon name="search" size={15} />
-                  <span>{t('Vorlesungen ({count})', { count: units.length })}</span>
+                  <span>{t('Kapitel ({count})', { count: units.length })}</span>
                 </Button>
               </div>
             )}
@@ -319,13 +337,12 @@ export function LearningPathContent({ standalone = false }: { standalone?: boole
         />
       )}
 
-      {module && units.length === 0 && (
-        <EmptyState
+      {module && units.length === 0 && !pathLoading && (
+        <ContentEmptyState
           icon={<Icon name="route" size={22} />}
-          title={t('Noch keine Vorlesungen')}
-          description={t(
-            'Aus Vorlesungsmitschriften und den dazugehörigen Folien entstehen hier interaktive Übungen, Karteikarten und Lernpfade.',
-          )}
+          title={contentT('Noch keine Units in diesem Fach')}
+          description={contentT('Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.')}
+          engine={me?.engine}
         />
       )}
 

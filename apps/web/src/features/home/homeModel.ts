@@ -124,7 +124,7 @@ export function selectContinueTarget(path: PathResponse | undefined, preferredMo
   return null;
 }
 
-/** Liefert für alle zugänglichen Module Fortschritt und aktuelle Vorlesung. */
+/** Liefert für alle zugänglichen Module Fortschritt und aktuelle Kapitel. */
 export function selectModuleOverviews(path: PathResponse | undefined): ModuleOverview[] {
   if (!path?.modules.length) return [];
   return path.modules.map((mod) => {
@@ -152,7 +152,7 @@ export function selectModuleOverviews(path: PathResponse | undefined): ModuleOve
   });
 }
 
-/** Je Modul die neueste Vorlesung (bevorzugt `isNew`, sonst höchste Nummer). */
+/** Je Modul die neueste Kapitel (bevorzugt `isNew`, sonst höchste Nummer). */
 export function selectLatestUnits(path: PathResponse | undefined): LatestUnitItem[] {
   if (!path) return [];
   const items: LatestUnitItem[] = [];

@@ -58,11 +58,12 @@ export function CardSetup({
         <p className="mt-1 text-[15px] text-muted">{t('Begriffe festigen, Zusammenhänge verstehen.')}</p>
       </header>
 
-      <div role="group" aria-label={t('Modul auswählen')}>
+      <div role="group" aria-label={t('Fach auswählen')}>
         <Segmented
           value={module}
           onChange={onModuleChange}
-          options={modules.map((item) => ({ value: item.id, label: moduleInfo(item.id).short, color: moduleColor(item.id) }))}
+          ariaLabel={t('Fach auswählen')}
+          options={modules.map((item) => ({ value: item.id, label: moduleInfo(item.id).short, ariaLabel: moduleInfo(item.id).name, color: moduleColor(item.id) }))}
         />
       </div>
 
@@ -86,23 +87,23 @@ export function CardSetup({
       <section className="mt-5" aria-labelledby="cards-lecture-title">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="cards-lecture-title" className="font-display text-lg font-semibold text-ink">{t('Vorlesung auswählen')}</h2>
+            <h2 id="cards-lecture-title" className="font-display text-lg font-semibold text-ink">{t('Kapitel auswählen')}</h2>
             {loadingKnowledge && <p className="mt-0.5 text-sm text-muted">{t('Begriffe werden geladen …')}</p>}
           </div>
           <label className="relative w-full sm:w-[min(100%,20rem)]">
-            <span className="sr-only">{t('Vorlesungen suchen …')}</span>
+            <span className="sr-only">{t('Kapitel suchen …')}</span>
             <Icon name="search" size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.currentTarget.value)}
-              placeholder={t('Vorlesungen suchen …')}
+              placeholder={t('Kapitel suchen …')}
               className="min-h-10 w-full rounded-[10px] border border-line bg-surface py-2 pl-9 pr-3 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary"
             />
           </label>
         </div>
 
-        <div role="group" aria-label={t('Vorlesung auswählen')} className="mt-2 max-h-[14rem] overflow-y-auto rounded-[14px] border border-line bg-surface p-2">
+        <div role="group" aria-label={t('Kapitel auswählen')} className="mt-2 max-h-[14rem] overflow-y-auto rounded-[14px] border border-line bg-surface p-2">
           <button
             type="button"
             aria-pressed={selectedUnit === null}
@@ -112,7 +113,7 @@ export function CardSetup({
             }`}
           >
             <Icon name="cards" size={17} />
-            <span className="flex-1 font-medium">{t('Alle Vorlesungen')}</span>
+            <span className="flex-1 font-medium">{t('Alle Kapitel')}</span>
             <span className="font-mono text-xs tabular-nums text-muted">{overview?.modules.find((item) => item.id === module)?.total ?? units.reduce((sum, unit) => sum + unit.entries.length, 0)}</span>
           </button>
 
@@ -125,14 +126,14 @@ export function CardSetup({
                     key={unit.unitId}
                     type="button"
                     aria-pressed={active}
-                    aria-label={t('Vorlesung {number}: {title}', { number: unit.unitNumber, title: unit.unitTitle })}
+                    aria-label={t('Kapitel {number}: {title}', { number: unit.unitNumber, title: unit.unitTitle })}
                     onClick={() => onSelectUnit(unit.unitId)}
                     className={`flex min-h-11 min-w-0 items-center gap-2 rounded-[10px] border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
                       active ? 'bg-primary-soft text-primary-text' : 'border-transparent text-ink hover:bg-surface-2'
                     }`}
                     style={active ? { borderColor: activeColor } : undefined}
                   >
-                    <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-muted">{t('VO {number}', { number: unit.unitNumber })}</span>
+                    <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-muted">{t('Kapitel {number}', { number: unit.unitNumber })}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{unit.unitTitle}</span>
                     <span className="shrink-0 font-mono text-xs tabular-nums text-muted">{unit.entries.length}</span>
                   </button>
@@ -140,7 +141,7 @@ export function CardSetup({
               })}
             </div>
           ) : !loadingKnowledge ? (
-            <p className="px-3 py-5 text-center text-sm text-muted">{t('Keine Vorlesung passt zu deiner Suche.')}</p>
+            <p className="px-3 py-5 text-center text-sm text-muted">{t('Kein Kapitel passt zu deiner Suche.')}</p>
           ) : null}
         </div>
       </section>

@@ -1,4 +1,4 @@
-import { type KnowledgeModuleResponse, type ModuleId, type PathResponse } from '@lernquest/shared';
+import { moduleInfo, type KnowledgeModuleResponse, type ModuleId, type PathResponse } from '@lernquest/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -27,7 +27,6 @@ const KIND_ICON: Record<SearchDocKind, IconName> = {
   entry: 'book',
   lecture: 'flag',
   level: 'target',
-  lab: 'flask',
   page: 'arrowRight',
 };
 
@@ -37,9 +36,8 @@ function kindLabelForDoc(
   t: ReturnType<typeof useSearchT>,
 ): string {
   if (doc.kind === 'entry' && doc.entryKind) return knowledgeKindLabel(doc.entryKind, locale);
-  if (doc.kind === 'lecture') return t('Vorlesung');
+  if (doc.kind === 'lecture') return t('Unit');
   if (doc.kind === 'level') return doc.locked ? `${t('Level')} · ${t('Gesperrt')}` : t('Level');
-  if (doc.kind === 'lab') return t('Lab');
   return t('Seite');
 }
 
@@ -80,9 +78,10 @@ const SearchRow = memo(function SearchRow({
   const { doc } = row;
   const modDotColor = doc.module ? moduleColor(doc.module) : null;
   const typeLabel = kindLabelForDoc(doc, locale, t);
+  const moduleLabel = doc.module ? moduleInfo(doc.module).short : null;
   const subText = doc.module && doc.lecture
-    ? `${doc.module} · ${doc.lecture}`
-    : doc.module ?? doc.lecture;
+    ? `${moduleLabel} · ${doc.lecture}`
+    : moduleLabel ?? doc.lecture;
 
   return (
     <div
@@ -114,7 +113,7 @@ const SearchRow = memo(function SearchRow({
         )}
       </span>
 
-      {/* Begriff (KaTeX) + Vorlesung/Unterzeile */}
+      {/* Begriff (KaTeX) + Kapitel/Unterzeile */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="min-w-0 truncate text-base font-semibold leading-snug text-ink">
@@ -142,7 +141,7 @@ const SearchRow = memo(function SearchRow({
             <span>{t('Strg+Enter')}</span>
           </span>
         )}
-        <Pill tone={doc.kind === 'lab' ? 'primary' : 'neutral'} className="shrink-0">
+        <Pill className="shrink-0">
           {typeLabel}
         </Pill>
       </div>
@@ -457,7 +456,7 @@ export function GlobalSearch() {
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder={t('Begriffe, Vorlesungen, Level, Labs oder Seiten suchen …')}
+                placeholder={t('Begriffe, Units, Level oder Seiten suchen …')}
                 className="min-w-0 flex-1 bg-transparent text-base font-medium text-ink placeholder:text-muted focus:outline-none"
               />
               {query.length > 0 && (
@@ -497,7 +496,7 @@ export function GlobalSearch() {
               <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface-2/50 px-4 py-1.5 text-[13px] text-muted">
                 <span>
                   {isLoading
-                    ? t('Lade Module …')
+                    ? t('Fächer werden geladen …')
                     : t('Daten konnten nicht vollständig geladen werden.')}
                 </span>
                 {isLoading && (
@@ -589,7 +588,7 @@ export function GlobalSearch() {
                     {t('Keine Treffer für „{query}“', { query: trimmedQuery })}
                   </p>
                   <p className="mt-1 max-w-sm text-sm text-muted">
-                    {t('Versuche einen anderen Begriff, eine Vorlesungsnummer oder ein Lab.')}
+                    {t('Versuche einen anderen Begriff, eine Unitnummer oder einen Titel.')}
                   </p>
                 </div>
               )}

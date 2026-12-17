@@ -292,8 +292,8 @@ export function JavaLab({ publicPage = false }: { publicPage?: boolean }) {
       <header className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <span className="rounded-md bg-eip-soft px-2 py-0.5 text-[13px] font-bold text-eip-text">
-              {t('EIP · Java')}
+            <span className="rounded-md bg-primary-soft px-2 py-0.5 text-[13px] font-bold text-primary-text">
+              {t('Java')}
             </span>
             {publicPage && (
               <h1 className="font-display text-xl font-bold leading-6 text-ink sm:text-2xl">{t('Java-Labor')}</h1>

@@ -30,12 +30,15 @@ import {
 } from '../lib/knowledge.ts';
 import { savedModule, useMe } from '../lib/queries.ts';
 import { moduleColor } from '../lib/theme.ts';
+import { ContentEmptyState } from '../features/content/ContentEmptyState.tsx';
+import { useContentT } from '../i18n/features/content.ts';
 
 export { FoundationGraph };
 
 /** Wissen: Bibliothek (3-Spalten Desktop / Sheet Mobil), interaktiver Wissensgraph und Link zu Karteikarten. */
 export default function Knowledge() {
   const ct = useCommonT();
+  const contentT = useContentT();
   const t = useKnowledgeT();
   const searchStr = useSearch();
   const [, navigate] = useLocation();
@@ -115,7 +118,7 @@ export default function Knowledge() {
     setRecent((prev) => recordRecentEntry(entryId, prev));
   }, [entryId, index]);
 
-  // Ungültige Vorlesungsfilterung nach Modulwechsel zurücksetzen
+  // Ungültige Kapitelfilterung nach Modulwechsel zurücksetzen
   useEffect(() => {
     if (data && lecture && !data.units.some((u) => u.unitId === lecture)) {
       updateUrl({ lecture: null }, true);
@@ -183,10 +186,11 @@ export default function Knowledge() {
         width="full"
         title={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{ct('Wissen')}</h1>}
       >
-        <EmptyState
+        <ContentEmptyState
           icon={<Icon name="book" size={24} />}
-          title={t('Noch keine Module vorhanden')}
-          description={t('Sobald ein Modul angelegt wurde, erscheinen hier Begriffe, Zusammenhänge und der Wissensgraph.')}
+          title={contentT('Noch kein Fach vorhanden')}
+          description={contentT('Dein Wissensbereich ist leer. Lege ein Fach an, damit hier Lerninhalte erscheinen.')}
+          engine={me.engine}
         />
       </Page>
     );
@@ -214,7 +218,8 @@ export default function Knowledge() {
               <Segmented
                 value={mod}
                 onChange={handleChangeModule}
-                options={availableModules.map((m) => ({ value: m.id, label: moduleInfo(m.id).short, color: moduleColor(m.id) }))}
+                ariaLabel={t('Fach auswählen')}
+                options={availableModules.map((m) => ({ value: m.id, label: moduleInfo(m.id).short, ariaLabel: moduleInfo(m.id).name, color: moduleColor(m.id) }))}
               />
             )}
           </div>
@@ -266,13 +271,22 @@ export default function Knowledge() {
         </div>
 
         {/* Inhalt je nach Ansicht */}
-        {view === 'cards' ? (
+        {data && !isLoading && !data.units.some((unit) => unit.entries.length > 0) ? (
+          <div className="mx-auto max-w-lg py-8">
+            <ContentEmptyState
+              icon={<Icon name="book" size={24} />}
+              title={contentT(data.units.length ? 'Wissen wird noch aufgebaut' : 'Noch keine Units in diesem Fach')}
+              description={contentT('Sobald Inhalte für dieses Fach bereitstehen, erscheinen hier deine Lerninhalte.')}
+              engine={me?.engine}
+            />
+          </div>
+        ) : view === 'cards' ? (
           <div className="mx-auto max-w-lg py-8">
             <EmptyState
               icon={<Icon name="cards" size={24} />}
               title={t('Karteikarten')}
               description={t(
-                'Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade für {module} zusammengestellt.',
+                'Aus deinem Stoff entstehen Übungen, Karteikarten und Lernpfade für {module}.',
                 { module: mod ? moduleInfo(mod).short : '' },
               )}
               action={

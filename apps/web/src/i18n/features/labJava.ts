@@ -3,7 +3,7 @@ import { createFeatureT } from '../feature.ts';
 const en = {
   'Java-Labor': 'Java lab',
   'Vier Abläufe, Schritt für Schritt': 'Four executions, step by step',
-  'EIP · Java': 'EIP · Java',
+  Java: 'Java',
   'Beispiel wählen': 'Choose an example',
   'Programm': 'Program',
   'Laufzeit-Zustand': 'Runtime state',
