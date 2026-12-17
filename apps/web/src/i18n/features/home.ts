@@ -24,6 +24,10 @@ const en = {
   'Zum Lernpfad': 'Go to learning path',
   'Noch keine Vorlesungen verfügbar': 'No lectures available yet',
   'Sobald Inhalte bereitstehen, kannst du hier direkt weitermachen.': 'As soon as content is ready, you can continue right here.',
+  'Lade deinen eigenen Stoff hoch oder tritt einem Wissensbereich per Link bei.':
+    'Upload your own study materials or join a knowledge space via an invite link.',
+  'Mein Stoff': 'My materials',
+  Wissensbereich: 'Knowledge space',
 
   Heute: 'Today',
   '{today}/{goal} XP': '{today}/{goal} XP',

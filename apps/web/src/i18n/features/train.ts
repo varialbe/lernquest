@@ -101,6 +101,7 @@ const en = {
   'Noch keine Module vorhanden': 'No modules yet',
   'Sobald ein Modul angelegt wurde, findest du hier Training, Klausuren und Wiederholungen.':
     'Once a module is added, training, mock exams, and reviews will appear here.',
+  'Mein Stoff': 'My materials',
 } as const;
 
 export const { useT: useTrainT, text: trainText } = createFeatureT(en);

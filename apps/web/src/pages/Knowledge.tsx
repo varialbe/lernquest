@@ -187,6 +187,15 @@ export default function Knowledge() {
           icon={<Icon name="book" size={24} />}
           title={t('Noch keine Module vorhanden')}
           description={t('Sobald ein Modul angelegt wurde, erscheinen hier Begriffe, Zusammenhänge und der Wissensgraph.')}
+          action={
+            <Link
+              href="/stoff"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-primary bg-primary px-4 text-sm font-semibold text-on-primary transition-[filter] hover:brightness-105"
+            >
+              {t('Mein Stoff')}
+              <Icon name="arrowRight" size={16} />
+            </Link>
+          }
         />
       </Page>
     );

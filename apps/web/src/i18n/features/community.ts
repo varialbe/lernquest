@@ -92,6 +92,9 @@ const en = {
   ' (du)': ' (you)',
   'Hier gibt es noch keine Einträge.': 'There are no entries here yet.',
   'Kein Modul vorhanden.': 'No module available.',
+  Wissensbereich: 'Knowledge space',
+  'Teile deine Fächer per Einladungslink oder lerne in fremden Bereichen mit.':
+    'Share your subjects via invite link or learn together in joined spaces.',
 } as const;
 
 export const { useT: useCommunityT, text: communityText } = createFeatureT(en);
