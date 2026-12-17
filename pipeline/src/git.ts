@@ -98,12 +98,5 @@ export function commitContent(files: string[], message: string): boolean {
 }
 
 export function pushContent(): string | null {
-  if (!config.gitPush) return 'GIT_PUSH=false – nicht gepusht';
-  try {
-    git(config.lernquestRepo, ['pull', '--rebase', '--autostash', '--quiet']);
-    git(config.lernquestRepo, ['push', '--quiet']);
-    return null;
-  } catch (e) {
-    return (e as Error).message;
-  }
+  return 'Git-Push ist im Engine-Branch deaktiviert';
 }

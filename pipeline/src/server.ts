@@ -1,6 +1,3 @@
-import { spawn } from 'node:child_process';
-import { closeSync, mkdirSync, openSync } from 'node:fs';
-import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import Fastify from 'fastify';
 import { eq } from 'drizzle-orm';
@@ -8,7 +5,7 @@ import { getDb } from '@lernquest/api/db';
 import { pipelineRuns } from '@lernquest/api/schema';
 import { config } from './config.ts';
 import { notify } from './notify.ts';
-import { currentLock, newRunId } from './run.ts';
+import { currentLock } from './run.ts';
 
 /** Kleiner Trigger-Dienst für n8n: nur auf 127.0.0.1, Bearer-Token. */
 const app = Fastify({ logger: { level: 'info' } });
@@ -29,19 +26,8 @@ app.addHook('onRequest', async (req, reply) => {
 
 app.get('/health', async () => ({ ok: true, running: currentLock()?.runId ?? null }));
 
-app.post<{ Body: { mode?: string; file?: string } | undefined }>('/run', async (req, reply) => {
-  const held = currentLock();
-  if (held) return reply.code(409).send({ error: 'already_running', runId: held.runId });
-  const mode = ['run', 'backfill', 'dry-run', 'regenerate', 'knowledge'].includes(req.body?.mode ?? '') ? req.body!.mode! : 'run';
-  const runId = newRunId();
-  mkdirSync(join(config.dataDir, 'runs'), { recursive: true });
-  const out = openSync(join(config.dataDir, 'runs', `${runId}.stdout`), 'a');
-  const args = ['--import', 'tsx', join(config.root, 'pipeline/src/cli.ts'), mode, '--run-id', runId];
-  if ((mode === 'regenerate' || mode === 'knowledge') && req.body?.file) args.push(req.body.file);
-  const child = spawn(process.execPath, args, { cwd: join(config.root, 'pipeline'), detached: true, stdio: ['ignore', out, out], env: process.env });
-  child.unref();
-  closeSync(out);
-  return reply.code(202).send({ runId, mode, status: 'running' });
+app.post('/run', async (_req, reply) => {
+  return reply.code(410).send({ error: 'disabled_in_engine', message: 'Studium-Repo-Pipeline ist im Engine-Branch deaktiviert.' });
 });
 
 app.get<{ Params: { runId: string } }>('/status/:runId', async (req, reply) => {

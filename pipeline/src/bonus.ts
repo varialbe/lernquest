@@ -21,9 +21,29 @@ export function spreadEstimates(qs: Question[], levelId: string): Question[] {
   return out.map((q, i) => ({ ...q, id: `${levelId}-q${String(i + 1).padStart(2, '0')}` }));
 }
 
-export async function generateBonus(unit: Unit, note: { text: string; headings: Heading[] } | null, workDir: string, log: (m: string) => void): Promise<BonusResult> {
+export type BonusOptions = {
+  targetQuestions?: number;
+  minQuestions?: number;
+  minEstimates?: number;
+  untrusted?: boolean;
+  checkCancelled?: () => void;
+};
+
+export async function generateBonus(
+  unit: Unit,
+  note: { text: string; headings: Heading[] } | null,
+  workDir: string,
+  log: (m: string) => void,
+  opts: BonusOptions = {},
+): Promise<BonusResult> {
   const mod = unit.module;
   const headings = note?.headings ?? [];
+  const targetQuestions = opts.targetQuestions ?? config.bonusQuestions;
+  const minQuestions = opts.minQuestions ?? 8;
+  const minEstimates = opts.minEstimates ?? 2;
+  const estimateCount = Math.max(minEstimates, Math.round(targetQuestions * 0.35));
+  const appCount = Math.max(1, targetQuestions - estimateCount);
+  const untrusted = opts.untrusted ?? false;
   const vars = {
     MODULE: mod,
     MODULE_NAME: moduleInfo(mod).name,
@@ -33,12 +53,18 @@ export async function generateBonus(unit: Unit, note: { text: string; headings: 
     CONCEPTS: unit.concepts.join(', '),
     KEY_FACTS: unit.keyFacts.map((f) => `- ${f}`).join('\n'),
     HEADINGS: formatHeadings(headings),
-    QUESTIONS: String(config.bonusQuestions),
-    SOURCE: note ? `${FENCE}markdown\n${note.text.slice(0, 60_000)}\n${FENCE}` : '_(Mitschrift nicht mehr verfügbar – nutze Zusammenfassung und Kernaussagen)_',
+    QUESTIONS: String(targetQuestions),
+    APP_COUNT: String(appCount),
+    ESTIMATE_COUNT: String(estimateCount),
+    MIN_QUESTIONS: String(minQuestions),
+    MIN_ESTIMATES: String(minEstimates),
+    SOURCE: note ? `${FENCE}markdown\n${note.text.slice(0, 60_000)}\n${FENCE}` : '_(Lernmaterial nicht mehr verfügbar – nutze Zusammenfassung und Kernaussagen)_',
   };
 
+  opts.checkCancelled?.();
   log(`  → Praxis-Level (effort ${config.codexEffort})`);
-  const draft = await codexJson({ prompt: fill(template('generate-bonus.md'), vars), effort: config.codexEffort, workDir, label: 'bonus-generate', log, schema: config.bonusSchemaFile });
+  const draft = await codexJson({ prompt: fill(template('generate-bonus.md'), vars), effort: config.codexEffort, workDir, label: 'bonus-generate', log, schema: config.bonusSchemaFile, untrusted });
+  opts.checkCancelled?.();
   log(`  → Praxis-Review (effort ${config.codexReviewEffort})`);
   const reviewed = await codexJson({
     prompt: fill(template('review-bonus.md'), { ...vars, LEVEL_JSON: JSON.stringify(draft.data, null, 1) }),
@@ -47,6 +73,7 @@ export async function generateBonus(unit: Unit, note: { text: string; headings: 
     label: 'bonus-review',
     log,
     schema: config.bonusSchemaFile,
+    untrusted,
   });
 
   const raw = reviewed.data as RawBonus;
@@ -66,7 +93,7 @@ export async function generateBonus(unit: Unit, note: { text: string; headings: 
     } else dropped.push(`bonus: ${r.error}`);
     if (qs.length === 12) break;
   }
-  if (qs.length < 8) throw new Error(`Praxis-Level hat nur ${qs.length} gültige Fragen (mind. 8): ${dropped.slice(0, 3).join(' | ')}`);
+  if (qs.length < minQuestions) throw new Error(`Praxis-Level hat nur ${qs.length} gültige Fragen (mind. ${minQuestions}): ${dropped.slice(0, 3).join(' | ')}`);
 
   const level = { id: `${unit.id}-l5`, index: 5, kind: BONUS_KIND, title: raw.title?.trim().slice(0, 80) || LEVEL_TITLES.bonus, questions: spreadEstimates(qs, `${unit.id}-l5`) };
   const next = Unit.parse({ ...unit, levels: [...unit.levels.slice(0, 4), level] });

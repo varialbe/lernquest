@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { config } from './config.ts';
 
@@ -12,6 +12,8 @@ export type CodexOptions = {
   log: (msg: string) => void;
   /** JSON-Schema für --output-schema (Standard: Unit-Schema) */
   schema?: string;
+  /** Upload-Modus: alle Werkzeuge/Websuche/Config aus, minimale Env, festes Modell gpt-6-luna */
+  untrusted?: boolean;
 };
 
 export type CodexResult = { data: unknown; tokens: number };
@@ -31,30 +33,68 @@ export function parseTokens(output: string): number {
   return m ? Number(m[1]!.replace(/[.,]/g, '')) : 0;
 }
 
-/** Ein nicht-interaktiver `codex exec`-Aufruf (read-only Sandbox, strukturierte Ausgabe). */
-function runOnce(input: CodexOptions, attempt: number): Promise<CodexResult> {
-  // absoluter Pfad: codex bekommt ihn per -C und als cwd, ein relativer würde doppelt aufgelöst
-  const opts = { ...input, workDir: resolve(input.workDir) };
-  const outFile = join(opts.workDir, `${opts.label}-out-${attempt}.json`);
-  const logFile = join(opts.workDir, `${opts.label}-codex-${attempt}.log`);
-  const args = [
+export const UNTRUSTED_CODEX_FLAGS: readonly string[] = [
+  '-c', 'features.shell_tool=false',
+  '-c', 'features.unified_exec=false',
+  '-c', 'features.image_generation=false',
+  '-c', 'features.apps=false',
+  '-c', 'features.plugins=false',
+  '-c', 'features.browser_use=false',
+  '-c', 'features.in_app_browser=false',
+  '-c', 'features.multi_agent=false',
+  '-c', 'features.hooks=false',
+  '-c', 'web_search="disabled"',
+];
+
+export function buildCodexExecArgs(opts: CodexOptions, outFile: string): string[] {
+  const workDir = resolve(opts.workDir);
+  const model = opts.untrusted ? config.engineCodexModel : config.codexModel;
+  const untrustedFlags = opts.untrusted
+    ? [...UNTRUSTED_CODEX_FLAGS, ...(opts.images?.length ? [] : ['-c', 'features.view_image=false'])]
+    : [];
+  return [
     'exec',
+    ...(opts.untrusted ? ['--ignore-user-config', '--ignore-rules'] : []),
     '--skip-git-repo-check',
     '--ephemeral',
     '-s', 'read-only',
-    '-C', opts.workDir,
-    '-m', config.codexModel,
+    '-C', workDir,
+    '-m', model,
     '-c', `model_reasoning_effort="${opts.effort}"`,
+    ...untrustedFlags,
     '--output-schema', opts.schema ?? config.schemaFile,
     '-o', outFile,
     ...(opts.images ?? []).flatMap((img) => ['-i', img]),
     '-',
   ];
+}
+
+export function buildCodexEnv(untrusted?: boolean): NodeJS.ProcessEnv {
+  if (!untrusted) return process.env;
+  return {
+    PATH: process.env.PATH || '/usr/local/bin:/usr/bin:/bin',
+    HOME: process.env.HOME || '/tmp',
+    LANG: process.env.LANG || 'C.UTF-8',
+  };
+}
+
+/** Ein nicht-interaktiver `codex exec`-Aufruf (read-only Sandbox, strukturierte Ausgabe). */
+function runOnce(input: CodexOptions, attempt: number): Promise<CodexResult> {
+  // absoluter Pfad: codex bekommt ihn per -C und als cwd, ein relativer würde doppelt aufgelöst
+  const opts = { ...input, workDir: resolve(input.workDir) };
+  mkdirSync(opts.workDir, { recursive: true });
+  const outFile = join(opts.workDir, `${opts.label}-out-${attempt}.json`);
+  const logFile = join(opts.workDir, `${opts.label}-codex-${attempt}.log`);
+  const args = buildCodexExecArgs(opts, outFile);
   writeFileSync(join(opts.workDir, `${opts.label}-prompt.md`), opts.prompt);
 
   return new Promise((resolve, reject) => {
     const started = Date.now();
-    const child = spawn(config.codexBin, args, { cwd: opts.workDir, stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
+    const child = spawn(config.codexBin, args, {
+      cwd: opts.workDir,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: buildCodexEnv(opts.untrusted),
+    });
     const chunks: Buffer[] = [];
     child.stdout.on('data', (d: Buffer) => chunks.push(d));
     child.stderr.on('data', (d: Buffer) => chunks.push(d));

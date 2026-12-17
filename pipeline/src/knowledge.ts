@@ -98,8 +98,10 @@ export async function generateKnowledge(
   previous: PrevUnit[],
   workDir: string,
   log: (m: string) => void,
+  opts: { untrusted?: boolean; checkCancelled?: () => void } = {},
 ): Promise<KnowledgeResult> {
   const headings = note?.headings ?? [];
+  const untrusted = opts.untrusted ?? false;
   const vars = {
     MODULE: unit.module,
     MODULE_NAME: moduleInfo(unit.module).name,
@@ -111,11 +113,13 @@ export async function generateKnowledge(
     KEY_FACTS: unit.keyFacts.map((f) => `- ${f}`).join('\n'),
     HEADINGS: formatHeadings(headings),
     PREVIOUS: previous.length ? previous.map((p) => `- Unit ${p.number} „${p.title}“: ${p.concepts.join(', ')}`).join('\n') : '_(keine)_',
-    SOURCE: note ? `${FENCE}markdown\n${note.text.slice(0, 80_000)}\n${FENCE}` : '_(Mitschrift nicht verfügbar – nutze Zusammenfassung, Konzepte und Kernaussagen)_',
+    SOURCE: note ? `${FENCE}markdown\n${note.text.slice(0, 80_000)}\n${FENCE}` : '_(Lernmaterial nicht verfügbar – nutze Zusammenfassung, Konzepte und Kernaussagen)_',
   };
   mkdirSync(workDir, { recursive: true });
+  opts.checkCancelled?.();
   log(`  → Wissenssammlung (effort ${config.codexEffort})`);
-  const draft = await codexJson({ prompt: fill(template('generate-knowledge.md'), vars), effort: config.codexEffort, workDir, label: 'knowledge-generate', log, schema: config.knowledgeSchemaFile });
+  const draft = await codexJson({ prompt: fill(template('generate-knowledge.md'), vars), effort: config.codexEffort, workDir, label: 'knowledge-generate', log, schema: config.knowledgeSchemaFile, untrusted });
+  opts.checkCancelled?.();
   log(`  → Wissens-Review (effort ${config.codexReviewEffort})`);
   const reviewed = await codexJson({
     prompt: fill(template('review-knowledge.md'), { ...vars, KNOWLEDGE_JSON: JSON.stringify(draft.data, null, 1) }),
@@ -124,6 +128,7 @@ export async function generateKnowledge(
     label: 'knowledge-review',
     log,
     schema: config.knowledgeSchemaFile,
+    untrusted,
   });
   const raw = reviewed.data as RawKnowledge;
   const { knowledge, dropped } = normalizeKnowledge(raw, unit, headings);

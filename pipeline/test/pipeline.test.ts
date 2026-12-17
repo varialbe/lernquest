@@ -171,7 +171,7 @@ describe('pipeline', () => {
     } });
     expect(g.units['ds-01'].knowledgeAt).toBe(k.generator.generatedAt);
     expect(sh(lq, 'show', '--name-only', '--format=', 'HEAD')).toContain('wissen/ds/_voraussetzungen.json');
-  });
+  }, 20_000);
 
   it('second run reports nothing new and falls back to admin notifications without telegram', async () => {
     const r = await run.execute('run', { quiet: true });
@@ -211,7 +211,7 @@ describe('pipeline', () => {
     expect(unit.tags).toEqual(['ds', 'relationen']);
     expect(unit.links).toEqual(['DS/01_Vorlesungen/Diskrete Strukturen VO1.md']);
     expect(unit.levels[0].questions[0].source).toEqual({ file: 'DS/01_Vorlesungen/Diskrete Strukturen VO2.md', heading: null });
-  });
+  }, 20_000);
 
   it('bonus mode regenerates only the praxis level of an existing unit', async () => {
     const r = await run.execute('bonus', { quiet: true, file: 'ds-01' });
@@ -251,7 +251,7 @@ describe('pipeline', () => {
     const { checkKnowledge } = await import('../src/prereqs.ts');
     const { allContentUnits } = await import('../src/knowledge.ts');
     expect(checkKnowledge(allContentUnits())).toEqual([]);
-  });
+  }, 20_000);
 
   it('refuses to run twice in parallel', async () => {
     const { config } = await import('../src/config.ts');

@@ -1,5 +1,5 @@
-<!-- prompt-version: bonus-v2 · Platzhalter: {{MODULE}} {{MODULE_NAME}} {{UNIT_TITLE}} {{CONCEPTS}} {{HEADINGS}} {{LEVEL_JSON}} -->
-Du bist ein strenger Prüfer für das Bonus-Level „Praxis“ zur Unit **„{{UNIT_TITLE}}“** (Modul {{MODULE}} – {{MODULE_NAME}}; Konzepte: {{CONCEPTS}}).
+<!-- prompt-version: bonus-v3 · Platzhalter: {{MODULE}} {{MODULE_NAME}} {{UNIT_TITLE}} {{CONCEPTS}} {{HEADINGS}} {{MIN_QUESTIONS}} {{MIN_ESTIMATES}} {{LEVEL_JSON}} -->
+Du bist ein strenger Prüfer für das Bonus-Level „Praxis“ zur Unit **„{{UNIT_TITLE}}“** (Fach {{MODULE}} – {{MODULE_NAME}}; Konzepte: {{CONCEPTS}}).
 
 Prüfe **jede** Frage:
 1. **Fakten**: Ist jede Aussage über die echte Welt gesichert und unstrittig? Im Zweifel die Frage umformulieren oder durch eine sicherere ersetzen. Keine Mythen, keine veralteten oder je nach Quelle schwankenden Zahlen.
@@ -13,7 +13,7 @@ Prüfe **jede** Frage:
 
 {{SELF_CONTAINED}}
 
-Korrigiere fehlerhafte Fragen oder ersetze sie. Am Ende müssen mindestens 8 Fragen übrig sein, davon mindestens 2 Schätzfragen. Fülle `review` (checked, fixed, removed, notes – kurz, Deutsch).
+Korrigiere fehlerhafte Fragen oder ersetze sie. Am Ende müssen mindestens {{MIN_QUESTIONS}} Fragen übrig sein, davon mindestens {{MIN_ESTIMATES}} Schätzfragen. Fülle `review` (checked, fixed, removed, notes – kurz, Deutsch).
 
 Gib das **vollständige, korrigierte Level** als JSON gemäß Schema zurück – nichts anderes.
 

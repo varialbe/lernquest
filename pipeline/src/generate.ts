@@ -19,6 +19,11 @@ export type GenerateInput = {
   previous: PreviousUnit[];
   workDir: string;
   log: (msg: string) => void;
+  questionsPerLevel?: number;
+  minQuestionsPerLevel?: number;
+  untrusted?: boolean;
+  onPhase?: (phase: 'draft' | 'review') => void;
+  checkCancelled?: () => void;
 };
 
 export type GenerateResult = { unit: Unit; dropped: string[]; tokens: number; raws: Map<string, RawQuestion> };
@@ -233,12 +238,16 @@ export function normalize(raw: RawUnit, input: Omit<GenerateInput, 'previous' | 
 
 /** Generieren (xhigh) → Prüfen (high) → normalisieren/validieren. */
 export async function generateUnit(input: GenerateInput): Promise<GenerateResult> {
+  const questionsPerLevel = input.questionsPerLevel ?? config.questionsPerLevel;
+  const minQuestionsPerLevel = input.minQuestionsPerLevel ?? 8;
+  const untrusted = input.untrusted ?? false;
   const vars = {
     MODULE: input.module,
     MODULE_NAME: moduleInfo(input.module).name,
     FILE: input.file,
     UNIT_NUMBER: String(input.number),
-    QUESTIONS_PER_LEVEL: String(config.questionsPerLevel),
+    QUESTIONS_PER_LEVEL: String(questionsPerLevel),
+    MIN_QUESTIONS_PER_LEVEL: String(minQuestionsPerLevel),
     TOPIC: input.prepared.topic ?? '–',
     TAGS: input.prepared.tags.join(', ') || '–',
     HEADINGS: formatHeadings(input.prepared.headings),
@@ -251,7 +260,9 @@ export async function generateUnit(input: GenerateInput): Promise<GenerateResult
     SOURCE: `\`\`\`\`markdown\n${input.prepared.text}\n\`\`\`\``,
   };
 
-  input.log(`  → Generierung (${config.codexModel}, effort ${config.codexEffort})`);
+  input.checkCancelled?.();
+  input.onPhase?.('draft');
+  input.log(`  → Generierung (${untrusted ? config.engineCodexModel : config.codexModel}, effort ${config.codexEffort})`);
   const draft = await codexJson({
     prompt: fill(template('generate-unit.md'), vars),
     effort: config.codexEffort,
@@ -259,8 +270,11 @@ export async function generateUnit(input: GenerateInput): Promise<GenerateResult
     images: input.prepared.images,
     label: 'generate',
     log: input.log,
+    untrusted,
   });
 
+  input.checkCancelled?.();
+  input.onPhase?.('review');
   input.log(`  → Review (effort ${config.codexReviewEffort})`);
   const reviewed = await codexJson({
     prompt: fill(template('review-unit.md'), { ...vars, UNIT_JSON: JSON.stringify(draft.data, null, 1) }),
@@ -269,6 +283,7 @@ export async function generateUnit(input: GenerateInput): Promise<GenerateResult
     images: input.prepared.images,
     label: 'review',
     log: input.log,
+    untrusted,
   });
 
   const knownFiles = [input.file, ...input.previous.map((p) => p.sourceFile)];
