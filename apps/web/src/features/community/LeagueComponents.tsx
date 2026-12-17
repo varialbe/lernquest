@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { LEAGUES, type LeaderboardEntry } from '@lernquest/shared';
+import { LEAGUES, type LeaderboardEntry, type UserModuleDto } from '@lernquest/shared';
 import { Icon } from '../../components/icons.tsx';
 import { Avatar } from '../../components/Pet.tsx';
 import { Pill } from '../../components/ui.tsx';
@@ -11,19 +11,28 @@ export const RANKINGS = [
   { value: 'league', label: 'Liga', icon: 'shield' },
   { value: 'alltime', label: 'Allzeit', icon: 'trophy' },
   { value: 'streak', label: 'Streaks', icon: 'flame' },
-  { value: 'ds', label: 'DS', icon: 'cpu' },
-  { value: 'eip', label: 'EIP', icon: 'code' },
-  { value: 'era', label: 'ERA', icon: 'book' },
 ] as const;
-export type RankingKind = (typeof RANKINGS)[number]['value'];
+export type RankingKind = 'league' | 'alltime' | 'streak' | (string & {});
 
 const TIER_COLORS = ['text-muted', 'text-muted', 'text-gold', 'text-eip', 'text-era', 'text-primary'];
 
-export function RankingTabs({ value, onChange }: { value: RankingKind; onChange: (kind: RankingKind) => void }) {
+export function RankingTabs({
+  value,
+  onChange,
+  modules = [],
+}: {
+  value: RankingKind;
+  onChange: (kind: RankingKind) => void;
+  modules?: readonly UserModuleDto[];
+}) {
   const t = useCommunityT();
+  const items: { value: RankingKind; label: string; icon: 'shield' | 'trophy' | 'flame' | 'book' }[] = [
+    ...RANKINGS.map((r) => ({ ...r, label: t(r.label) })),
+    ...modules.map((m) => ({ value: m.id.toLowerCase(), label: m.short || m.id, icon: 'book' as const })),
+  ];
   return (
-    <div className="mt-3 grid grid-cols-3 gap-1 rounded-[14px] border border-line bg-surface-2 p-1 sm:grid-cols-6" role="tablist" aria-label={t('Rangliste auswählen')}>
-      {RANKINGS.map((ranking) => {
+    <div className="mt-3 flex flex-wrap gap-1 rounded-[14px] border border-line bg-surface-2 p-1" role="tablist" aria-label={t('Rangliste auswählen')}>
+      {items.map((ranking) => {
         const selected = value === ranking.value;
         return (
           <button
@@ -32,10 +41,10 @@ export function RankingTabs({ value, onChange }: { value: RankingKind; onChange:
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(ranking.value)}
-            className={`flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? 'border border-line bg-surface text-ink' : 'border border-transparent text-muted hover:text-ink'}`}
+            className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? 'border border-line bg-surface text-ink' : 'border border-transparent text-muted hover:text-ink'}`}
           >
             <Icon name={ranking.icon} size={16} />
-            <span>{t(ranking.label)}</span>
+            <span>{ranking.label}</span>
           </button>
         );
       })}

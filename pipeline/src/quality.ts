@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { checkAnswer, Level, MODULE_INFO, Unit, type Question } from '@lernquest/shared';
+import { checkAnswer, Level, moduleInfo, Unit, type Question } from '@lernquest/shared';
 import { codexJson } from './codex.ts';
 import { config } from './config.ts';
 import { FENCE, fill, formatHeadings, normalizeQuestion, template, type RawQuestion } from './generate.ts';
@@ -106,7 +106,7 @@ export async function blindTest(questions: Question[], module: Unit['module'], w
     const batch = questions.slice(i, i + BLIND_BATCH);
     const prompt = fill(template('blind-test.md'), {
       MODULE: module,
-      MODULE_NAME: MODULE_INFO[module].name,
+      MODULE_NAME: moduleInfo(module).name,
       QUESTIONS: batch.map((q) => renderForBlind(q, q.id)).join('\n\n---\n\n'),
     });
     const r = await codexJson({ prompt, effort: config.codexBlindEffort, workDir, label: `${label}-${i / BLIND_BATCH + 1}`, log, schema: blindSchema });
@@ -144,7 +144,7 @@ async function repair(
 ): Promise<{ raws: Map<string, RawQuestion>; tokens: number }> {
   const prompt = fill(template('repair-questions.md'), {
     MODULE: unit.module,
-    MODULE_NAME: MODULE_INFO[unit.module].name,
+    MODULE_NAME: moduleInfo(unit.module).name,
     FILE: source?.file ?? unit.source.file,
     HEADINGS: formatHeadings(source?.headings ?? []),
     FAILED: failed

@@ -5,8 +5,9 @@ import { LIVE_ROOM_MAX_PLAYERS } from '@lernquest/shared';
 import type { Question, LiveAnswerReq, LiveGuestSnapshot, LiveHostKeyReq, LiveSnapshot } from '@lernquest/shared';
 import { checkAnswer } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
-import { questions } from '../db/schema.ts';
-import { conflict, forbidden, HttpError } from './http.ts';
+import { questions, units } from '../db/schema.ts';
+import { accessibleModuleIds } from './access.ts';
+import { conflict, forbidden, HttpError, notFound } from './http.ts';
 
 const MAX_ROOMS = 20;
 const MAX_HOST_ROOMS = 2;
@@ -308,10 +309,18 @@ export function createLiveService(db: DB) {
       const openRooms = [...rooms.values()].filter((room) => open(room.phase));
       if (openRooms.filter((room) => room.hostId === hostId).length >= MAX_HOST_ROOMS) throw conflict('room_limit', 'Du kannst höchstens zwei offene Räume gleichzeitig haben.');
       if (rooms.size >= MAX_ROOMS) throw conflict('room_limit', 'Gerade sind alle Live-Räume belegt.');
-      const found = db.select().from(questions).where(and(eq(questions.active, true), eq(questions.disabledByAdmin, false), inArray(questions.id, ids))).all();
+      const allowed = accessibleModuleIds(db, hostId);
+      const found = allowed.length
+        ? db
+            .select({ id: questions.id, data: questions.data })
+            .from(questions)
+            .innerJoin(units, eq(units.id, questions.unitId))
+            .where(and(eq(questions.active, true), eq(questions.disabledByAdmin, false), inArray(questions.id, ids), inArray(units.module, allowed)))
+            .all()
+        : [];
       const byId = new Map(found.map((row) => [row.id, row.data as Question]));
       const selected = ids.map((id) => byId.get(id));
-      if (selected.some((question) => !question)) throw new HttpError(400, 'invalid_questions', 'Mindestens eine Frage ist nicht verfügbar.');
+      if (selected.some((question) => !question)) throw notFound('Mindestens eine Frage ist nicht verfügbar.');
       if (selected.some((question) => question!.type === 'estimate' || question!.options.length < 2)) {
         throw new HttpError(400, 'invalid_questions', 'Live-Räume brauchen Fragen mit Antwortoptionen.');
       }

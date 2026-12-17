@@ -139,6 +139,9 @@ const en = {
   'Noch nicht ganz.': 'Not quite yet.',
   'Frage {current} von {total}': 'Question {current} of {total}',
   'Ausblenden': 'Hide',
+  'Noch keine Module vorhanden': 'No modules yet',
+  'Sobald ein Modul angelegt wurde, erscheinen hier Begriffe, Zusammenhänge und der Wissensgraph.':
+    'Once a module is added, concepts, connections, and the knowledge graph will appear here.',
 } as const;
 
 export const { useT: useKnowledgeT, text: knowledgeText } = createFeatureT(en);

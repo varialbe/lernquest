@@ -1,49 +1,51 @@
 import { Link } from 'wouter';
 import { motion, useReducedMotion } from 'motion/react';
 import { Icon } from '../../components/icons.tsx';
-import { moduleColor } from '../../lib/theme.ts';
 import { useLabsHubT } from '../../i18n/features/labsHub.ts';
 
 type Experiment = 'graph' | 'java' | 'cache';
 
 const experimentDetails = {
   graph: {
-    module: 'DS',
+    tag: 'GRAPH',
+    color: 'var(--c-ds)',
     href: '/labs/graph',
     title: 'Finde den kürzesten Weg',
     description: 'Finde Wege im Graphen mit der Breitensuche.',
   },
   java: {
-    module: 'EIP',
+    tag: 'JAVA',
+    color: 'var(--c-eip)',
     href: '/labs/java',
     title: 'Verfolge ein Java-Programm',
     description: 'Verfolge Stack, Heap und Laufzeit Schritt für Schritt.',
   },
   cache: {
-    module: 'ERA',
+    tag: 'CACHE',
+    color: 'var(--c-era)',
     href: '/labs/cache',
     title: 'Warum macht ein Cache Programme schneller?',
     description: 'Erkunde Cache-Treffer und nachgeladene Speicherblöcke.',
   },
-} as const satisfies Record<Experiment, { module: 'DS' | 'EIP' | 'ERA'; href: string; title: string; description: string }>;
+} as const satisfies Record<Experiment, { tag: string; color: string; href: string; title: string; description: string }>;
 
 export function LabExperimentCard({ experiment, size = 'regular' }: { experiment: Experiment; size?: 'large' | 'regular' }) {
   const t = useLabsHubT();
   const detail = experimentDetails[experiment];
-  const color = moduleColor(detail.module);
+  const color = detail.color;
   const large = size === 'large';
 
   return (
     <Link
       href={detail.href}
       className={`group relative isolate flex min-w-0 overflow-hidden rounded-[16px] border border-line bg-surface p-4 outline-none transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${large ? 'min-h-[190px] md:min-h-[310px] md:p-5' : 'min-h-[148px] md:min-h-0 md:p-4'}`}
-      aria-label={`${t(detail.title)} · ${detail.module}`}
+      aria-label={`${t(detail.title)} · ${detail.tag}`}
       aria-description={t(detail.description)}
     >
       <div className={`relative z-10 flex min-w-0 flex-col items-start ${large ? 'w-[56%]' : 'w-[58%]'}`}>
         <span className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-xs font-semibold ${large ? 'mb-3' : 'mb-1.5 md:mb-1'}`} style={{ color }}>
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-          {detail.module}
+          {detail.tag}
         </span>
         <h2 className={`max-w-[18rem] font-display font-bold leading-tight text-ink ${large ? 'text-2xl md:text-[1.7rem]' : 'text-lg md:text-xl'}`}>
           {t(detail.title)}

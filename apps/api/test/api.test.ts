@@ -10,7 +10,7 @@ import { completeLevel } from '../src/lib/game.ts';
 import { ensureLeagueRollover, leaderboard } from '../src/lib/league.ts';
 import { purchase } from '../src/lib/shop.ts';
 import { berlinMidnight } from '../src/lib/time.ts';
-import { answersFor, makeUnit, testDb } from './helpers.ts';
+import { answersFor, grantTestModules, makeUnit, testDb } from './helpers.ts';
 
 let db: DB;
 let app: FastifyInstance;
@@ -22,6 +22,7 @@ beforeEach(async () => {
 
 async function register(username: string, inviteCode = 'LQ-TEST-CODE') {
   const res = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { inviteCode, username, email: `${username}@test.local`, displayName: username, password: 'geheim1234', acceptPrivacy: true, starterPet: 'knoten' } });
+  if (res.statusCode === 200) grantTestModules(db, username);
   return res;
 }
 const authed = (token: string) => ({ authorization: `Bearer ${token}` });

@@ -23,7 +23,7 @@ export function HomeAside({
   me: MeResponse | undefined;
   profile: ProfileResponse | undefined;
   dueCards: number;
-  activeModule: ModuleId;
+  activeModule: ModuleId | null;
   compact?: boolean;
 }) {
   const t = useHomeT();
@@ -185,7 +185,7 @@ export function HomeAside({
           </Link>
 
           <Link
-            href={`/karten?m=${activeModule}`}
+            href={activeModule ? `/karten?m=${activeModule}` : '/karten'}
             className={`flex flex-col justify-between rounded-[12px] border border-line bg-surface-2/60 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary ${compact ? 'px-2 py-1.5' : 'p-2.5'}`}
           >
             <div className="flex items-center justify-between text-muted">

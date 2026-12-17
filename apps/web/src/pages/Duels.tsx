@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { DUEL, MODULE_INFO, type DuelSummary, type ModuleId } from '@lernquest/shared';
+import { DUEL, moduleInfo, type DuelSummary, type ModuleId } from '@lernquest/shared';
 import { Icon } from '../components/icons.tsx';
 import { Avatar } from '../components/Pet.tsx';
 import { Page } from '../components/Shell.tsx';
@@ -23,7 +23,11 @@ export default function Duels() {
   const [, navigate] = useLocation();
   const [picking, setPicking] = useState(false);
   const [opponent, setOpponent] = useState<string | null>(null);
-  const [mod, setMod] = useState<ModuleId>(savedModule);
+  const availableModules = me?.modules ?? [];
+  const [selectedMod, setMod] = useState<ModuleId | null>(() => savedModule(availableModules));
+  const mod = selectedMod && availableModules.some((m) => m.id === selectedMod)
+    ? selectedMod
+    : (availableModules[0]?.id ?? null);
   const [toast, setToast] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrData, setQrData] = useState<string | null>(null);
@@ -41,7 +45,10 @@ export default function Duels() {
   };
 
   const create = useMutation({
-    mutationFn: (target: string) => api<DuelSummary>('/api/duels', { method: 'POST', body: { opponent: target, module: mod } }),
+    mutationFn: (target: string) => {
+      if (!mod) throw new Error(t('Kein Modul vorhanden.'));
+      return api<DuelSummary>('/api/duels', { method: 'POST', body: { opponent: target, module: mod } });
+    },
     onSuccess: (duel) => {
       void qc.invalidateQueries({ queryKey: ['duels'] });
       setPicking(false);
@@ -102,7 +109,7 @@ export default function Duels() {
             {t('{questions} gleiche Fragen · {hours} Stunden Zeit. Mehr richtige Antworten gewinnen, bei Gleichstand zählt die Zeit.', { questions: DUEL.questions, hours: DUEL.expiresHours })}
           </p>
         </div>
-        <Button onClick={() => setPicking(true)} disabled={!data?.opponents.length}>
+        <Button onClick={() => setPicking(true)} disabled={!data?.opponents.length || !mod}>
           <span className="inline-flex items-center gap-2"><Icon name="swords" size={18} />{t('Herausfordern')}</span>
         </Button>
       </div>
@@ -131,7 +138,7 @@ export default function Duels() {
           <Icon name="swords" size={28} className="mx-auto text-muted" />
           <h2 className="mt-3 font-display text-lg font-semibold">{t('Noch keine Duelle')}</h2>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t('Wähle eine Person aus und starte direkt mit einer gemeinsamen Runde.')}</p>
-          <Button className="mt-4" onClick={() => setPicking(true)} disabled={!data.opponents.length}>{t('Erstes Duell starten')}</Button>
+          <Button className="mt-4" onClick={() => setPicking(true)} disabled={!data.opponents.length || !mod}>{t('Erstes Duell starten')}</Button>
         </div>
       )}
 
@@ -162,7 +169,14 @@ export default function Duels() {
         <p className="mb-3 text-sm text-muted">
           {invitedUsername ? t('{name} wurde vorausgewählt. Wähle das Modul und fordere direkt heraus.', { name: invitedUsername }) : t('Wähle ein Modul. Mit einem Klick auf „Herausfordern“ startest du das Duell.')}
         </p>
-        <Segmented value={mod} onChange={setMod} options={(['DS', 'EIP', 'ERA'] as const).map((module) => ({ value: module, label: MODULE_INFO[module].short, color: moduleColor(module) }))} className="mb-3 w-full justify-center" />
+        {mod && availableModules.length > 0 && (
+          <Segmented
+            value={mod}
+            onChange={setMod}
+            options={availableModules.map((module) => ({ value: module.id, label: moduleInfo(module.id).short, color: moduleColor(module.id) }))}
+            className="mb-3 w-full justify-center"
+          />
+        )}
         <div className="grid max-h-[45dvh] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
           {data?.opponents.map((candidate) => {
             const selected = opponent === candidate.username;

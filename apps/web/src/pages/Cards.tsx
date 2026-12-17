@@ -1,4 +1,4 @@
-import { MODULE_INFO, MODULES, type CardSession, type CardsOverview, type KnowledgeModuleResponse, type ModuleId } from '@lernquest/shared';
+import { moduleInfo, type CardSession, type CardsOverview, type KnowledgeModuleResponse, type ModuleId } from '@lernquest/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,7 +7,7 @@ import { Icon } from '../components/icons.tsx';
 import { MathText } from '../components/MathText.tsx';
 import { Mascot } from '../components/Pet.tsx';
 import { Page } from '../components/Shell.tsx';
-import { Button, ProgressBar, Spinner } from '../components/ui.tsx';
+import { Button, EmptyState, ProgressBar, Spinner } from '../components/ui.tsx';
 import { CardSetup } from '../features/cards/CardSetup.tsx';
 import { FlashCard } from '../features/cards/FlashCard.tsx';
 import { cardSessionHref, getCardCounts, parseCardRound, restoreCardQueue, type CardRoundProgress } from '../features/cards/cardModel.ts';
@@ -16,7 +16,7 @@ import { useCardsT } from '../i18n/features/cards.ts';
 import { useLocale } from '../i18n/index.tsx';
 import { useShellT } from '../i18n/features/shell.ts';
 import { api } from '../lib/api.ts';
-import { savedModule, useCardsOverview } from '../lib/queries.ts';
+import { savedModule, useCardsOverview, useMe } from '../lib/queries.ts';
 import { sfx } from '../lib/sound.ts';
 import { moduleColor } from '../lib/theme.ts';
 
@@ -34,8 +34,12 @@ export default function Cards() {
   const { locale } = useLocale();
   const search = useSearch();
   const params = new URLSearchParams(search);
+  const { data: me } = useMe();
+  const availableModules = me?.modules ?? [];
+  const moduleIds = useMemo(() => availableModules.map((m) => m.id), [availableModules]);
   const initialMod = params.get('m')?.toUpperCase();
-  const [mod, setMod] = useState<ModuleId>(() => (MODULES.includes(initialMod as ModuleId) ? (initialMod as ModuleId) : savedModule()));
+  const [selectedMod, setMod] = useState<ModuleId | null>(() => (initialMod && moduleIds.includes(initialMod) ? initialMod : savedModule(availableModules)));
+  const mod = selectedMod && moduleIds.includes(selectedMod) ? selectedMod : (initialMod && moduleIds.includes(initialMod) ? initialMod : (availableModules[0]?.id ?? null));
   const [unit, setUnit] = useState<string | null>(() => params.get('unit'));
   const [started, setStarted] = useState(() => params.get('start') === '1');
   const [round, setRound] = useState(() => parseCardRound(search));
@@ -50,7 +54,7 @@ export default function Cards() {
   const [reviewFailed, setReviewFailed] = useState(false);
   const qc = useQueryClient();
   const [, navigate] = useLocation();
-  const color = moduleColor(mod);
+  const color = moduleColor(mod ?? '');
   const answerLock = useRef<number | null>(null);
   const pendingRef = useRef(0);
   const playedCompletion = useRef(false);
@@ -58,10 +62,11 @@ export default function Cards() {
   const { data: knowledge, isLoading: knowledgeLoading } = useQuery({
     queryKey: ['knowledge', mod],
     queryFn: () => api<KnowledgeModuleResponse>(`/api/knowledge/${mod}`),
+    enabled: Boolean(mod),
     staleTime: 5 * 60_000,
   });
   const { data: overview } = useCardsOverview();
-  const sessionKey = `cardSession:${mod}:${unit ?? 'all'}:${round}`;
+  const sessionKey = `cardSession:${mod ?? 'none'}:${unit ?? 'all'}:${round}`;
   const progressKey = useMemo(() => ['cardProgress', sessionKey] as const, [sessionKey]);
   const saveRoundProgress = useCallback((patch: Partial<CardRoundProgress>) => {
     qc.setQueryData<CardRoundProgress>(progressKey, (current) => ({ ...emptyRoundProgress(), ...current, ...patch }));
@@ -69,6 +74,7 @@ export default function Cards() {
   const { data: session, isLoading: sessionLoading, error: sessionError } = useQuery({
     queryKey: ['cardSession', mod, unit, round],
     queryFn: () => api<CardSession>(`/api/cards/${mod}${unit ? `?unit=${encodeURIComponent(unit)}` : ''}`),
+    enabled: Boolean(mod),
     staleTime: Infinity,
   });
 
@@ -105,7 +111,7 @@ export default function Cards() {
   const units = useMemo(() => (knowledge?.units ?? []).filter((item) => item.entries.length > 0), [knowledge]);
   const counts = useMemo(() => getCardCounts({
     overview,
-    module: mod,
+    module: mod ?? '',
     unitId: unit,
     units: knowledge?.units ?? [],
     session,
@@ -121,7 +127,7 @@ export default function Cards() {
   const activeRound = ready && started && total > 0 && queue.length > 0 && Boolean(card);
   const firstKnown = Object.values(answered).filter(Boolean).length;
   const position = card ? Math.min(total, seen.size + (seen.has(card.entry.id) ? 0 : 1)) : 0;
-  const returnTo = cardSessionHref(mod, unit, true, round);
+  const returnTo = mod ? cardSessionHref(mod, unit, true, round) : '/karten';
 
   const updateUrl = useCallback((nextMod: ModuleId, nextUnit: string | null, inRound: boolean, nextRound = round) => {
     navigate(cardSessionHref(nextMod, nextUnit, inRound, nextRound), { replace: true });
@@ -137,6 +143,7 @@ export default function Cards() {
   };
 
   const selectUnit = (next: string | null) => {
+    if (!mod) return;
     setUnit(next);
     setStarted(false);
     setRound(0);
@@ -226,12 +233,13 @@ export default function Cards() {
   }, [done]);
 
   const startRound = () => {
-    if (!session?.cards.length) return;
+    if (!session?.cards.length || !mod) return;
     setStarted(true);
     updateUrl(mod, unit, true);
   };
 
   const backToSetup = () => {
+    if (pendingReviews > 0 || !mod) return;
     setStarted(false);
     setFlipped(false);
     const next = round + 1;
@@ -240,6 +248,7 @@ export default function Cards() {
   };
 
   const nextRound = () => {
+    if (!mod) return;
     const next = round + 1;
     setRound(next);
     setStarted(true);
@@ -264,7 +273,7 @@ export default function Cards() {
             <button type="button" onClick={backToSetup} disabled={pendingReviews > 0} className="inline-flex min-h-10 items-center gap-1 rounded-[10px] px-2 text-sm font-semibold text-muted outline-none hover:bg-surface-2 hover:text-ink focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-50">
               <Icon name="chevronLeft" size={18} /> {t('Zur Übersicht')}
             </button>
-            <span className="font-display text-sm font-semibold text-ink">{MODULE_INFO[mod].short} · {t('Lernrunde')}</span>
+            <span className="font-display text-sm font-semibold text-ink">{moduleInfo(mod ?? '').short} · {t('Lernrunde')}</span>
             <span aria-label={t('{current} von {total}', { current: position, total })} className="font-mono text-sm tabular-nums text-muted">{position}/{total}</span>
           </div>
         </header>
@@ -390,10 +399,23 @@ export default function Cards() {
     );
   }
 
+  if (me && availableModules.length === 0) {
+    return (
+      <Page title={<Link href="/train" className="flex items-center gap-1 text-xl font-bold"><Icon name="chevronLeft" /> {pageT('Karteikarten')}</Link>}>
+        <EmptyState
+          icon={<Icon name="cards" size={24} />}
+          title={t('Noch keine Module vorhanden')}
+          description={t('Sobald ein Modul angelegt wurde, stehen hier Karteikarten bereit.')}
+        />
+      </Page>
+    );
+  }
+
   return (
     <Page title={<Link href="/train" className="flex items-center gap-1 text-xl font-bold"><Icon name="chevronLeft" /> {pageT('Karteikarten')}</Link>}>
       <CardSetup
-        module={mod}
+        module={mod ?? ''}
+        modules={availableModules}
         onModuleChange={selectModule}
         selectedUnit={unit}
         onSelectUnit={selectUnit}

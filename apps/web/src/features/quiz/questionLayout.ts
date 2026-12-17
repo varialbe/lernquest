@@ -1,6 +1,6 @@
 import {
   checkAnswer,
-  MODULES,
+  MODULE_ID_RE,
   QUESTION_TYPES,
   type KnowledgeModuleResponse,
   type ModuleId,
@@ -119,7 +119,7 @@ export type ParsedSource = {
 
 export function moduleFromQuestionId(questionId: string): ModuleId | null {
   const prefix = questionId.split('-')[0]?.toUpperCase();
-  return MODULES.includes(prefix as ModuleId) ? (prefix as ModuleId) : null;
+  return prefix && MODULE_ID_RE.test(prefix) ? prefix : null;
 }
 
 /** Extrahiert Modul, Vorlesungsnummer und Abschnitt aus `q.source` ohne externe URLs. */
@@ -127,7 +127,7 @@ export function parseQuestionSource(q: Pick<Question, 'id' | 'source'>): ParsedS
   const file = q.source.file;
   const fromId = moduleFromQuestionId(q.id);
   const filePrefix = file.split('/')[0]?.toUpperCase();
-  const module = fromId ?? (MODULES.includes(filePrefix as ModuleId) ? (filePrefix as ModuleId) : null);
+  const module = fromId ?? (filePrefix && MODULE_ID_RE.test(filePrefix) ? filePrefix : null);
 
   const voMatch = /\bVO\s*(\d+)\b/i.exec(file);
   const lectureNumber = voMatch ? Number(voMatch[1]) : null;
@@ -241,12 +241,12 @@ export type ParsedCustomRun = {
 };
 
 /** Parst URL-Parameter für `/custom` in ein gültiges `POST /api/runs/custom`-Request-Objekt. */
-export function parseCustomRunParams(search: string, fallbackModule: ModuleId = 'DS'): ParsedCustomRun {
+export function parseCustomRunParams(search: string, fallbackModule: ModuleId | null = null): ParsedCustomRun {
   const qs = search.startsWith('?') ? search.slice(1) : search;
   const params = new URLSearchParams(qs);
 
   const rawMod = (params.get('module') ?? params.get('m') ?? '').trim().toUpperCase();
-  const module: ModuleId = MODULES.includes(rawMod as ModuleId) ? (rawMod as ModuleId) : fallbackModule;
+  const module: ModuleId = (MODULE_ID_RE.test(rawMod) ? rawMod : fallbackModule) ?? '';
 
   const unitIds = splitCsv(params, 'unitIds', 'units', 'unit', 'u').slice(0, 50);
   const concepts = splitCsv(params, 'concepts', 'concept', 'c').slice(0, 50);

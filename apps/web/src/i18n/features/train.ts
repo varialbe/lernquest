@@ -98,6 +98,9 @@ const en = {
   'Wähle einen anderen Filter oder probiere weitere Aufgaben im Lernpfad.': 'Choose another filter or try more questions in the learning path.',
   'Filter zurücksetzen': 'Reset filter',
   'Noch keine Konzepte für {module} vorhanden.': 'No concepts available for {module} yet.',
+  'Noch keine Module vorhanden': 'No modules yet',
+  'Sobald ein Modul angelegt wurde, findest du hier Training, Klausuren und Wiederholungen.':
+    'Once a module is added, training, mock exams, and reviews will appear here.',
 } as const;
 
 export const { useT: useTrainT, text: trainText } = createFeatureT(en);

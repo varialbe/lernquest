@@ -1,7 +1,10 @@
-import { LEVEL_KINDS, type Unit } from '@lernquest/shared';
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { LEVEL_KINDS, type ModuleId, type Unit } from '@lernquest/shared';
 import { importUnit } from '../src/content/import.ts';
 import { openDb, type DB } from '../src/db/index.ts';
-import { invites } from '../src/db/schema.ts';
+import { invites, modules, spaces, users } from '../src/db/schema.ts';
+import { addSpaceMember, createModuleInSpace, createOwnSpace, syncModuleRegistry } from '../src/lib/spaces.ts';
 
 export function makeUnit(module: 'DS' | 'EIP' | 'ERA', number: number, opts: { questions?: number; variant?: string; bonus?: boolean } = {}): Unit {
   const id = `${module.toLowerCase()}-${String(number).padStart(2, '0')}`;
@@ -65,6 +68,41 @@ export function testDb(): DB {
   importUnit(db, makeUnit('DS', 2));
   db.insert(invites).values({ code: 'LQ-TEST-CODE', maxUses: 100 }).run();
   return db;
+}
+
+const SHARED_TEST_SPACE_ID = '__test_shared__';
+const TEST_MODULE_NAMES: Record<string, { name: string; color: string }> = {
+  DS: { name: 'Diskrete Strukturen', color: '#7c5cff' },
+  EIP: { name: 'Einführung in die Programmierung', color: '#14b8a6' },
+  ERA: { name: 'Einführung in die Rechnerarchitektur', color: '#f97316' },
+};
+
+/** Fügt einen Test-Account dem gemeinsamen Test-Bereich hinzu und legt fehlende Test-Fächer an. */
+export function grantTestModules(
+  db: DB,
+  userIdOrUsername: number | string,
+  moduleIds: readonly ModuleId[] = ['DS', 'EIP', 'ERA'],
+): void {
+  const userRow =
+    typeof userIdOrUsername === 'number'
+      ? db.select({ id: users.id, displayName: users.displayName }).from(users).where(eq(users.id, userIdOrUsername)).get()!
+      : db.select({ id: users.id, displayName: users.displayName }).from(users).where(eq(users.username, userIdOrUsername.toLowerCase())).get()!;
+  let shared = db.select().from(spaces).where(eq(spaces.name, 'Test-Bereich')).get();
+  if (!shared) {
+    const owned = createOwnSpace(db, userRow, { name: 'Test-Bereich' });
+    if (owned.name !== 'Test-Bereich') {
+      db.update(spaces).set({ name: 'Test-Bereich' }).where(eq(spaces.id, owned.id)).run();
+    }
+    shared = db.select().from(spaces).where(eq(spaces.id, owned.id)).get()!;
+  }
+  for (const modId of moduleIds) {
+    if (!db.select({ id: modules.id }).from(modules).where(eq(modules.id, modId)).get()) {
+      const meta = TEST_MODULE_NAMES[modId] ?? { name: modId, color: '#7c5cff' };
+      createModuleInSpace(db, shared.id, meta.name, { id: modId, color: meta.color });
+    }
+  }
+  addSpaceMember(db, shared.id, userRow.id);
+  syncModuleRegistry(db);
 }
 
 /** Antworten für ein Level: alle richtig bzw. die ersten `wrong` falsch. */

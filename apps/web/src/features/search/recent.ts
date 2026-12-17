@@ -1,4 +1,4 @@
-import { MODULES, type KnowledgeKind, type ModuleId } from '@lernquest/shared';
+import { MODULE_ID_RE, type KnowledgeKind, type ModuleId } from '@lernquest/shared';
 import type { IndexedSearchDoc, SearchDocKind, SearchIndex } from './engine.ts';
 
 /**
@@ -63,7 +63,7 @@ function writeRecentEntries(items: RecentSearchEntry[]): void {
 }
 
 function isModuleId(value: unknown): value is ModuleId {
-  return typeof value === 'string' && (MODULES as readonly string[]).includes(value);
+  return typeof value === 'string' && MODULE_ID_RE.test(value);
 }
 
 function inferModuleFromId(id: string): ModuleId | null {

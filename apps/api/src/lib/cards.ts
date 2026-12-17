@@ -1,7 +1,8 @@
-import { and, asc, eq, lte, sql } from 'drizzle-orm';
-import { CARDS, LEITNER_INTERVALS, MODULES, type CardSession, type CardsOverview, type ModuleId } from '@lernquest/shared';
+import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm';
+import { CARDS, LEITNER_INTERVALS, type CardSession, type CardsOverview, type ModuleId } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
 import { cardItems } from '../db/schema.ts';
+import { accessibleModuleIds, assertModule } from './access.ts';
 import type { AuthUser } from './auth.ts';
 import { badRequest, notFound } from './http.ts';
 import { knowledgeForModule } from './knowledge.ts';
@@ -27,8 +28,9 @@ function moduleEntries(db: DB, module: ModuleId, locale: 'de' | 'en' = 'de') {
 }
 
 export function cardsOverview(db: DB, u: AuthUser, today = berlinDay()): CardsOverview {
+  const mods = accessibleModuleIds(db, u.id);
   return {
-    modules: MODULES.map((m) => {
+    modules: mods.map((m) => {
       const all = moduleEntries(db, m);
       const ids = new Set(all.map((x) => x.entry.id));
       const rows = db.select().from(cardItems).where(and(eq(cardItems.userId, u.id), eq(cardItems.module, m))).all().filter((r) => ids.has(r.entryId));
@@ -46,6 +48,7 @@ export function cardsOverview(db: DB, u: AuthUser, today = berlinDay()): CardsOv
 
 /** Fällige Karten zuerst (älteste zuerst), dann neue in Vorlesungsreihenfolge – optional nur eine Unit. */
 export function cardSession(db: DB, u: AuthUser, module: ModuleId, unitId?: string, today = berlinDay()): CardSession {
+  assertModule(db, u, module);
   const locale = localeForUser(u);
   const all = moduleEntries(db, module, locale).filter((x) => !unitId || x.unitId === unitId);
   if (unitId && !all.length) throw notFound('Für diese Unit gibt es noch keine Karten.');
@@ -70,10 +73,10 @@ export function cardSession(db: DB, u: AuthUser, module: ModuleId, unitId?: stri
 }
 
 export function reviewCard(db: DB, u: AuthUser, entryId: string, known: boolean, today = berlinDay()) {
-  const m = /^([a-z]+)-(\d{2})-k\d{2}$/.exec(entryId);
+  const m = /^([a-z]{2,12})-(\d{2,3})-k\d{2,3}$/.exec(entryId);
   if (!m) throw badRequest('invalid_card', 'Unbekannte Karte.');
   const module = m[1]!.toUpperCase() as ModuleId;
-  if (!MODULES.includes(module)) throw badRequest('invalid_card', 'Unbekannte Karte.');
+  assertModule(db, u, module);
   const unitId = `${m[1]}-${m[2]}`;
   if (!moduleEntries(db, module, localeForUser(u)).some((x) => x.entry.id === entryId)) throw notFound('Karte nicht gefunden.');
   const prev = db.select().from(cardItems).where(and(eq(cardItems.userId, u.id), eq(cardItems.entryId, entryId))).get();
@@ -88,6 +91,15 @@ export function reviewCard(db: DB, u: AuthUser, entryId: string, known: boolean,
   return next;
 }
 
-/** fällige Karten über alle Module (für Badge und Wochenrückblick) */
-export const dueCards = (db: DB, userId: number, today = berlinDay()) =>
-  Number(db.select({ n: sql<number>`count(*)` }).from(cardItems).where(and(eq(cardItems.userId, userId), lte(cardItems.dueDay, today))).get()?.n ?? 0);
+/** fällige Karten über alle zugänglichen Fächer (für Badge und Wochenrückblick) */
+export function dueCards(db: DB, userId: number, today = berlinDay()) {
+  const allowed = accessibleModuleIds(db, userId);
+  if (!allowed.length) return 0;
+  return Number(
+    db
+      .select({ n: sql<number>`count(*)` })
+      .from(cardItems)
+      .where(and(eq(cardItems.userId, userId), lte(cardItems.dueDay, today), inArray(cardItems.module, allowed)))
+      .get()?.n ?? 0,
+  );
+}

@@ -1,5 +1,4 @@
-import type { ModuleId } from '@lernquest/shared';
-import { STUDY } from '@lernquest/shared';
+import { MODULE_ID_RE, STUDY, type ModuleId } from '@lernquest/shared';
 
 export const STUDY_TIMER_KEY = 'lq.study-timer.v1';
 export const STUDY_BLOCK_MS = STUDY.blockMinutes * 60_000;
@@ -14,7 +13,7 @@ export type StudyTimerState = {
   loggedBlocks: number;
 };
 
-const validModule = (value: unknown): value is ModuleId => value === 'DS' || value === 'EIP' || value === 'ERA';
+const validModule = (value: unknown): value is ModuleId => typeof value === 'string' && MODULE_ID_RE.test(value);
 
 export function parseStudyTimer(value: string | null): StudyTimerState | null {
   if (!value) return null;

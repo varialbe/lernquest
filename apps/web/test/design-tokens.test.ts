@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { setModuleInfo } from '@lernquest/shared';
 import { Icon, type IconName } from '../src/components/icons.tsx';
 import * as ui from '../src/components/ui.tsx';
 import { moduleColor, moduleTextColor } from '../src/lib/theme.ts';
@@ -60,16 +61,23 @@ describe('design system exports and tokens', () => {
   it('resolves moduleColor and moduleTextColor for default and shop themes', () => {
     const doc = { documentElement: { dataset: {} as Record<string, string> } };
     (globalThis as { document?: typeof doc }).document = doc;
+    setModuleInfo([
+      { id: 'DS', name: 'Diskrete Strukturen', short: 'DS', color: '#7c5cff', spaceId: 's1' },
+      { id: 'EIP', name: 'EIP', short: 'EIP', color: '#14b8a6', spaceId: 's1' },
+      { id: 'ERA', name: 'ERA', short: 'ERA', color: '#f97316', spaceId: 's1' },
+    ]);
     try {
-      expect(moduleColor('DS')).toBe('var(--c-ds)');
-      expect(moduleColor('EIP')).toBe('var(--c-eip)');
-      expect(moduleColor('ERA')).toBe('var(--c-era)');
-      expect(moduleTextColor('DS')).toBe('var(--c-ds-text)');
+      expect(moduleColor('DS')).toBe('#7c5cff');
+      expect(moduleColor('EIP')).toBe('#14b8a6');
+      expect(moduleColor('ERA')).toBe('#f97316');
+      expect(moduleTextColor('DS')).toBe('#7c5cff');
+      expect(moduleColor(null)).toBe('var(--c-primary)');
 
       doc.documentElement.dataset.theme = 'ocean';
       expect(moduleColor('DS')).toBe('var(--c-primary)');
       expect(moduleTextColor('ERA')).toBe('var(--c-primary-text)');
     } finally {
+      setModuleInfo([]);
       delete (globalThis as { document?: typeof doc }).document;
     }
   });

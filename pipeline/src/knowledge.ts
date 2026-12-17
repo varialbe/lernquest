@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KnowledgeEntry, MODULE_INFO, normalizeMathDelimiters, UnitKnowledge, type Unit } from '@lernquest/shared';
+import { KnowledgeEntry, moduleInfo, normalizeMathDelimiters, UnitKnowledge, type Unit } from '@lernquest/shared';
 import { codexJson } from './codex.ts';
 import { config } from './config.ts';
 import { FENCE, fill, fixLatexEscapes, formatHeadings, matchHeading, template } from './generate.ts';
@@ -102,7 +102,7 @@ export async function generateKnowledge(
   const headings = note?.headings ?? [];
   const vars = {
     MODULE: unit.module,
-    MODULE_NAME: MODULE_INFO[unit.module].name,
+    MODULE_NAME: moduleInfo(unit.module).name,
     FILE: unit.source.file,
     UNIT_NUMBER: String(unit.number),
     UNIT_TITLE: unit.title,

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
-import { DUEL, MODULE_INFO, petStage, type DuelPlayer, type DuelsResponse, type DuelSummary, type ModuleId, type Question, type RunStart } from '@lernquest/shared';
+import { DUEL, moduleInfo, petStage, type DuelPlayer, type DuelsResponse, type DuelSummary, type ModuleId, type Question, type RunStart } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
 import { duels, questions, quizRuns, userPets, users } from '../db/schema.ts';
+import { accessibleModuleIds, assertModule, peerIds, sharedModuleIds } from './access.ts';
 import type { AuthUser } from './auth.ts';
-import { badRequest, conflict, forbidden, notFound } from './http.ts';
+import { badRequest, conflict, notFound } from './http.ts';
 import { sendToUser } from './push.ts';
 import { corePool, insertRun, stratified } from './runs.ts';
 
@@ -52,13 +53,19 @@ export function summarize(db: DB, d: DuelRow, meId: number, index?: SummaryIndex
 
 export function listDuels(db: DB, u: AuthUser, now = Date.now()): DuelsResponse {
   const since = now - 14 * 24 * 3600_000;
-  const rows = db
+  const peers = new Set(peerIds(db, u.id));
+  const allowedMods = new Set(accessibleModuleIds(db, u.id));
+  const allRows = db
     .select()
     .from(duels)
     .where(and(or(eq(duels.challengerId, u.id), eq(duels.opponentId, u.id)), or(eq(duels.status, 'open'), sql`${duels.createdAt} >= ${since}`)))
     .orderBy(desc(duels.createdAt))
     .limit(40)
     .all();
+  const rows = allRows.filter((d) => {
+    const otherId = d.challengerId === u.id ? d.opponentId : d.challengerId;
+    return allowedMods.has(d.module) && peers.has(otherId);
+  });
   const playerRows = db
     .select({
       id: users.id,
@@ -88,29 +95,34 @@ export function listDuels(db: DB, u: AuthUser, now = Date.now()): DuelsResponse 
   }
   const index = { players, runsByDuel };
   const opponents = playerRows
-    .filter((row) => row.id !== u.id && !row.disabled)
+    .filter((row) => row.id !== u.id && !row.disabled && peers.has(row.id))
     .map((row) => players.get(row.id)!);
   return { duels: rows.map((d) => summarize(db, d, u.id, index)), opponents };
 }
 
 export function createDuel(db: DB, u: AuthUser, opponentUsername: string, module: ModuleId, now = Date.now()): DuelSummary {
+  const mod = assertModule(db, u, module);
   const opp = db.select().from(users).where(eq(users.username, opponentUsername.toLowerCase())).get();
   if (!opp || opp.disabled) throw notFound('Diese Person gibt es nicht.');
   if (opp.id === u.id) throw badRequest('self', 'Gegen dich selbst kannst du nicht antreten.');
+  if (!peerIds(db, u.id).includes(opp.id)) throw notFound('Diese Person teilt keinen Wissensbereich mit dir.');
+  if (!sharedModuleIds(db, u.id, opp.id).includes(mod.id)) {
+    throw badRequest('not_shared', 'Ihr teilt dieses Fach in keinem gemeinsamen Wissensbereich.');
+  }
   const open = db.select({ n: sql<number>`count(*)` }).from(duels).where(and(eq(duels.challengerId, u.id), eq(duels.status, 'open'))).get()?.n ?? 0;
   if (open >= DUEL.maxOpen) throw conflict('too_many', `Du hast schon ${DUEL.maxOpen} offene Herausforderungen.`);
-  const pool = corePool(db, module);
+  const pool = corePool(db, mod.id);
   if (pool.length < DUEL.questions) throw badRequest('no_data', 'In diesem Modul gibt es noch zu wenige Fragen.');
   const picked = stratified(pool, DUEL.questions).map((q) => q.id);
   const id = randomUUID();
-  db.insert(duels).values({ id, module, questionIds: picked, challengerId: u.id, opponentId: opp.id, expiresAt: now + DUEL.expiresHours * 3600_000, createdAt: now }).run();
+  db.insert(duels).values({ id, module: mod.id, questionIds: picked, challengerId: u.id, opponentId: opp.id, expiresAt: now + DUEL.expiresHours * 3600_000, createdAt: now }).run();
   return summarize(db, db.select().from(duels).where(eq(duels.id, id)).get()!, u.id);
 }
 
 export function playDuel(db: DB, u: AuthUser, duelId: string): RunStart {
   const d = db.select().from(duels).where(eq(duels.id, duelId)).get();
-  if (!d) throw notFound('Duell nicht gefunden');
-  if (d.challengerId !== u.id && d.opponentId !== u.id) throw forbidden('Das ist nicht dein Duell.');
+  if (!d || (d.challengerId !== u.id && d.opponentId !== u.id)) throw notFound('Duell nicht gefunden');
+  if (!sharedModuleIds(db, d.challengerId, d.opponentId).includes(d.module)) throw notFound('Duell nicht gefunden');
   if (d.status !== 'open') throw conflict('closed', 'Dieses Duell ist schon vorbei.');
   const runs = runsOf(db, d.id).filter((r) => r.userId === u.id);
   if (runs.some((r) => r.completedAt)) throw conflict('already_done', 'Du hast dieses Duell schon gespielt.');
@@ -138,6 +150,7 @@ export function playDuel(db: DB, u: AuthUser, duelId: string): RunStart {
 export function declineDuel(db: DB, u: AuthUser, duelId: string) {
   const d = db.select().from(duels).where(eq(duels.id, duelId)).get();
   if (!d || d.opponentId !== u.id) throw notFound('Duell nicht gefunden');
+  if (!sharedModuleIds(db, d.challengerId, d.opponentId).includes(d.module)) throw notFound('Duell nicht gefunden');
   if (d.status !== 'open') throw conflict('closed', 'Dieses Duell ist schon vorbei.');
   db.update(duels).set({ status: 'declined', finishedAt: Date.now() }).where(eq(duels.id, d.id)).run();
   void sendToUser(db, d.challengerId, { title: 'Duell abgelehnt', body: `${u.displayName} hat dein Duell abgelehnt.`, en: { title: 'Duel declined', body: `${u.displayName} declined your duel.` }, url: '/duels' });
@@ -179,10 +192,11 @@ export function resolveDuel(db: DB, duelId: string, viewerId: number, now = Date
     const run = (a ?? b)!;
     const waiting = run.userId === d.challengerId ? d.opponentId : d.challengerId;
     const name = player(db, run.userId).displayName;
+    const modShort = moduleInfo(d.module).short;
     void sendToUser(db, waiting, {
       title: run.userId === d.challengerId ? `⚔️ ${name} fordert dich heraus` : '⚔️ Du bist dran',
-      body: `${MODULE_INFO[d.module as ModuleId].short}-Duell: ${name} hat ${run.correct}/${d.questionIds.length} vorgelegt. Noch ${Math.max(1, Math.round((d.expiresAt - now) / 3600_000))} Std.`,
-      en: { title: run.userId === d.challengerId ? `⚔️ ${name} challenged you` : '⚔️ Your turn', body: `${MODULE_INFO[d.module as ModuleId].short} duel: ${name} scored ${run.correct}/${d.questionIds.length}. ${Math.max(1, Math.round((d.expiresAt - now) / 3600_000))} hours left.` },
+      body: `${modShort}-Duell: ${name} hat ${run.correct}/${d.questionIds.length} vorgelegt. Noch ${Math.max(1, Math.round((d.expiresAt - now) / 3600_000))} Std.`,
+      en: { title: run.userId === d.challengerId ? `⚔️ ${name} challenged you` : '⚔️ Your turn', body: `${modShort} duel: ${name} scored ${run.correct}/${d.questionIds.length}. ${Math.max(1, Math.round((d.expiresAt - now) / 3600_000))} hours left.` },
       url: '/duels',
     });
   }

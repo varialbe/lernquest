@@ -17,7 +17,6 @@ import {
   type PatternName,
 } from '../features/cachelab/cache.ts';
 import { useLabCacheT } from '../i18n/features/labCache.ts';
-import { moduleTextColor } from '../lib/theme.ts';
 
 const initialConfig: CacheConfig = { addressBits: 12, sizeBytes: 64, blockSize: 8, ways: 2, replacement: 'LRU' };
 const initialCompareConfig: CacheConfig = { ...initialConfig, ways: 1, replacement: 'FIFO' };
@@ -278,7 +277,7 @@ export default function LabCache({ publicPage = false }: { publicPage?: boolean 
     <div className="space-y-2 lg:space-y-1">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span className="text-[13px] font-bold" style={{ color: moduleTextColor('ERA') }}>{t('ERA · Speicherhierarchie')}</span>
+          <span className="text-[13px] font-bold" style={{ color: 'var(--c-era-text)' }}>{t('ERA · Speicherhierarchie')}</span>
           <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">{t('Cache-Zugriffe nachvollziehen')}</h1>
         </div>
         <button

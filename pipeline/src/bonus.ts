@@ -1,4 +1,4 @@
-import { BONUS_KIND, LEVEL_TITLES, MODULE_INFO, Unit, type Question } from '@lernquest/shared';
+import { BONUS_KIND, LEVEL_TITLES, moduleInfo, Unit, type Question } from '@lernquest/shared';
 import { codexJson } from './codex.ts';
 import { config } from './config.ts';
 import { FENCE, fill, formatHeadings, normalizeQuestion, template, type RawQuestion } from './generate.ts';
@@ -26,7 +26,7 @@ export async function generateBonus(unit: Unit, note: { text: string; headings: 
   const headings = note?.headings ?? [];
   const vars = {
     MODULE: mod,
-    MODULE_NAME: MODULE_INFO[mod].name,
+    MODULE_NAME: moduleInfo(mod).name,
     FILE: unit.source.file,
     UNIT_TITLE: unit.title,
     UNIT_SUMMARY: unit.summary,

@@ -1,4 +1,4 @@
-import { MODULE_INFO, MODULES, type ModuleId } from '@lernquest/shared';
+import { moduleInfo, type ModuleId } from '@lernquest/shared';
 import { Icon } from '../../../components/icons.tsx';
 import { PetImage } from '../../../components/Pet.tsx';
 import { Button, Pill, ProgressBar, Segmented } from '../../../components/ui.tsx';
@@ -12,6 +12,7 @@ import { useLocale } from '../../../i18n/index.tsx';
 import { useCardsOverview, useMastery, useMe } from '../../../lib/queries.ts';
 import { moduleColor } from '../../../lib/theme.ts';
 import { useDemo } from '../DemoProvider.tsx';
+import { DEMO_MODULES } from '../demoData.ts';
 
 export function Scene6Personalization() {
   const t = useDemoT();
@@ -46,10 +47,10 @@ export function Scene6Personalization() {
         <Segmented
           value={activeModule}
           onChange={(next: ModuleId) => setActiveModule(next)}
-          options={MODULES.map((m) => ({
-            value: m,
-            label: MODULE_INFO[m].short,
-            color: moduleColor(m),
+          options={DEMO_MODULES.map((m) => ({
+            value: m.id,
+            label: moduleInfo(m.id).short,
+            color: moduleColor(m.id),
           }))}
         />
       </div>
@@ -102,7 +103,7 @@ export function Scene6Personalization() {
                   <div className="flex items-center gap-2">
                     <Icon name="cards" size={16} className="shrink-0 text-muted" />
                     <span className="text-base font-semibold text-ink">
-                      {t('Karteikarten ({module})', { module: MODULE_INFO[activeModule].short })}
+                      {t('Karteikarten ({module})', { module: moduleInfo(activeModule).short })}
                     </span>
                   </div>
                   <p className="mt-0.5 text-[13px] text-muted">

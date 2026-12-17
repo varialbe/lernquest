@@ -1,11 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ForgotReq, GoogleCompleteReq, ResetReq } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
-import { invites, users } from '../db/schema.ts';
+import { users } from '../db/schema.ts';
 import {
+  consumeInviteCode,
   consumeToken,
   emailFields,
   emailOf,
@@ -23,6 +24,7 @@ import { maskEmail, verifySig } from '../lib/crypto.ts';
 import { badRequest, conflict, HttpError } from '../lib/http.ts';
 import { appUrl, layout, resetMail, sendMail } from '../lib/mail.ts';
 import { addStarterPet } from '../lib/shop.ts';
+import { createOwnSpace } from '../lib/spaces.ts';
 import { localeForUser, type Locale } from '../lib/locale.ts';
 import { deviceLocaleFromHeaders, preferenceFromHeaders } from '../lib/locale.ts';
 
@@ -310,18 +312,16 @@ export function accountRoutes(app: FastifyInstance, db: DB) {
     const now = Date.now();
     const mail = emailFields(db, p.email, { verified: true });
     const user = db.transaction((tx) => {
-      if (code) {
-        const inv = tx.select().from(invites).where(eq(invites.code, code)).get();
-        if (!inv || inv.revoked) throw badRequest('invalid_invite', 'Diesen Einladungscode gibt es nicht – lass das Feld einfach leer.');
-        tx.update(invites).set({ uses: sql`${invites.uses} + 1` }).where(eq(invites.code, code)).run();
-      }
+      const invitedWith = code ? consumeInviteCode(tx, code, now) : null;
       if (tx.select().from(users).where(eq(users.username, username)).get()) throw conflict('username_taken', 'Benutzername ist schon vergeben.');
       if (tx.select().from(users).where(eq(users.googleSub, p.sub)).get()) throw conflict('google_taken', 'Dieses Google-Konto ist schon verknüpft.');
-      return tx
+      const created = tx
         .insert(users)
-        .values({ username, displayName: body.displayName, passwordHash, hasPassword: false, googleSub: p.sub, invitedWith: code ?? null, ...mail, locale: preferenceFromHeaders(req.headers), deviceLocale: deviceLocaleFromHeaders(req.headers), privacyAcceptedAt: now })
+        .values({ username, displayName: body.displayName, passwordHash, hasPassword: false, googleSub: p.sub, invitedWith, ...mail, locale: preferenceFromHeaders(req.headers), deviceLocale: deviceLocaleFromHeaders(req.headers), privacyAcceptedAt: now })
         .returning()
         .get();
+      createOwnSpace(tx, created, { now });
+      return created;
     });
     pendings.delete(body.pendingId);
     addStarterPet(db, user.id, body.starterPet);

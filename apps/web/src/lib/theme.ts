@@ -1,30 +1,24 @@
-import { THEMES, type ModuleId } from '@lernquest/shared';
-
-const MODULE_VAR: Record<ModuleId, string> = {
-  DS: 'var(--c-ds)',
-  EIP: 'var(--c-eip)',
-  ERA: 'var(--c-era)',
-};
-
-const MODULE_TEXT_VAR: Record<ModuleId, string> = {
-  DS: 'var(--c-ds-text)',
-  EIP: 'var(--c-eip-text)',
-  ERA: 'var(--c-era-text)',
-};
+import { moduleInfo, THEMES, type ModuleId } from '@lernquest/shared';
 
 /**
- * Farbschema aus dem Shop. Mit Standard-Theme bekommt jedes Modul seine eigene Farbe;
- * mit einem gekauften Theme färbt sich der ganze Lernpfad in der Theme-Farbe (sonst sähe man den Wechsel kaum).
+ * Farbschema aus dem Shop. Mit Standard-Theme bekommt jedes Modul seine eigene Farbe aus dem Register;
+ * mit einem gekauften Theme färbt sich der ganze Lernpfad in der Theme-Farbe.
  */
 const KEY = 'lq.theme';
-const current = () => document.documentElement.dataset.theme ?? 'default';
+const current = () => (typeof document !== 'undefined' ? document.documentElement.dataset.theme ?? 'default' : 'default');
 
-export const moduleColor = (m: ModuleId) =>
-  current() !== 'default' && THEMES[current()] ? 'var(--c-primary)' : MODULE_VAR[m];
+export const moduleColor = (m: ModuleId | null | undefined) => {
+  if (current() !== 'default' && THEMES[current()]) return 'var(--c-primary)';
+  if (!m) return 'var(--c-primary)';
+  return moduleInfo(m).color;
+};
 
 /** AA-kontraststarke Textfarbe für das Modul (auf hellem und dunklem Grund). */
-export const moduleTextColor = (m: ModuleId) =>
-  current() !== 'default' && THEMES[current()] ? 'var(--c-primary-text)' : MODULE_TEXT_VAR[m];
+export const moduleTextColor = (m: ModuleId | null | undefined) => {
+  if (current() !== 'default' && THEMES[current()]) return 'var(--c-primary-text)';
+  if (!m) return 'var(--c-primary-text)';
+  return moduleInfo(m).color;
+};
 
 /** Aktuelle Hauptfarbe als Hex (für Canvas/Konfetti, die keine CSS-Variablen kennen) */
 export const primaryHex = () => THEMES[current()]?.primary ?? THEMES.default!.primary;

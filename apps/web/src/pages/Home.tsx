@@ -52,7 +52,7 @@ export function Home() {
   const { data: cardsOverview } = useCardsOverview();
   const { data: profile } = useProfile('me');
 
-  const activeModule = savedModule();
+  const activeModule = savedModule(me?.modules);
   const dueCards = useMemo(() => totalDueCardsCount(cardsOverview), [cardsOverview]);
 
   const greeting = useMemo(() => {

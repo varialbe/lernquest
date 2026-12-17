@@ -11,6 +11,7 @@ import { localeForUser } from '../lib/locale.ts';
 import { appUrl, resetMail, sendMail } from '../lib/mail.ts';
 import { hashPassword, randomInviteCode, randomPassword, requireAdmin, revokeAllSessions } from '../lib/auth.ts';
 import { badRequest, HttpError, notFound } from '../lib/http.ts';
+import { cleanupOwnedSpaceBeforeUserDelete } from '../lib/spaces.ts';
 
 const dataDir = () => dirname(process.env.DATABASE_PATH ?? 'data/lernquest.db');
 const Id = z.coerce.number().int().positive();
@@ -136,10 +137,12 @@ export function adminRoutes(app: FastifyInstance, db: DB) {
     return { ok: true };
   });
 
-  /** Konto endgültig löschen (alle Daten per ON DELETE CASCADE) */
+  /** Konto endgültig löschen (alle Daten per ON DELETE CASCADE + Bereichsdaten) */
   app.delete<{ Params: { id: string } }>('/api/admin/users/:id', admin, async (req) => {
     const id = Id.parse(req.params.id);
     if (id === req.user.id) throw badRequest('self', 'Du kannst dein eigenes Konto hier nicht löschen.');
+    if (!db.select({ id: users.id }).from(users).where(eq(users.id, id)).get()) throw notFound('Nutzer nicht gefunden');
+    cleanupOwnedSpaceBeforeUserDelete(db, id);
     const r = db.delete(users).where(eq(users.id, id)).run();
     if (!r.changes) throw notFound('Nutzer nicht gefunden');
     return { ok: true };

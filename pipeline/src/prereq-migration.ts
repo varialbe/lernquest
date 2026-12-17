@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { buildLearningPaths, KnowledgeGraph, MODULE_INFO, type KnowledgeGraph as Graph, type ModuleId, type UnitKnowledge } from '@lernquest/shared';
+import { buildLearningPaths, KnowledgeGraph, moduleInfo, type KnowledgeGraph as Graph, type ModuleId, type UnitKnowledge } from '@lernquest/shared';
 import { codexJson } from './codex.ts';
 import { config } from './config.ts';
 import { fill, template } from './generate.ts';
@@ -42,7 +42,7 @@ async function classifyWithCodex(target: UnitKnowledge, all: UnitKnowledge[], gr
   const oneLine = (text: string) => text.replace(/\s+/g, ' ').slice(0, 160);
   const vars = {
     MODULE: target.module,
-    MODULE_NAME: MODULE_INFO[target.module].name,
+    MODULE_NAME: moduleInfo(target.module).name,
     UNIT_NUMBER: String(target.unitNumber),
     UNIT_TITLE: target.unitTitle,
     TARGETS: target.entries.map((entry) => `- \`${entry.id}\` ${entry.term} (${entry.kind}) – ${oneLine(entry.short)}`).join('\n'),

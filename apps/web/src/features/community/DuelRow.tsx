@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useLocation } from 'wouter';
-import { DUEL, MODULE_INFO, type DuelSummary } from '@lernquest/shared';
+import { DUEL, moduleInfo, type DuelSummary } from '@lernquest/shared';
 import { Avatar } from '../../components/Pet.tsx';
 import { Button } from '../../components/ui.tsx';
 import { useCommunityT } from '../../i18n/features/community.ts';
@@ -50,7 +50,7 @@ export function DuelRow({
         <div className="flex min-w-0 items-center gap-2">
           <p className="truncate font-semibold">{duel.opponent.displayName}</p>
           <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs" style={{ color: moduleColor(duel.module) }}>
-            {MODULE_INFO[duel.module].short}
+            {moduleInfo(duel.module).short}
           </span>
         </div>
         <p className={`mt-0.5 line-clamp-2 text-[13px] leading-4 sm:text-sm sm:leading-5 ${tone}`}>{status}</p>

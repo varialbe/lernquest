@@ -1,24 +1,26 @@
-import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
-import { MODULES, STUDY, studyGoalHours, studyReward, type ModuleId, type StudyResponse, type StudyWeek } from '@lernquest/shared';
+import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { STUDY, studyGoalHours, studyReward, type ModuleId, type StudyResponse, type StudyWeek } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
 import { studyBlocks, studyClaims, users } from '../db/schema.ts';
+import { accessibleModuleIds, assertModule } from './access.ts';
 import type { AuthUser } from './auth.ts';
 import { badRequest, conflict, notFound } from './http.ts';
 import { addDays, berlinDay, weekStart } from './time.ts';
 
-const emptyCounts = () => Object.fromEntries(MODULES.map((m) => [m, 0])) as Record<ModuleId, number>;
+const emptyCounts = (mods: readonly ModuleId[]) => Object.fromEntries(mods.map((m) => [m, 0])) as Record<ModuleId, number>;
 
 /** Blöcke je Woche und Fach in [from, to) */
-function countsByWeek(db: DB, userId: number, from: string, to: string) {
+function countsByWeek(db: DB, userId: number, from: string, to: string, mods: readonly ModuleId[]) {
+  const byWeek = new Map<string, Record<ModuleId, number>>();
+  if (!mods.length) return byWeek;
   const rows = db
     .select({ week: studyBlocks.week, module: studyBlocks.module, n: sql<number>`count(*)` })
     .from(studyBlocks)
-    .where(and(eq(studyBlocks.userId, userId), gte(studyBlocks.week, from), lt(studyBlocks.week, to)))
+    .where(and(eq(studyBlocks.userId, userId), gte(studyBlocks.week, from), lt(studyBlocks.week, to), inArray(studyBlocks.module, [...mods])))
     .groupBy(studyBlocks.week, studyBlocks.module)
     .all();
-  const byWeek = new Map<string, Record<ModuleId, number>>();
   for (const r of rows) {
-    const c = byWeek.get(r.week) ?? emptyCounts();
+    const c = byWeek.get(r.week) ?? emptyCounts(mods);
     c[r.module] = Number(r.n);
     byWeek.set(r.week, c);
   }
@@ -26,31 +28,34 @@ function countsByWeek(db: DB, userId: number, from: string, to: string) {
 }
 
 export function studyState(db: DB, u: AuthUser, now = Date.now()): StudyResponse {
+  const mods = accessibleModuleIds(db, u.id);
   const week = weekStart(now);
   const today = berlinDay(now);
-  const current = countsByWeek(db, u.id, week, addDays(week, 7)).get(week) ?? emptyCounts();
-  const todayRows = db
-    .select({ module: studyBlocks.module, n: sql<number>`count(*)` })
-    .from(studyBlocks)
-    .where(and(eq(studyBlocks.userId, u.id), eq(studyBlocks.day, today)))
-    .groupBy(studyBlocks.module)
-    .all();
-  const todayCounts = emptyCounts();
+  const current = countsByWeek(db, u.id, week, addDays(week, 7), mods).get(week) ?? emptyCounts(mods);
+  const todayRows = mods.length
+    ? db
+        .select({ module: studyBlocks.module, n: sql<number>`count(*)` })
+        .from(studyBlocks)
+        .where(and(eq(studyBlocks.userId, u.id), eq(studyBlocks.day, today), inArray(studyBlocks.module, mods)))
+        .groupBy(studyBlocks.module)
+        .all()
+    : [];
+  const todayCounts = emptyCounts(mods);
   for (const r of todayRows) todayCounts[r.module] = Number(r.n);
 
   const claims = db.select({ week: studyClaims.week, coins: studyClaims.coins }).from(studyClaims).where(eq(studyClaims.userId, u.id)).all();
   const claimed = new Set(claims.map((c) => c.week));
-  const pending: StudyWeek[] = [...countsByWeek(db, u.id, addDays(week, -7 * STUDY.claimWeeks), week).entries()]
+  const pending: StudyWeek[] = [...countsByWeek(db, u.id, addDays(week, -7 * STUDY.claimWeeks), week, mods).entries()]
     .filter(([w]) => !claimed.has(w))
-    .map(([w, blocks]) => ({ week: w, blocks, reward: studyReward(blocks) }))
+    .map(([w, blocks]) => ({ week: w, blocks, reward: studyReward(blocks, mods) }))
     .filter((w) => w.reward.total > 0)
     .sort((a, b) => b.week.localeCompare(a.week));
 
   return {
     week,
     weekEnd: addDays(week, 6),
-    modules: MODULES.map((m) => ({ module: m, goalBlocks: STUDY.goalBlocks[m], goalHours: studyGoalHours(m), blocks: current[m], today: todayCounts[m] })),
-    reward: studyReward(current),
+    modules: mods.map((m) => ({ module: m, goalBlocks: STUDY.defaultGoalBlocks, goalHours: studyGoalHours(STUDY.defaultGoalBlocks), blocks: current[m] ?? 0, today: todayCounts[m] ?? 0 })),
+    reward: studyReward(current, mods),
     pending,
     claimedTotal: claims.reduce((s, c) => s + c.coins, 0),
   };
@@ -58,6 +63,7 @@ export function studyState(db: DB, u: AuthUser, now = Date.now()): StudyResponse
 
 /** Einen 90-Minuten-Block für heute eintragen */
 export function addStudyBlock(db: DB, u: AuthUser, module: ModuleId, now = Date.now()): StudyResponse {
+  assertModule(db, u, module);
   const day = berlinDay(now);
   const n = db
     .select({ n: sql<number>`count(*)` })
@@ -71,6 +77,7 @@ export function addStudyBlock(db: DB, u: AuthUser, module: ModuleId, now = Date.
 
 /** Den zuletzt eingetragenen Block dieses Fachs in der laufenden Woche zurücknehmen */
 export function undoStudyBlock(db: DB, u: AuthUser, module: ModuleId, now = Date.now()): StudyResponse {
+  assertModule(db, u, module);
   const last = db
     .select({ id: studyBlocks.id })
     .from(studyBlocks)

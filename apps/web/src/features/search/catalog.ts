@@ -1,4 +1,4 @@
-import { MODULES, type KnowledgeModuleResponse, type ModuleId, type PathResponse } from '@lernquest/shared';
+import { type KnowledgeModuleResponse, type ModuleId, type PathResponse } from '@lernquest/shared';
 import type { Locale } from '../../i18n/index.tsx';
 import { searchText } from '../../i18n/features/search.ts';
 import { entryHref } from '../../lib/knowledge.ts';
@@ -18,13 +18,12 @@ function staticLabs(locale: Locale): SearchDocInput[] {
       id: 'lab:graph',
       itemId: 'lab:graph',
       kind: 'lab',
-      module: 'DS',
+      module: null,
       title: t('Graph-Labor'),
       lecture: t('Kürzeste Wege, BFS & Adjazenzmatrix'),
       href: '/labs/graph',
       recordRecent: true,
       keywords: [
-        'DS',
         'lab',
         'labor',
         'graph',
@@ -44,13 +43,12 @@ function staticLabs(locale: Locale): SearchDocInput[] {
       id: 'lab:cache',
       itemId: 'lab:cache',
       kind: 'lab',
-      module: 'ERA',
+      module: null,
       title: t('Cache-Labor'),
       lecture: t('Cache-Zugriffe, 3C-Misses & LRU/FIFO'),
       href: '/labs/cache',
       recordRecent: true,
       keywords: [
-        'ERA',
         'lab',
         'labor',
         'cache',
@@ -75,13 +73,12 @@ function staticLabs(locale: Locale): SearchDocInput[] {
       id: 'lab:java',
       itemId: 'lab:java',
       kind: 'lab',
-      module: 'EIP',
+      module: null,
       title: t('Java-Labor'),
       lecture: t('Stack, Heap, Insertion Sort & Streams'),
       href: '/labs/java',
       recordRecent: true,
       keywords: [
-        'EIP',
         'lab',
         'labor',
         'java',
@@ -327,8 +324,9 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
   const seenUnits = new Set<string>();
   const voLabel = (num: number) => searchText('VO {num}', { num }, locale);
 
-  // 1. Wissenseinträge aus allen drei Modulen
-  for (const mod of MODULES) {
+  // 1. Wissenseinträge aus den geladenen Modulen
+  const moduleIds = Object.keys(knowledge) as ModuleId[];
+  for (const mod of moduleIds) {
     const data = knowledge[mod];
     if (!data) continue;
     for (const unit of data.units) {
@@ -421,7 +419,7 @@ export function buildSearchCatalog({ knowledge, path, locale, isAdmin = false }:
   }
 
   // Fallback-Vorlesungen aus Wissen, falls /api/path noch nicht geladen ist
-  for (const mod of MODULES) {
+  for (const mod of moduleIds) {
     const data = knowledge[mod];
     if (!data) continue;
     for (const unit of data.units) {

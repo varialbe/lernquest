@@ -8,7 +8,6 @@ import {
   EquipReq,
   LoginReq,
   CardReviewReq,
-  MODULES,
   ModuleId,
   PracticeSubmitReq,
   RegisterReq,
@@ -24,7 +23,8 @@ import {
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import type { DB } from '../db/index.ts';
-import { adminNotifications, invites, pushSubscriptions, questionReports, questions, users } from '../db/schema.ts';
+import { adminNotifications, pushSubscriptions, questionReports, users } from '../db/schema.ts';
+import { assertQuestion, peerIds, sharedModuleIds } from '../lib/access.ts';
 import {
   burnPasswordCheck,
   createSession,
@@ -40,7 +40,8 @@ import { badRequest, conflict, HttpError, notFound } from '../lib/http.ts';
 import { createDuel, declineDuel, listDuels, playDuel, resolveDuel } from '../lib/duels.ts';
 import { calendarWeeks, leaderboard } from '../lib/league.ts';
 import { pushEnabled } from '../lib/push.ts';
-import { emailFields, emailOf, requestNewsletter, sendVerify, stopNewsletter, userByIdentifier } from '../lib/account.ts';
+import { emailFields, emailOf, requestNewsletter, sendVerify, stopNewsletter, userByIdentifier, consumeInviteCode } from '../lib/account.ts';
+import { createOwnSpace } from '../lib/spaces.ts';
 import { appUrl } from '../lib/mail.ts';
 import { claimQuest, questsFor } from '../lib/quests.ts';
 import { addStudyBlock, claimStudyWeek, studyState, undoStudyBlock } from '../lib/study.ts';
@@ -98,19 +99,15 @@ export function userRoutes(app: FastifyInstance, db: DB) {
     const now = Date.now();
     const mail = emailFields(db, body.email);
     const user = db.transaction((tx) => {
-      if (code) {
-        const inv = tx.select().from(invites).where(eq(invites.code, code)).get();
-        if (!inv || inv.revoked) throw badRequest('invalid_invite', 'Diesen Einladungscode gibt es nicht – lass das Feld einfach leer.');
-        tx.update(invites).set({ uses: sql`${invites.uses} + 1` }).where(eq(invites.code, code)).run();
-      }
+      const invitedWith = code ? consumeInviteCode(tx, code, now) : null;
       if (tx.select().from(users).where(eq(users.username, username)).get()) throw conflict('username_taken', 'Benutzername ist schon vergeben.');
-      return tx
+      const created = tx
         .insert(users)
         .values({
           username,
           displayName: body.displayName,
           passwordHash,
-          invitedWith: code ?? null,
+          invitedWith,
           ...mail,
           locale: preferenceFromHeaders(req.headers),
           deviceLocale: deviceLocaleFromHeaders(req.headers),
@@ -118,6 +115,8 @@ export function userRoutes(app: FastifyInstance, db: DB) {
         })
         .returning()
         .get();
+      createOwnSpace(tx, created, { now });
+      return created;
     });
     addStarterPet(db, user.id, body.starterPet);
     const app = appUrl(req.headers.origin);
@@ -207,7 +206,7 @@ export function userRoutes(app: FastifyInstance, db: DB) {
   app.post('/api/practice/complete', auth, async (req) => completePractice(db, req.user, PracticeSubmitReq.parse(req.body).answers));
 
   // Freies Üben (unabhängig von Level-Sperren, ohne Level-Fortschritt/XP/Coins)
-  app.get<{ Params: { id: string } }>('/api/free/levels/:id', auth, async (req) => localizeLevel(getLevelFree(db, req.params.id), localeForUser(req.user)));
+  app.get<{ Params: { id: string } }>('/api/free/levels/:id', auth, async (req) => localizeLevel(getLevelFree(db, req.user, req.params.id), localeForUser(req.user)));
   app.post<{ Params: { id: string } }>('/api/free/levels/:id/complete', auth, async (req) => {
     const body = CompleteLevelReq.parse(req.body);
     return completeLevelFree(db, req.user, req.params.id, body.answers);
@@ -231,7 +230,7 @@ export function userRoutes(app: FastifyInstance, db: DB) {
   app.get<{ Params: { module: string; id: string }; Querystring: { limit?: string } }>('/api/knowledge/:module/entry/:id/questions', auth, async (req) => {
     const mod = ModuleId.parse(req.params.module.toUpperCase());
     const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(20).default(3) }).parse(req.query ?? {});
-    return entryQuestions(db, mod, req.params.id, limit, localeForUser(req.user));
+    return entryQuestions(db, req.user.id, mod, req.params.id, limit, localeForUser(req.user));
   });
   app.get<{ Params: { id: string } }>('/api/questions/:id/foundations', auth, async (req) =>
     questionFoundations(db, req.user.id, req.params.id, localeForUser(req.user)),
@@ -239,7 +238,7 @@ export function userRoutes(app: FastifyInstance, db: DB) {
   // Karteikarten aus der Wissenssammlung (Leitner)
   app.get('/api/cards', auth, async (req) => cardsOverview(db, req.user));
   app.get<{ Params: { module: string }; Querystring: { unit?: string } }>('/api/cards/:module', auth, async (req) =>
-    cardSession(db, req.user, ModuleId.parse(req.params.module.toUpperCase()), req.query.unit ? String(req.query.unit).slice(0, 10) : undefined),
+    cardSession(db, req.user, ModuleId.parse(req.params.module.toUpperCase()), req.query.unit ? String(req.query.unit).slice(0, 30) : undefined),
   );
   app.post('/api/cards/review', auth, async (req) => {
     const b = CardReviewReq.parse(req.body);
@@ -297,7 +296,7 @@ export function userRoutes(app: FastifyInstance, db: DB) {
 
   app.post('/api/reports', { ...auth, config: { rateLimit: { max: 30, timeWindow: '1 hour' } } }, async (req) => {
     const body = ReportReq.parse(req.body);
-    if (!db.select().from(questions).where(eq(questions.id, body.questionId)).get()) throw notFound('Frage nicht gefunden');
+    assertQuestion(db, req.user, body.questionId);
     const open = db
       .select()
       .from(questionReports)
@@ -325,12 +324,17 @@ export function userRoutes(app: FastifyInstance, db: DB) {
   app.get<{ Params: { kind: string } }>('/api/leaderboard/:kind', auth, async (req) => leaderboard(db, req.user.id, req.params.kind));
 
   app.get<{ Params: { username: string } }>('/api/profile/:username', auth, async (req): Promise<ProfileResponse> => {
-    const target = req.params.username === 'me' ? req.user : db.select().from(users).where(eq(users.username, req.params.username.toLowerCase())).get();
+    const isMe = req.params.username === 'me';
+    const target = isMe ? req.user : db.select().from(users).where(eq(users.username, req.params.username.toLowerCase())).get();
     if (!target || target.disabled) throw notFound('Profil nicht gefunden');
+    if (target.id !== req.user.id && !peerIds(db, req.user.id).includes(target.id)) {
+      throw notFound('Profil nicht gefunden');
+    }
     const me = meResponse(db, target);
     const s = userStats(db, target.id);
     const unlocked = new Set(unlockedAchievements(db, target.id));
     const path = buildPath(db, target);
+    const visibleMods = target.id === req.user.id ? null : new Set(sharedModuleIds(db, req.user.id, target.id));
     return {
       user: toPublicUser(target),
       pet: me.pets.find((pet) => pet.petId === me.settings.activePet) ?? null,
@@ -338,11 +342,12 @@ export function userRoutes(app: FastifyInstance, db: DB) {
       stats: { ...me.stats, levelsDone: s.levelsDone, perfectLevels: s.perfectLevels, questionsAnswered: s.questionsAnswered, accuracy: s.accuracy },
       calendar: calendarWeeks(db, target.id),
       achievements: ACHIEVEMENTS.map((a) => ({ id: a.id, unlocked: unlocked.has(a.id) })),
-      moduleProgress: MODULES.map((m) => {
-        const mod = path.modules.find((x) => x.id === m)!;
-        const lv = mod.units.flatMap((u) => u.levels);
-        return { module: m, done: lv.filter((l) => l.status === 'done' || l.status === 'gold').length, total: lv.length };
-      }),
+      moduleProgress: path.modules
+        .filter((mod) => !visibleMods || visibleMods.has(mod.id))
+        .map((mod) => {
+          const lv = mod.units.flatMap((u) => u.levels);
+          return { module: mod.id, done: lv.filter((l) => l.status === 'done' || l.status === 'gold').length, total: lv.length };
+        }),
     };
   });
 

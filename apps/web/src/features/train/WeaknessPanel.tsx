@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'wouter';
-import { MODULE_INFO, WEAK, type ConceptMastery, type ModuleId } from '@lernquest/shared';
+import { moduleInfo, WEAK, type ConceptMastery, type ModuleId } from '@lernquest/shared';
 import { useTrainT } from '../../i18n/features/train.ts';
 import { Icon } from '../../components/icons.tsx';
 import { MathText } from '../../components/MathText.tsx';
@@ -43,7 +43,7 @@ export function WeaknessPanel({
               </h2>
             </div>
             <p className="mt-0.5 text-[13px] text-muted">
-              {t('Unsichere oder zuletzt falsche Konzepte in {module}', { module: MODULE_INFO[mod].short })}
+              {t('Unsichere oder zuletzt falsche Konzepte in {module}', { module: moduleInfo(mod).short })}
             </p>
           </div>
           {weakList.length > 0 && (
@@ -115,7 +115,7 @@ export function WeaknessPanel({
                 {concepts.length > 0
                   ? t('Alle bisher getesteten Konzepte sitzen stabil.')
                   : t('Noch keine Aufgaben in {module} gelöst — {count} Konzepte warten noch.', {
-                      module: MODULE_INFO[mod].short,
+                      module: moduleInfo(mod).short,
                       count: totalUntested,
                     })}
               </p>
@@ -123,7 +123,7 @@ export function WeaknessPanel({
                 <p className="mt-1 text-[13px] font-medium text-ink">
                   {t('Noch {count} Konzepte in {module} ungetestet.', {
                     count: totalUntested,
-                    module: MODULE_INFO[mod].short,
+                    module: moduleInfo(mod).short,
                   })}
                 </p>
               )}

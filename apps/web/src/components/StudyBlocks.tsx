@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { MODULE_INFO, STUDY, type StudyResponse } from '@lernquest/shared';
+import { moduleInfo, STUDY, type StudyResponse } from '@lernquest/shared';
 import { api, assetUrl } from '../lib/api.ts';
 import { fx } from '../lib/fx.ts';
 import { sfx } from '../lib/sound.ts';
@@ -26,8 +26,6 @@ import {
   type StudyTimerState,
 } from '../features/profile/studyTimer.ts';
 
-/** Reihenfolge wie im Stundenplan */
-const ORDER = ['EIP', 'ERA', 'DS'] as const;
 const hours = (blocks: number) => ((blocks * STUDY.blockMinutes) / 60).toLocaleString(undefined, { maximumFractionDigits: 1 });
 const dm = (day: string, locale: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 
@@ -79,7 +77,7 @@ export function StudyBlocks() {
     if (before + 1 === goal) {
       fx.coins();
       sfx.achievement();
-      setMsg(ct('{p0}: Wochenziel geschafft! 🎉', { p0: MODULE_INFO[module as keyof typeof MODULE_INFO].short }));
+      setMsg(ct('{p0}: Wochenziel geschafft! 🎉', { p0: moduleInfo(module).short }));
     } else if (before + 1 > goal) {
       setMsg(ct('Ziel ist schon erreicht – denk auch an Pausen 😌'));
     } else sfx.correct();
@@ -184,16 +182,17 @@ export function StudyBlocks() {
           <p className="max-w-[27rem] text-xs font-medium leading-relaxed text-muted">{t('Volle 90-Minuten-Blöcke werden eingetragen. Angefangene Zeit zählt nicht.')}</p>
         </div>
 
-        {ORDER.map((id) => data.modules.find((item) => item.module === id)!).map((module) => {
+        {data.modules.map((module) => {
           const done = module.blocks >= module.goalBlocks;
           const color = moduleColor(module.module);
+          const shortLabel = moduleInfo(module.module).short;
           const active = timer?.module === module.module;
           const ready = timer && active ? timerBlocksReady(timer, now) : 0;
           const canDiscard = timer && active ? ready <= timer.loggedBlocks || timerError : true;
           return <div key={module.module}>
             <div className="mb-1.5 flex items-baseline justify-between gap-2">
               <span className="font-bold" title={moduleName(module.module, locale)}>
-                {MODULE_INFO[module.module].short} {done && <Icon name="check" size={16} className="inline text-success" />}
+                {shortLabel} {done && <Icon name="check" size={16} className="inline text-success" />}
               </span>
               <span className="text-xs font-mono font-semibold tabular-nums text-muted">
                 {ct('{p0}/{p1} Blöcke · {p2}/{p3} h', { p0: module.blocks, p1: module.goalBlocks, p2: hours(module.blocks), p3: hours(module.goalBlocks) })}
@@ -203,10 +202,10 @@ export function StudyBlocks() {
               <div className="min-w-0 flex-1"><ProgressBar value={Math.min(1, module.blocks / module.goalBlocks)} color={color} height={10} /></div>
               {module.blocks > 0 && <button type="button" onClick={() => void run(`undo-${module.module}`, `/api/study/${module.module.toLowerCase()}/undo`)} disabled={!!busy || !!timer} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-line text-muted hover:bg-surface-2 disabled:opacity-40" aria-label={ct('Letzten {p0}-Block zurücknehmen', { p0: moduleName(module.module, locale) })}><Icon name="minus" /></button>}
               <button type="button" onClick={() => void add(module.module, module.goalBlocks, module.blocks)} disabled={!!busy || !!timer || module.today >= STUDY.maxPerModuleDay} className="h-9 shrink-0 rounded-[10px] px-3 text-sm font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" style={{ backgroundColor: color }} aria-label={ct('{p0}: 90 Minuten eintragen', { p0: moduleName(module.module, locale) })}>+90 min</button>
-              {!timer && module.today < STUDY.maxPerModuleDay && <button type="button" aria-label={t('{module}: Timer starten', { module: MODULE_INFO[module.module].short })} onClick={() => { setTimerError(false); setTimer({ module: module.module, durationMinutes: duration, elapsedMs: 0, startedAt: Date.now(), loggedBlocks: 0 }); }} disabled={!!busy} className="flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-line px-2.5 text-xs font-bold hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"><Icon name="clock" size={16} /><span className="hidden min-[440px]:inline">{t('Timer starten')}</span></button>}
+              {!timer && module.today < STUDY.maxPerModuleDay && <button type="button" aria-label={t('{module}: Timer starten', { module: shortLabel })} onClick={() => { setTimerError(false); setTimer({ module: module.module, durationMinutes: duration, elapsedMs: 0, startedAt: Date.now(), loggedBlocks: 0 }); }} disabled={!!busy} className="flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-line px-2.5 text-xs font-bold hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"><Icon name="clock" size={16} /><span className="hidden min-[440px]:inline">{t('Timer starten')}</span></button>}
             </div>
 
-            {module.today >= STUDY.maxPerModuleDay && <p className="mt-1 text-xs font-medium text-muted">{ct('Für heute genug')} {MODULE_INFO[module.module].short} {ct('– morgen geht es weiter.')}</p>}
+            {module.today >= STUDY.maxPerModuleDay && <p className="mt-1 text-xs font-medium text-muted">{ct('Für heute genug')} {shortLabel} {ct('– morgen geht es weiter.')}</p>}
             {active && timer && <div className="mt-3 rounded-xl border border-primary/20 bg-primary-soft p-3" aria-live="polite">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>

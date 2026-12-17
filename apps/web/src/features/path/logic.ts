@@ -1,4 +1,4 @@
-import { MODULES, type DiscoverItem, type LevelKind, type LevelNode, type ModuleId, type UnitNode } from '@lernquest/shared';
+import { MODULE_ID_RE, registeredModuleIds, type DiscoverItem, type LevelKind, type LevelNode, type ModuleId, type UnitNode } from '@lernquest/shared';
 import { plainMath } from '../../components/MathText.tsx';
 
 export type PathViewMode = 'list' | 'path';
@@ -50,17 +50,25 @@ export function normPathText(raw: string): string {
 export function moduleFromUnitId(unitId: string | null | undefined): ModuleId | null {
   if (!unitId) return null;
   const prefix = unitId.split('-')[0]?.toUpperCase();
-  return MODULES.includes(prefix as ModuleId) ? (prefix as ModuleId) : null;
+  return prefix && MODULE_ID_RE.test(prefix) ? prefix : null;
 }
 
 /** Parst ?m= und ?u= deterministisch (inkl. Modul-Ableitung aus ?u=era-13). */
-export function parsePathSearch(search: string, fallbackMod: ModuleId): { mod: ModuleId; unitId: string | null } {
+export function parsePathSearch(
+  search: string,
+  fallbackMod: ModuleId | null,
+  allowedModules?: readonly ModuleId[],
+): { mod: ModuleId | null; unitId: string | null } {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const rawUnit = params.get('u')?.trim() || null;
   const rawMod = params.get('m')?.toUpperCase();
-  const mod = MODULES.includes(rawMod as ModuleId)
-    ? (rawMod as ModuleId)
-    : (moduleFromUnitId(rawUnit) ?? fallbackMod);
+  const validList = allowedModules ?? (registeredModuleIds().length > 0 ? registeredModuleIds() : null);
+  const isValid = (m: string | null | undefined): m is ModuleId =>
+    Boolean(m && MODULE_ID_RE.test(m) && (!validList || validList.includes(m)));
+  const fromUnit = moduleFromUnitId(rawUnit);
+  const mod = isValid(rawMod)
+    ? rawMod
+    : (isValid(fromUnit) ? fromUnit : fallbackMod);
   return { mod, unitId: rawUnit };
 }
 

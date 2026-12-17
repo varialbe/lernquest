@@ -77,11 +77,12 @@ export function importUnit(db: DB, raw: unknown): ImportResult {
   return { unitId: unit.id, status: existing ? 'updated' : 'created', questions: count };
 }
 
-/** Importiert alle content/<modul>/*.json (z. B. nach frischem Deploy). */
-export function importContentDir(db: DB, dir: string): ImportResult[] {
+/** Importiert alle content/<modul>/*.json aus dem Zielordner (optional gefiltert auf vorhandene Module). */
+export function importContentDir(db: DB, dir: string, opts: { allowedModules?: ReadonlySet<string> } = {}): ImportResult[] {
   const results: ImportResult[] = [];
   if (!existsSync(dir)) return results;
   for (const mod of readdirSync(dir)) {
+    if (opts.allowedModules && !opts.allowedModules.has(mod.toUpperCase())) continue;
     const modDir = join(dir, mod);
     if (!statSync(modDir).isDirectory()) continue;
     for (const f of readdirSync(modDir).filter((x) => x.endsWith('.json')).sort()) {

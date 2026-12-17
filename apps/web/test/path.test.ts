@@ -55,7 +55,7 @@ describe('path URL parsing & serialization', () => {
   it('parses module and unit from query string and infers module from unitId', () => {
     expect(parsePathSearch('?m=era&u=era-13', 'DS')).toEqual({ mod: 'ERA', unitId: 'era-13' });
     expect(parsePathSearch('?u=eip-07', 'DS')).toEqual({ mod: 'EIP', unitId: 'eip-07' });
-    expect(parsePathSearch('?m=invalid', 'EIP')).toEqual({ mod: 'EIP', unitId: null });
+    expect(parsePathSearch('?m=invalid', 'EIP', ['DS', 'EIP', 'ERA'])).toEqual({ mod: 'EIP', unitId: null });
     expect(buildPathSearch('ERA', 'era-24')).toBe('?m=ERA&u=era-24');
     expect(buildPathSearch('DS')).toBe('?m=DS');
   });

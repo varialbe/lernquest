@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { MODULE_INFO, MODULES, type ModuleId } from '@lernquest/shared';
+import { moduleInfo, type ModuleId, type UnitNode } from '@lernquest/shared';
 import { useTrainT } from '../i18n/features/train.ts';
 import { Icon } from '../components/icons.tsx';
 import { Page } from '../components/Shell.tsx';
-import { Button, Pill, Segmented } from '../components/ui.tsx';
+import { Button, EmptyState, Pill, Segmented } from '../components/ui.tsx';
 import { CustomTraining } from '../features/train/CustomTraining.tsx';
 import { RecommendationCard } from '../features/train/RecommendationCard.tsx';
 import { WeaknessPanel } from '../features/train/WeaknessPanel.tsx';
@@ -18,9 +18,12 @@ export default function Train() {
   const t = useTrainT();
   const { locale } = useLocale();
   const [, navigate] = useLocation();
-  const [mod, setMod] = useState<ModuleId>(savedModule);
-
   const { data: me } = useMe();
+  const modules = me?.modules ?? [];
+  const moduleIds = useMemo(() => modules.map((m) => m.id), [modules]);
+  const [selectedMod, setMod] = useState<ModuleId | null>(() => savedModule(modules));
+  const mod = selectedMod && moduleIds.includes(selectedMod) ? selectedMod : (savedModule(modules) ?? null);
+
   const { data: nextRec, isLoading: nextLoading } = useTrainingNext();
   const { data: mastery, isLoading: masteryLoading } = useMastery();
   const { data: cardsOverview } = useCardsOverview();
@@ -28,17 +31,17 @@ export default function Train() {
   const { data: examsData } = useExams();
 
   const dueQuestions = me?.stats.dueReviews ?? 0;
-  const modMastery = mastery?.modules.find((m) => m.id === mod);
-  const modCards = cardsOverview?.modules.find((m) => m.id === mod);
+  const modMastery = mod ? mastery?.modules.find((m) => m.id === mod) : undefined;
+  const modCards = mod ? cardsOverview?.modules.find((m) => m.id === mod) : undefined;
 
-  const unitsByModule = {
-    DS: pathData?.modules.find((m) => m.id === 'DS')?.units ?? [],
-    EIP: pathData?.modules.find((m) => m.id === 'EIP')?.units ?? [],
-    ERA: pathData?.modules.find((m) => m.id === 'ERA')?.units ?? [],
-  } as const;
+  const unitsByModule = useMemo(() => {
+    const out: Record<ModuleId, UnitNode[]> = {};
+    for (const m of pathData?.modules ?? []) out[m.id] = m.units;
+    return out;
+  }, [pathData?.modules]);
 
   const latestExam =
-    examsData?.exams.find((e) => e.module === mod) ?? examsData?.exams[0] ?? null;
+    (mod ? examsData?.exams.find((e) => e.module === mod) : undefined) ?? examsData?.exams[0] ?? null;
 
   const changeModule = (next: ModuleId) => {
     setMod(next);
@@ -49,6 +52,21 @@ export default function Train() {
     }
   };
 
+  if (me && modules.length === 0) {
+    return (
+      <Page
+        width="wide"
+        topLeft={<h1 className="font-display text-base font-bold tracking-tight text-ink lg:text-lg">{t('Training')}</h1>}
+      >
+        <EmptyState
+          icon={<Icon name="dumbbell" size={24} />}
+          title={t('Noch keine Module vorhanden')}
+          description={t('Sobald ein Modul angelegt wurde, findest du hier Training, Klausuren und Wiederholungen.')}
+        />
+      </Page>
+    );
+  }
+
   return (
     <Page
       width="wide"
@@ -58,17 +76,19 @@ export default function Train() {
         {/* Kopfzeile mit Modulumschalter */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-muted">{MODULE_INFO[mod].name}</p>
+            <p className="text-sm font-medium text-muted">{mod ? moduleInfo(mod).name : ''}</p>
           </div>
-          <Segmented
-            value={mod}
-            onChange={changeModule}
-            options={MODULES.map((m) => ({
-              value: m,
-              label: MODULE_INFO[m].short,
-              color: moduleColor(m),
-            }))}
-          />
+          {mod && modules.length > 0 && (
+            <Segmented
+              value={mod}
+              onChange={changeModule}
+              options={modules.map((m) => ({
+                value: m.id,
+                label: moduleInfo(m.id).short,
+                color: moduleColor(m.id),
+              }))}
+            />
+          )}
         </div>
 
         {/* 1. Eine datenbasierte Empfehlung */}
@@ -125,7 +145,7 @@ export default function Train() {
                     <div className="flex items-center gap-2">
                       <Icon name="cards" size={16} className="shrink-0 text-muted" />
                       <span className="text-base font-semibold text-ink">
-                        {t('Karteikarten ({module})', { module: MODULE_INFO[mod].short })}
+                        {t('Karteikarten ({module})', { module: mod ? moduleInfo(mod).short : '' })}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[13px] text-muted">
@@ -152,8 +172,8 @@ export default function Train() {
                     <Button
                       size="sm"
                       variant={modCards?.due ? 'primary' : 'secondary'}
-                      disabled={!modCards?.total}
-                      onClick={() => navigate(`/karten?m=${mod}`)}
+                      disabled={!modCards?.total || !mod}
+                      onClick={() => mod && navigate(`/karten?m=${mod}`)}
                     >
                       {t('Karten lernen')}
                     </Button>
@@ -163,12 +183,14 @@ export default function Train() {
             </section>
 
             {/* Bereich 2: Wissenslücken */}
-            <WeaknessPanel
-              mod={mod}
-              concepts={modMastery?.concepts ?? []}
-              untouched={modMastery?.untouched ?? 0}
-              isLoading={masteryLoading}
-            />
+            {mod && (
+              <WeaknessPanel
+                mod={mod}
+                concepts={modMastery?.concepts ?? []}
+                untouched={modMastery?.untouched ?? 0}
+                isLoading={masteryLoading}
+              />
+            )}
           </div>
 
           {/* Rechte Spalte: Klausurtraining + Freies Training */}
@@ -202,14 +224,15 @@ export default function Train() {
                         correct: latestExam.correct,
                         total: latestExam.total,
                       })}{' '}
-                      · {MODULE_INFO[latestExam.module].short}
+                      · {moduleInfo(latestExam.module).short}
                     </p>
                   )}
                 </div>
                 <Button
                   variant="gold"
                   size="md"
-                  onClick={() => navigate(`/klausur?m=${mod}`)}
+                  disabled={!mod}
+                  onClick={() => mod && navigate(`/klausur?m=${mod}`)}
                   className="shrink-0"
                 >
                   <span>{t('Klausur einrichten')}</span>
@@ -219,7 +242,7 @@ export default function Train() {
             </section>
 
             {/* Bereich 4: Freies Training */}
-            <CustomTraining defaultModule={mod} unitsByModule={unitsByModule} />
+            <CustomTraining defaultModule={mod} modules={modules} unitsByModule={unitsByModule} />
           </div>
         </div>
 

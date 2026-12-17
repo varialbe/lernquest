@@ -1,5 +1,5 @@
 import type { Locale } from './index.tsx';
-import { ACHIEVEMENTS, KNOWLEDGE_KIND_LABEL, MODULE_INFO, PETS, SHOP_ITEMS, THEMES, type KnowledgeKind, type ModuleId, type PetDef } from '@lernquest/shared';
+import { ACHIEVEMENTS, KNOWLEDGE_KIND_LABEL, moduleInfo, PETS, SHOP_ITEMS, THEMES, type KnowledgeKind, type ModuleId, type PetDef } from '@lernquest/shared';
 
 /** IDs and game rules remain language independent; only catalogue display text changes. */
 export const gameTextEn = {
@@ -144,7 +144,7 @@ export function translateGameText(text: string, locale: Locale): string {
 }
 
 export const knowledgeKindLabel = (kind: KnowledgeKind, locale: Locale) => translateGameText(KNOWLEDGE_KIND_LABEL[kind], locale);
-export const moduleName = (module: ModuleId, locale: Locale) => translateGameText(MODULE_INFO[module].name, locale);
+export const moduleName = (module: ModuleId, locale: Locale) => translateGameText(moduleInfo(module).name, locale);
 
 /** ID-based helpers for screens that already use catalogue objects. */
 export function localizedPet(petId: string, locale: Locale): PetDef | undefined {

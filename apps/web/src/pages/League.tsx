@@ -45,7 +45,7 @@ export default function League() {
       </div>
 
       <PersonalStanding kind={kind} title={data?.title ?? t('Deine Rangliste')} rank={myEntry?.rank} weekXp={me?.stats.weekXp ?? 0} locale={locale} />
-      <RankingTabs value={kind} onChange={setKind} />
+      <RankingTabs value={kind} onChange={setKind} modules={me?.modules} />
       {isLoading && <Spinner label={t('Rangliste wird geladen …')} />}
 
       {kind === 'league' && data?.league && (

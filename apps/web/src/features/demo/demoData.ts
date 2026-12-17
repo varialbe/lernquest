@@ -16,9 +16,16 @@ import type {
   QuestsResponse,
   TrainingNextResponse,
   UnitNode,
+  UserModuleDto,
 } from '@lernquest/shared';
-import { MODULE_INFO, MODULES } from '@lernquest/shared';
 import type { Locale } from '../../i18n/index.tsx';
+
+export const DEMO_MODULES: UserModuleDto[] = [
+  { id: 'DS', short: 'DS', name: 'Diskrete Strukturen', color: '#7c5cff', spaceId: 'demo-space' },
+  { id: 'EIP', short: 'EIP', name: 'Einführung in die Programmierung', color: '#14b8a6', spaceId: 'demo-space' },
+  { id: 'ERA', short: 'ERA', name: 'Einführung in die Rechnerarchitektur', color: '#f97316', spaceId: 'demo-space' },
+];
+const DEMO_MODULE_MAP = Object.fromEntries(DEMO_MODULES.map((m) => [m.id, m])) as Record<string, UserModuleDto>;
 import rawKnowledgeDs from './fixtures/demo-knowledge-ds.json';
 import rawPath from './fixtures/demo-path.json';
 import rawQuiz from './fixtures/demo-quiz.json';
@@ -188,9 +195,9 @@ export function buildDemoSnapshot(locale: Locale, now = new Date()): DemoSnapsho
 
   const path: PathResponse = {
     modules: [
-      { id: 'DS', name: MODULE_INFO.DS.name, color: MODULE_INFO.DS.color, units: dsBuilt.units, progress: dsBuilt.progress },
-      { id: 'EIP', name: MODULE_INFO.EIP.name, color: MODULE_INFO.EIP.color, units: eipBuilt.units, progress: eipBuilt.progress },
-      { id: 'ERA', name: MODULE_INFO.ERA.name, color: MODULE_INFO.ERA.color, units: eraBuilt.units, progress: eraBuilt.progress },
+      { id: 'DS', name: DEMO_MODULE_MAP.DS.name, color: DEMO_MODULE_MAP.DS.color, units: dsBuilt.units, progress: dsBuilt.progress },
+      { id: 'EIP', name: DEMO_MODULE_MAP.EIP.name, color: DEMO_MODULE_MAP.EIP.color, units: eipBuilt.units, progress: eipBuilt.progress },
+      { id: 'ERA', name: DEMO_MODULE_MAP.ERA.name, color: DEMO_MODULE_MAP.ERA.color, units: eraBuilt.units, progress: eraBuilt.progress },
     ],
   };
 
@@ -237,6 +244,8 @@ export function buildDemoSnapshot(locale: Locale, now = new Date()): DemoSnapsho
       },
     ],
     inventory: ['acc:glasses'],
+    modules: DEMO_MODULES,
+    engine: { canUpload: false, uploadLimit: null, uploadsToday: 0, reason: null },
   };
 
   const totalLevelsDone = dsBuilt.doneLevels + eipBuilt.doneLevels + eraBuilt.doneLevels;
@@ -258,11 +267,11 @@ export function buildDemoSnapshot(locale: Locale, now = new Date()): DemoSnapsho
       { id: 'xp_500', unlocked: true },
       { id: 'evolve', unlocked: true },
     ],
-    moduleProgress: MODULES.map((m) => {
-      const modNode = path.modules.find((x) => x.id === m)!;
+    moduleProgress: DEMO_MODULES.map((m) => {
+      const modNode = path.modules.find((x) => x.id === m.id)!;
       const done = modNode.units.reduce((n, u) => n + u.levels.filter((l) => l.status === 'done' || l.status === 'gold').length, 0);
       const total = modNode.units.reduce((n, u) => n + u.levels.length, 0);
-      return { module: m, done, total };
+      return { module: m.id, done, total };
     }),
   };
 
@@ -316,8 +325,8 @@ export function buildDemoSnapshot(locale: Locale, now = new Date()): DemoSnapsho
     modules: [
       {
         id: 'DS',
-        name: MODULE_INFO.DS.name,
-        color: MODULE_INFO.DS.color,
+        name: DEMO_MODULE_MAP.DS.name,
+        color: DEMO_MODULE_MAP.DS.color,
         untouched: 4,
         concepts: [
           {
@@ -380,8 +389,8 @@ export function buildDemoSnapshot(locale: Locale, now = new Date()): DemoSnapsho
       },
       {
         id: 'EIP',
-        name: MODULE_INFO.EIP.name,
-        color: MODULE_INFO.EIP.color,
+        name: DEMO_MODULE_MAP.EIP.name,
+        color: DEMO_MODULE_MAP.EIP.color,
         untouched: 6,
         concepts: [
           {
@@ -402,8 +411,8 @@ export function buildDemoSnapshot(locale: Locale, now = new Date()): DemoSnapsho
       },
       {
         id: 'ERA',
-        name: MODULE_INFO.ERA.name,
-        color: MODULE_INFO.ERA.color,
+        name: DEMO_MODULE_MAP.ERA.name,
+        color: DEMO_MODULE_MAP.ERA.color,
         untouched: 8,
         concepts: [
           {

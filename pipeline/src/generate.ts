@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LEVEL_KINDS, LEVEL_TITLES, MODULE_INFO, Question, Unit, unitId, type ModuleId } from '@lernquest/shared';
+import { LEVEL_KINDS, LEVEL_TITLES, moduleInfo, Question, Unit, unitId, type ModuleId } from '@lernquest/shared';
 import { codexJson } from './codex.ts';
 import { config } from './config.ts';
 import type { Heading } from './obsidian.ts';
@@ -235,7 +235,7 @@ export function normalize(raw: RawUnit, input: Omit<GenerateInput, 'previous' | 
 export async function generateUnit(input: GenerateInput): Promise<GenerateResult> {
   const vars = {
     MODULE: input.module,
-    MODULE_NAME: MODULE_INFO[input.module].name,
+    MODULE_NAME: moduleInfo(input.module).name,
     FILE: input.file,
     UNIT_NUMBER: String(input.number),
     QUESTIONS_PER_LEVEL: String(config.questionsPerLevel),

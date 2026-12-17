@@ -1,7 +1,8 @@
-import { and, eq, gte, lt, sql, sum } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, sql, sum } from 'drizzle-orm';
 import { RECAP, type RecapResponse } from '@lernquest/shared';
 import type { DB } from '../db/index.ts';
-import { answers, pushSubscriptions, users, xpEvents } from '../db/schema.ts';
+import { answers, pushSubscriptions, questions, units, users, xpEvents } from '../db/schema.ts';
+import { accessibleModuleIds } from './access.ts';
 import type { AuthUser } from './auth.ts';
 import { dueCards } from './cards.ts';
 import { dueReviews } from './game.ts';
@@ -28,11 +29,16 @@ export function weeklyRecap(db: DB, u: AuthUser, now = Date.now()): RecapRespons
     Number(db.select({ s: sum(xpEvents.amount) }).from(xpEvents).where(and(eq(xpEvents.userId, u.id), gte(xpEvents.createdAt, a), lt(xpEvents.createdAt, b))).get()?.s ?? 0);
   const xp = xpIn(from, now + 1);
   const prevXp = xpIn(prevFrom, from);
-  const a = db
-    .select({ n: sql<number>`count(*)`, ok: sql<number>`coalesce(sum(${answers.correct}), 0)` })
-    .from(answers)
-    .where(and(eq(answers.userId, u.id), gte(answers.createdAt, from)))
-    .get();
+  const allowed = accessibleModuleIds(db, u.id);
+  const a = allowed.length
+    ? db
+        .select({ n: sql<number>`count(*)`, ok: sql<number>`coalesce(sum(${answers.correct}), 0)` })
+        .from(answers)
+        .innerJoin(questions, eq(questions.id, answers.questionId))
+        .innerJoin(units, eq(units.id, questions.unitId))
+        .where(and(eq(answers.userId, u.id), gte(answers.createdAt, from), inArray(units.module, allowed)))
+        .get()
+    : { n: 0, ok: 0 };
   const answered = Number(a?.n ?? 0);
   const rate = answered ? Math.round((Number(a?.ok ?? 0) / answered) * 100) : 0;
   const weak = mastery(db, u)

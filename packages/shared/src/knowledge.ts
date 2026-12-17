@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ModuleId } from './quiz.ts';
+import { ModuleId, UNIT_ID_RE } from './quiz.ts';
 
 /**
  * Wissenssammlung: pro Unit ein Nachschlagewerk aller Begriffe und Konzepte
@@ -39,7 +39,7 @@ export type KnowledgeEntry = z.infer<typeof KnowledgeEntry>;
 
 export const UnitKnowledge = z.object({
   schemaVersion: z.literal(1),
-  unitId: z.string().regex(/^[a-z]+-\d{2}$/),
+  unitId: z.string().regex(UNIT_ID_RE),
   module: ModuleId,
   unitNumber: z.number().int().min(1),
   unitTitle: z.string().min(1),

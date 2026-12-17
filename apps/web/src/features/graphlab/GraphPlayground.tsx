@@ -390,7 +390,7 @@ export function GraphPlayground({ initial, mode: initialMode = 'explore', onSolv
   const taskEdgeCount = Math.max(0, userPath.length - 1);
   const startLbl = nodeLabel(activeGraph.startId);
   const targetLbl = nodeLabel(activeGraph.targetId);
-  const dsAccent = moduleColor('DS');
+  const dsAccent = 'var(--c-ds)';
 
   return (
     <div className="flex flex-col gap-2.5">

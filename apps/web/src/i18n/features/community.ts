@@ -91,6 +91,7 @@ const en = {
   Abstieg: 'Relegation',
   ' (du)': ' (you)',
   'Hier gibt es noch keine Einträge.': 'There are no entries here yet.',
+  'Kein Modul vorhanden.': 'No module available.',
 } as const;
 
 export const { useT: useCommunityT, text: communityText } = createFeatureT(en);

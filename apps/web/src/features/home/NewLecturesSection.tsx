@@ -1,16 +1,11 @@
-import type { ModuleId } from '@lernquest/shared';
+import { moduleInfo } from '@lernquest/shared';
 import { Link } from 'wouter';
 import { Icon } from '../../components/icons.tsx';
 import { MathText } from '../../components/MathText.tsx';
 import { Pill, SectionTitle } from '../../components/ui.tsx';
 import { useHomeT } from '../../i18n/features/home.ts';
+import { moduleColor } from '../../lib/theme.ts';
 import type { LatestUnitItem } from './homeModel.ts';
-
-const PILL_TONE: Record<ModuleId, 'ds' | 'eip' | 'era'> = {
-  DS: 'ds',
-  EIP: 'eip',
-  ERA: 'era',
-};
 
 export function NewLecturesSection({ items }: { items: LatestUnitItem[] }) {
   const t = useHomeT();
@@ -28,7 +23,10 @@ export function NewLecturesSection({ items }: { items: LatestUnitItem[] }) {
           >
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <Pill tone={PILL_TONE[item.module]}>{item.module}</Pill>
+                <Pill className="border border-line bg-surface-2">
+                  <span className="h-2 w-2 rounded-full" style={{ background: moduleColor(item.module) }} aria-hidden="true" />
+                  <span style={{ color: moduleColor(item.module) }}>{moduleInfo(item.module).short}</span>
+                </Pill>
                 <span className="font-mono text-[13px] font-medium text-muted">
                   {t('Vorlesung {number}', { number: item.unit.number })}
                 </span>

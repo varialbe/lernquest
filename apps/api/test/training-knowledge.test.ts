@@ -18,13 +18,13 @@ import { openDb, type DB } from '../src/db/index.ts';
 import { answers, cardItems, invites, levelProgress, reviewItems, users } from '../src/db/schema.ts';
 import { ROOT } from '../src/env.ts';
 import { normalizeTerm, termMatchKeys } from '../src/lib/knowledge.ts';
-import { answersFor, makeUnit, testDb } from './helpers.ts';
+import { answersFor, grantTestModules, makeUnit, testDb } from './helpers.ts';
 
 let db: DB;
 let app: FastifyInstance;
 
 beforeEach(async () => {
-  delete process.env.KNOWLEDGE_DIR;
+  process.env.KNOWLEDGE_DIR = resolve(ROOT, 'wissen');
   delete process.env.CONTENT_DIR;
   db = testDb();
   app = await buildApp(db);
@@ -44,6 +44,7 @@ async function register(username: string) {
       acceptPrivacy: true,
     },
   });
+  grantTestModules(db, username);
   return res.json().token as string;
 }
 
@@ -191,6 +192,7 @@ describe('grundlagenfragen & wissensstand (echte inhalte)', () => {
   });
 
   it('returns foundations for ds-15-l3-q07, matching entry questions and efficient entryStates', async () => {
+    process.env.KNOWLEDGE_DIR = resolve(ROOT, 'wissen');
     const realDb = openDb(':memory:');
     realDb.insert(invites).values({ code: 'LQ-TEST-CODE', maxUses: 100 }).run();
     const unit15 = Unit.parse(JSON.parse(readFileSync(resolve(ROOT, 'content/ds/15-gerichtete-graphen-und-wege.json'), 'utf8')));
@@ -210,6 +212,7 @@ describe('grundlagenfragen & wissensstand (echte inhalte)', () => {
         acceptPrivacy: true,
       },
     });
+    grantTestModules(realDb, 'student', ['DS']);
     const token = reg.json().token as string;
     const h = authed(token);
 

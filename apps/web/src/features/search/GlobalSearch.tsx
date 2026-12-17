@@ -1,4 +1,4 @@
-import { MODULES, type KnowledgeModuleResponse, type ModuleId, type PathResponse } from '@lernquest/shared';
+import { type KnowledgeModuleResponse, type ModuleId, type PathResponse } from '@lernquest/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -226,9 +226,11 @@ export function GlobalSearch() {
     };
   }, [open]);
 
+  const moduleIds = useMemo(() => me?.modules.map((m) => m.id) ?? [], [me?.modules]);
+
   // Bestehende Queries erst beim Öffnen laden, danach aus dem React-Query-Cache
   const knowledgeQueries = useQueries({
-    queries: MODULES.map((mod) => ({
+    queries: moduleIds.map((mod) => ({
       queryKey: ['knowledge', mod] as const,
       queryFn: () => api<KnowledgeModuleResponse>(`/api/knowledge/${mod}`),
       enabled: hasOpened,
@@ -252,12 +254,12 @@ export function GlobalSearch() {
 
   const knowledgeByMod = useMemo(() => {
     const map: Partial<Record<ModuleId, KnowledgeModuleResponse>> = {};
-    MODULES.forEach((mod, i) => {
+    moduleIds.forEach((mod, i) => {
       const data = knowledgeQueries[i]?.data;
       if (data) map[mod] = data;
     });
     return map;
-  }, [knowledgeQueries]);
+  }, [knowledgeQueries, moduleIds]);
 
   const index = useMemo(
     () =>
