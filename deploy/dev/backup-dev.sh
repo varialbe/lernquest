@@ -2,7 +2,7 @@
 # Lokales Backup der dev-Instanz (DB + Uploads + erzeugte Inhalte), 14 Tage Rotation. Nie außer Haus.
 set -euo pipefail
 umask 077
-DEST="$HOME/backups/lernquest-dev"
+DEST="$HOME/lernquest-dev-backups"
 mkdir -p "$DEST"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 sqlite3 "$DATABASE_PATH" ".backup '$TMP/lernquest.db'"
