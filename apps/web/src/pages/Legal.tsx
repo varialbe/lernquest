@@ -2,16 +2,22 @@ import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Icon } from '../components/icons.tsx';
 import { useLocale } from '../i18n/index.tsx';
+import { useLegalT } from '../i18n/features/legal.ts';
 
 const OWNER = { name: 'Mateen Batt', street: 'Neustifter Straße 37', city: '80807 München', email: 'varialbe@varialbe.xyz' };
-const UPDATED = '16. Dezember 2026';
+const UPDATED = '17. Dezember 2026';
 
 /** © unten auf Login, Profil und den Rechtsseiten */
 export function Copyright({ className = '' }: { className?: string }) {
   const { locale } = useLocale();
+  const t = useLegalT();
   return (
     <p className={`text-center text-xs font-bold text-muted ${className}`}>
       © {Math.max(2026, new Date().getFullYear())} {OWNER.name} ·{' '}
+      <Link href="/agb" className="hover:underline">
+        {t('AGB')}
+      </Link>
+      {' · '}
       <Link href="/impressum" className="hover:underline">
         {locale === 'en' ? 'Legal notice' : 'Impressum'}
       </Link>
@@ -36,7 +42,7 @@ function LegalLayout({ title, children }: { title: string; children: ReactNode }
           <h1 className="text-lg font-black">{title}</h1>
         </div>
       </header>
-      <main className="legal mx-auto max-w-xl px-5 pb-16 pt-4 text-[0.95rem] font-semibold leading-relaxed text-ink/90">
+      <main className="legal mx-auto max-w-xl px-5 pb-16 pt-4 text-base font-semibold leading-relaxed text-ink/90">
         {children}
         <Copyright className="mt-10" />
       </main>
@@ -61,6 +67,65 @@ const Address = () => (
     E-Mail: <Mail />
   </p>
 );
+
+export function Agb() {
+  const { locale } = useLocale();
+  const t = useLegalT();
+  return (
+    <LegalLayout title={t('Nutzungsbedingungen')}>
+      {locale === 'en' && (
+        <section className="rounded-2xl border border-line bg-surface p-4">
+          <H>{t('English summary')}</H>
+          <p>
+            LernQuest is a free development version, with no promise of continuous availability. You need an account and a valid invitation code used at registration to upload up to three files per Berlin calendar day. Upload only material you own or are allowed to use. LernQuest does not check your rights; you remain responsible for the material. Do not upload unlawful material, other people’s personal data, or confidential documents. You grant LernQuest only the non-exclusive right needed to process the material and show it in the selected knowledge space; that right ends when the material is deleted. Uploaded content is processed with AI services from OpenAI. AI results may be wrong, and documents other than Markdown or plain text may take longer and produce lower-quality results. People who join a knowledge space through its invitation link can see and learn its content; only its owner manages uploads, names, invitations, and membership. Report rights concerns to the email address in the legal notice. The German terms are legally binding. Nothing here excludes liability where the law does not allow it.
+          </p>
+        </section>
+      )}
+
+      <H>1. Anbieter und Geltung</H>
+      <p>
+        LernQuest ist ein kostenloses Lernangebot in Entwicklung. Anbieter ist die im <Link href="/impressum" className="font-bold text-primary underline">Impressum</Link> genannte Person. Mit deiner Registrierung nimmst du diese Bedingungen an.
+      </p>
+
+      <H>2. Angebot</H>
+      <p>
+        Funktionen und Inhalte können sich während der Entwicklung ändern oder eingestellt werden. Eine bestimmte Verfügbarkeit oder ein ununterbrochener Betrieb wird nicht zugesagt. Für die Nutzung fallen keine Gebühren an.
+      </p>
+
+      <H>3. Konto, Uploads und Wissensbereiche</H>
+      <p>
+        Mach bei der Registrierung richtige Angaben und halte den Zugang zu deinem Konto sicher. Für Uploads brauchst du ein Konto, das mit einem gültigen Einladungscode registriert wurde. Pro Berliner Kalendertag kannst du höchstens drei Dateien hochladen. Jeder Account hat einen eigenen Wissensbereich. Einladungslinks ermöglichen anderen, diesem Bereich beizutreten und die dortigen Inhalte zu sehen und zu lernen; ein Beitritt gibt kein Upload-Recht. Nur der Besitzer kann Inhalte hochladen oder löschen, den Bereich oder seine Fächer umbenennen, Einladungen verwalten und Mitglieder entfernen.
+      </p>
+
+      <H>4. Deine Inhalte und Nutzungsrechte</H>
+      <p>
+        Du darfst nur Inhalte hochladen, die dir gehören oder für deren Nutzung du die nötigen Rechte hast. LernQuest prüft das nicht. Du bist für deine Uploads und die Rechtmäßigkeit ihrer Nutzung verantwortlich. Verboten sind rechtswidrige Inhalte, personenbezogene Daten anderer Menschen und vertrauliche Unterlagen.
+      </p>
+      <p className="mt-2">
+        Du räumst LernQuest an deinen Inhalten nur das einfache, nicht ausschließliche Recht ein, sie mit KI-Unterstützung zu verarbeiten und die dabei entstehenden Lerninhalte in deinem Wissensbereich anzuzeigen. Das Nutzungsrecht endet, wenn du den Upload oder den zugehörigen Wissensbereich löschen lässt.
+      </p>
+      <p className="mt-2">
+        Vor dem Upload einer Datei musst du bestätigen: „Das Werk gehört mir oder ich darf es hier verwenden. LernQuest prüft das nicht.“ Für PDF, DOC, DOCX, ODT, RTF, PPT, PPTX und ODP kann die Verarbeitung länger dauern und die Qualität niedriger sein. Markdown-Dateien (.md) und reine Textdateien (.txt) eignen sich am besten.
+      </p>
+
+      <H>5. KI-Ergebnisse und Teilen</H>
+      <p>
+        Hochgeladene Inhalte werden an OpenAI übermittelt, damit LernQuest daraus interaktive Übungen, Karteikarten und Lernpfade erstellen kann. KI-Ergebnisse können falsch oder unvollständig sein. Prüfe sie selbst; sie ersetzen keine verlässliche Fachquelle. Du entscheidest, mit wem du einen Wissensbereich teilst. Personen mit einem gültigen Einladungslink sehen vor dem Beitritt den Namen des Bereichs und den Anzeigenamen des Besitzers.
+      </p>
+
+      <H>6. Hinweise, Sperrung und Löschung</H>
+      <p>
+        Hinweise auf Rechtsverletzungen kannst du an die E-Mail-Adresse im Impressum senden. Bei einem nachvollziehbaren Hinweis entfernen wir betroffene Inhalte zeitnah. Bei Rechtsverstößen, Sicherheitsrisiken oder missbräuchlicher Nutzung können wir Uploads oder Konten beschränken, sperren oder löschen. Du kannst dein Konto und deine Inhalte löschen lassen, indem du uns kontaktierst; Einzelheiten stehen in der Datenschutzerklärung.
+      </p>
+
+      <H>7. Haftung</H>
+      <p>
+        Es gelten die gesetzlichen Haftungsregeln. Diese Bedingungen schließen eine Haftung nicht aus, soweit das Gesetz einen Ausschluss nicht erlaubt.
+      </p>
+      <p className="mt-8 text-sm text-muted">Stand: {UPDATED}</p>
+    </LegalLayout>
+  );
+}
 
 export function Impressum() {
   const { locale } = useLocale();
@@ -100,15 +165,16 @@ export function Impressum() {
 
 export function Datenschutz() {
   const { locale } = useLocale();
+  const t = useLegalT();
   return (
-    <LegalLayout title="Datenschutz">
+    <LegalLayout title={t('Datenschutz')}>
       {locale === 'en' && (
         <section className="rounded-2xl border border-line bg-surface p-4">
           <H>English summary</H>
-          <p>LernQuest processes account details, learning progress and settings to provide the app. For the optional Live Challenge, temporary room data, generated aliases and round answers are kept only in server memory and deleted shortly after the round. The server is in Germany. Data is not sold; there are no ads, analytics or cookies. Your language preference and detected device language are stored so the app and account notifications use the right language. A running study timer is saved locally so it can continue after reloading; it is deleted when finished or discarded. You can change your language preference in your profile. The German version is legally binding.</p>
+          <p>LernQuest processes account details, learning activity, settings, uploaded files and generated learning materials. Uploaded content is sent to OpenAI to create exercises; processing in the United States may occur. The request does not include your LernQuest account name or email address, but it contains the file content, including anything written in it. Do not upload sensitive or confidential information. File name, size, checksum and the time of your rights confirmation are stored. Learning content and progress are visible only to people who share a knowledge space with you. Anyone who opens an active invitation link can see the space name and its owner’s display name. Uploads and related content remain until deleted; failed-run working files are removed within seven days and backups within 14 days. The German version is legally binding.</p>
         </section>
       )}
-      <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest (Web-App unter lernquest.app, lern.varialbe.xyz und mateenbatt.de/lernen sowie die iOS-App) verarbeitet, wozu und wie lange.</p>
+      <p>Diese Erklärung beschreibt, welche personenbezogenen Daten LernQuest unter dev.lernquest.app, lernquest.app, lern.varialbe.xyz und mateenbatt.de/lernen sowie in der iOS-App verarbeitet. Die Upload- und Wissensbereichs-Funktionen dieser Erklärung betreffen dev.lernquest.app.</p>
 
       <H>1. Verantwortlicher</H>
       <Address />
@@ -117,18 +183,18 @@ export function Datenschutz() {
       <ul className="list-disc pl-5">
         <li>Keine Werbung, kein Tracking, keine Analyse-Dienste, keine Cookies.</li>
         <li>Daten werden nicht verkauft und nur dort weitergegeben, wo es unten ausdrücklich steht.</li>
-        <li>Der Server steht in Deutschland. Schriftarten und alle Inhalte kommen vom eigenen Server.</li>
+        <li>Schriftarten und App-Inhalte werden von LernQuest bereitgestellt.</li>
       </ul>
 
       <H>3. Hosting</H>
       <p>
-        Die App läuft auf einem Server der Contabo GmbH, Aschauer Straße 32a, 81549 München. Contabo verarbeitet die Daten ausschließlich in unserem Auftrag (Art. 28 DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO.
+        Die App wird auf Infrastruktur der Contabo GmbH, Aschauer Straße 32a, 81549 München, betrieben. Rechtsgrundlage für den Betrieb des Kontos ist Art. 6 Abs. 1 lit. b DSGVO; für die sichere Bereitstellung Art. 6 Abs. 1 lit. f DSGVO.
       </p>
 
-      <H>4. Server-Logfiles</H>
+      <H>4. Technische Zugriffsprotokolle</H>
       <p>
-        Beim Aufruf speichert der Webserver automatisch IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse, Statuscode, übertragene Datenmenge, Referrer und Browser-/App-Kennung. Zweck: sicherer und stabiler Betrieb, Abwehr von Angriffen. Rechtsgrundlage: Art. 6 Abs. 1 lit. f
-        DSGVO. Die Logfiles werden nach 14 Tagen automatisch gelöscht.
+        Beim Aufruf werden IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse, Statuscode, übertragene Datenmenge, Referrer und Browser-/App-Kennung in technischen Zugriffsprotokollen erfasst. Zweck: sicherer und stabiler Betrieb sowie Abwehr von Angriffen. Rechtsgrundlage: Art. 6 Abs. 1 lit. f
+        DSGVO. Die Protokolle werden nach 14 Tagen gelöscht.
       </p>
 
       <H>5. Benutzerkonto</H>
@@ -137,13 +203,13 @@ export function Datenschutz() {
         Farbschema, Ton, Profilrahmen, aktives Pet sowie die Sprachwahl: Automatisch, Deutsch oder English). Bei „Automatisch“ speichern wir zusätzlich die erkannte Gerätesprache, damit Push-Mitteilungen und E-Mails in der passenden Sprache erstellt werden können. Gibst du freiwillig einen Einladungscode an, speichern wir ihn, damit der Betreiber sieht, über wen du gekommen bist. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der App).
       </p>
       <p className="mt-2">
-        Für jede Anmeldung wird eine Sitzung angelegt: ein zufälliger Schlüssel (auf dem Server nur als Hash), die Browser-/App-Kennung und Zeitpunkte von Anmeldung und letzter Nutzung. Abgelaufene oder abgemeldete Sitzungen werden gelöscht.
+        Für jede Anmeldung wird eine Sitzung angelegt: ein zufälliger Schlüssel (in der Datenbank nur als Hash), die Browser-/App-Kennung und Zeitpunkte von Anmeldung und letzter Nutzung. Abgelaufene oder abgemeldete Sitzungen werden gelöscht.
       </p>
 
       <H>5a. E-Mail-Adresse und Sicherheit</H>
       <p>
         Deine E-Mail-Adresse nutzen wir, um sie zu bestätigen, für Links zum Zurücksetzen des Passworts und – nur mit deiner Einwilligung – für den Newsletter. In der Datenbank liegt sie ausschließlich verschlüsselt (AES-256); gesucht wird über einen
-        geschlüsselten Hash. Links aus E-Mails (Bestätigen, Passwort zurücksetzen) speichern wir nur als Hash, sie sind zeitlich begrenzt und nur einmal gültig. Die Mails versenden wir über unseren eigenen Mailserver auf demselben Server (Absender
+        geschlüsselten Hash. Links aus E-Mails (Bestätigen, Passwort zurücksetzen) speichern wir nur als Hash, sie sind zeitlich begrenzt und nur einmal gültig. Die Mails versenden wir über unsere eigene Mail-Infrastruktur (Absender
         lernquest.reset@varialbe.xyz und news.quest@varialbe.xyz).
       </p>
 
@@ -173,16 +239,15 @@ export function Datenschutz() {
         b DSGVO.
       </p>
       <p className="mt-2">
-        <strong>Für andere Mitglieder sichtbar</strong> sind dein Anzeigename, dein Pet/Avatar und Profilrahmen, XP, Streak, Ligaplatzierung, freigeschaltete Abzeichen sowie Ergebnisse von Duellen mit dir. Alle Mitglieder sehen sich
-        gegenseitig.
+        <strong>Für andere Mitglieder sichtbar</strong> sind dein Anzeigename, dein Pet/Avatar und Profilrahmen, XP, Streak, Ligaplatzierung, freigeschaltete Abzeichen sowie Ergebnisse von Duellen mit dir. Diese Angaben und Lerninhalte sehen nur Personen, mit denen du mindestens einen Wissensbereich teilst.
       </p>
 
       <H>7a. Live-Challenge (Hörsaal-Modus)</H>
       <p>
-        Bei einer Live-Challenge können Gäste ohne Anmeldung über einen 6-stelligen Raumcode teilnehmen. Für die Dauer der Session liegen ausschließlich im Arbeitsspeicher (RAM) des Servers: der Raumcode, ein zufälliger Steuerungsschlüssel der Gastgeberin bzw. des Gastgebers (als SHA-256-Hash), der für jeden Gast zufällig erzeugte Alias, ein zufälliger Wiedereintrittsschlüssel (als SHA-256-Hash), die abgegebenen Antworten, daraus berechnete Rundenpunkte sowie offene Live-Verbindungen. Diese Daten werden nicht in der Datenbank gespeichert.
+        Bei einer Live-Challenge können Gäste ohne Anmeldung über einen 6-stelligen Raumcode teilnehmen. Für die Dauer der Session liegen ausschließlich im flüchtigen Arbeitsspeicher: der Raumcode, ein zufälliger Steuerungsschlüssel der Gastgeberin bzw. des Gastgebers (als SHA-256-Hash), der für jeden Gast zufällig erzeugte Alias, ein zufälliger Wiedereintrittsschlüssel (als SHA-256-Hash), die abgegebenen Antworten, daraus berechnete Rundenpunkte sowie offene Live-Verbindungen. Diese Daten werden nicht in der Datenbank gespeichert.
       </p>
       <p className="mt-2">
-        <strong>Speicherdauer:</strong> Spätestens 15 Minuten nach Abschluss der letzten Runde oder nach dem Schließen des Raums werden alle Raum-, Alias- und Antwortdaten vollständig aus dem Arbeitsspeicher gelöscht – unabhängig davon spätestens 2 Stunden nach Erstellung des Raums oder bei einem Neustart des Servers. Im Browser speichert die Seite Alias, Wiedereintrittsschlüssel und die eigene Rundenauswahl nur im flüchtigen <code className="font-mono text-xs">sessionStorage</code>, damit ein Neuladen während der Runde funktioniert (§ 25 Abs. 2 Nr. 2 TDDDG); beim Schließen des Tabs werden sie gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+        <strong>Speicherdauer:</strong> Spätestens 15 Minuten nach Abschluss der letzten Runde oder nach dem Schließen des Raums werden alle Raum-, Alias- und Antwortdaten vollständig aus dem Arbeitsspeicher gelöscht – unabhängig davon spätestens 2 Stunden nach Erstellung des Raums oder bei einem Neustart der Anwendung. Im Browser speichert die Seite Alias, Wiedereintrittsschlüssel und die eigene Rundenauswahl nur im flüchtigen <code className="font-mono text-xs">sessionStorage</code>, damit ein Neuladen während der Runde funktioniert (§ 25 Abs. 2 Nr. 2 TDDDG); beim Schließen des Tabs werden sie gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
       </p>
 
       <H>8. Benachrichtigungen</H>
@@ -207,24 +272,33 @@ export function Datenschutz() {
 
       <H>10. iOS-App: Updates und Fehlerberichte</H>
       <p>
-        Die iOS-App lädt neue Versionen von unserem eigenen Server. Schlägt ein Update oder die Haptik fehl, sendet sie die App-Version und eine kurze technische Fehlermeldung an unseren Server, um den Fehler beheben zu können (Art. 6 Abs. 1 lit. f DSGVO). Es gibt keine
+        Die iOS-App lädt neue Versionen von LernQuest. Schlägt ein Update oder die Haptik fehl, sendet sie die App-Version und eine kurze technische Fehlermeldung an LernQuest, um den Fehler beheben zu können (Art. 6 Abs. 1 lit. f DSGVO). Es gibt keine
         Telemetrie an Dritte.
       </p>
 
       <H>11. Backups</H>
       <p>
-        Die Datenbank wird nachts gesichert. Lokale Sicherungen auf dem Server werden nach 14 Tagen gelöscht. Zusätzlich wird eine Sicherung auf dem Server mit <em>age</em> verschlüsselt und erst dann in einem privaten Repository bei GitHub Inc. (USA) abgelegt. GitHub
-        erhält nur verschlüsselte Daten und kann sie nicht lesen. Ältere Versionen bleiben dort verschlüsselt gespeichert. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Datenverlust).
+        Die Datenbank wird regelmäßig gesichert. Sicherungskopien werden spätestens 14 Tage nach ihrer Erstellung gelöscht. Eine weitere Kopie wird mit <em>age</em> verschlüsselt und erst danach in einem privaten Repository bei GitHub Inc. (USA) abgelegt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Datenverlust).
       </p>
 
-      <H>12. Erstellung der Lerninhalte</H>
+      <H>12. Erstellung von Lerninhalten</H>
       <p>
-        Aus Vorlesungsmitschriften und den dazugehörigen Folien werden Übungen, Karteikarten und Lernpfade mithilfe eines KI-Dienstes (OpenAI) erstellt und geprüft. Dabei werden <strong>keine</strong> Daten von Nutzerinnen und Nutzern übertragen. Technische Statusmeldungen zur Inhaltserstellung erhält nur der Betreiber
-        per Telegram, ebenfalls ohne Nutzerdaten.
+        Aus Vorlesungsmitschriften und den dazugehörigen Folien werden interaktive Übungen, Karteikarten und Lernpfade mit KI-Unterstützung erstellt und fachlich wie technisch geprüft.
+      </p>
+
+      <H>12a. Uploads und KI-Verarbeitung</H>
+      <p>
+        Wenn du eine Datei in einem Wissensbereich hochlädst, speichern wir die Datei, ihren Dateinamen, ihre Größe, ihre SHA-256-Prüfsumme, den Zeitpunkt deiner Rechtebestätigung sowie Angaben zum Upload und seinem Verarbeitungsstand. Auch die daraus erstellten Units, Fragen und Wissenseinträge werden im Wissensbereich gespeichert. Markdown-Dateien (.md) und reine Textdateien (.txt) eignen sich am besten. PDF, DOC, DOCX, ODT, RTF, PPT, PPTX und ODP können länger dauern und zu Ergebnissen geringerer Qualität führen.
+      </p>
+      <p className="mt-2">
+        Der Dateiinhalt wird an OpenAI übermittelt, um daraus interaktive Übungen, Karteikarten und Lernpfade zu erstellen. Eine Verarbeitung in den USA kann dabei stattfinden. Die Anfrage enthält nicht den Benutzernamen oder die E-Mail-Adresse deines LernQuest-Kontos. Sie enthält aber den Inhalt der Datei, einschließlich aller Namen, E-Mail-Adressen oder sonstigen Angaben, die darin stehen. Lade deshalb keine sensiblen Daten oder vertraulichen Unterlagen hoch. Wir machen hier keine Zusage dazu, ob Inhalte beim Anbieter zum Training verwendet werden.
+      </p>
+      <p className="mt-2">
+        Einladungslinks zu Wissensbereichen zeigen den Namen des Bereichs und den Anzeigenamen des Besitzers. Inhalte eines Bereichs und die oben genannten Profil- und Lernangaben sind nur für Mitglieder sichtbar, die mit dir mindestens einen Wissensbereich teilen.
       </p>
 
       <H>13. Speicherdauer und Löschung</H>
-      <p>Kontodaten und Lernfortschritt bleiben gespeichert, solange dein Konto besteht. Wenn du dein Konto löschen lassen möchtest, schreib eine E-Mail an <Mail />. Dann werden alle zugehörigen Daten gelöscht, aus den Backups spätestens mit deren Ablauf.</p>
+      <p>Kontodaten und Lernfortschritt bleiben gespeichert, solange dein Konto besteht. Hochgeladene Dateien und die daraus erzeugten Inhalte bleiben gespeichert, bis der Besitzer den Upload, das Fach, den Wissensbereich oder das Konto löschen lässt. Beim Verlassen eines geteilten Wissensbereichs endet dein Zugriff; die Inhalte werden dadurch nicht gelöscht. Arbeitsdateien fehlgeschlagener Verarbeitungsläufe werden spätestens nach sieben Tagen gelöscht. Sicherungskopien werden spätestens 14 Tage nach Erstellung gelöscht. Wenn du dein Konto löschen lassen möchtest, schreib eine E-Mail an <Mail />. Zugehörige Dateien und erzeugte Inhalte werden mit dem Konto gelöscht.</p>
 
       <H>14. Deine Rechte</H>
       <p>

@@ -11,7 +11,7 @@ import { setMuted } from './lib/sound.ts';
 import { ChangePassword, Forgot, knownDevice, Login, Register, rememberDevice, ResetPassword, Welcome } from './pages/Auth.tsx';
 import { Home } from './pages/Home.tsx';
 import type { RunSpec } from './pages/Quiz.tsx';
-import { Datenschutz, Impressum } from './pages/Legal.tsx';
+import { Agb, Datenschutz, Impressum } from './pages/Legal.tsx';
 import { initNative, rescheduleReminders, scheduleRecap } from './lib/native.ts';
 import { applyTheme } from './lib/theme.ts';
 import { useLocale, useT } from './i18n/index.tsx';
@@ -102,6 +102,7 @@ export function App() {
     return (
       <Suspense fallback={<Spinner />}>
         <Switch>
+          <Route path="/agb" component={Agb} />
           <Route path="/impressum" component={Impressum} />
           <Route path="/datenschutz" component={Datenschutz} />
           <Route path="/live">
@@ -206,6 +207,7 @@ function Authed({ onLogin, onLogout }: { onLogin: (t: string) => void; onLogout:
           <LiveJoin />
         </Route>
         <Route path="/live/:code">{({ code }) => <LiveJoin key={code} />}</Route>
+        <Route path="/agb" component={Agb} />
         <Route path="/impressum" component={Impressum} />
         <Route path="/datenschutz" component={Datenschutz} />
         <Route path="/free/:id">{(p) => <Quiz key={`free:${p.id}`} levelId={p.id} free />}</Route>
