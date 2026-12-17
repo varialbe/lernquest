@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import katex from 'katex';
 import remarkGfm from 'remark-gfm';
@@ -94,7 +94,9 @@ function walk(value: unknown, path: string, visit: (path: string, text: string) 
 export function lintAll(): LintIssue[] {
   const issues: LintIssue[] = [];
   for (const base of [config.contentDir, config.knowledgeDir]) {
-    for (const mod of ['ds', 'eip', 'era']) {
+    if (!existsSync(base)) continue;
+    const mods = readdirSync(base).filter((m) => !m.startsWith('.') && statSync(join(base, m)).isDirectory()).sort();
+    for (const mod of mods) {
       for (const sub of ['', 'en']) {
         const dir = join(base, mod, sub);
         if (!existsSync(dir)) continue;

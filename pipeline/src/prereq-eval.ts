@@ -215,7 +215,10 @@ function table(rows: { name: string; metrics: Metrics }[]) {
 export function evaluatePrereqs(graphDir?: string) {
   const gold = readJson<Gold>(goldFile);
   const modules = ['DS', 'EIP', 'ERA'] as ModuleId[];
-  const baseline = new Map<ModuleId, Graph>(modules.map((module) => [module, KnowledgeGraph.parse(readJson(join(config.knowledgeDir, module.toLowerCase(), '_voraussetzungen.json')))]));
+  const knowledgeBase = existsSync(join(config.knowledgeDir, 'ds', '_voraussetzungen.json'))
+    ? config.knowledgeDir
+    : resolve(config.root, 'wissen');
+  const baseline = new Map<ModuleId, Graph>(modules.map((module) => [module, KnowledgeGraph.parse(readJson(join(knowledgeBase, module.toLowerCase(), '_voraussetzungen.json')))]));
   const rows = [{ name: 'Aktuell (Baseline)', metrics: evaluateGraphs(baseline, gold) }];
   if (graphDir) {
     const dir = resolve(config.root, graphDir);

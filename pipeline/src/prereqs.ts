@@ -39,7 +39,7 @@ export function moduleKnowledge(module: ModuleId): UnitKnowledge[] {
   const dir = join(config.knowledgeDir, module.toLowerCase());
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
-    .filter((f) => /^[a-z]+-\d{2}\.json$/.test(f))
+    .filter((f) => /^[a-z]{2,12}-\d{2,3}\.json$/.test(f))
     .flatMap((f) => {
       try { return [UnitKnowledge.parse(JSON.parse(readFileSync(join(dir, f), 'utf8')))]; }
       catch { return []; }
@@ -287,7 +287,13 @@ export function semanticDuplicateCandidates(entries: UnitKnowledge['entries']) {
 }
 
 /** Neue Kanten werden typisiert vorgeschlagen; Alias-Kandidaten müssen im LLM-Schritt bestätigt werden. */
-export async function generatePrereqs(target: UnitKnowledge, all: UnitKnowledge[], workDir: string, log: (m: string) => void) {
+export async function generatePrereqs(
+  target: UnitKnowledge,
+  all: UnitKnowledge[],
+  workDir: string,
+  log: (m: string) => void,
+  opts: { untrusted?: boolean; checkCancelled?: () => void } = {},
+) {
   const candidates = all.filter((k) => k.unitNumber <= target.unitNumber);
   const oneLine = (s: string) => s.replace(/\s+/g, ' ').slice(0, 160);
   const existing = readGraph(target.module);
@@ -302,8 +308,10 @@ export async function generatePrereqs(target: UnitKnowledge, all: UnitKnowledge[
     DUPLICATES: JSON.stringify(semanticDuplicateCandidates(candidates.flatMap((k) => k.entries))),
   };
   mkdirSync(workDir, { recursive: true });
+  opts.checkCancelled?.();
   log(`  → Voraussetzungen ${target.unitId} (effort ${config.codexEffort})`);
-  const r = await codexJson({ prompt: fill(template('prereqs.md'), vars), effort: config.codexEffort, workDir, label: `prereqs-${target.unitId}`, log, schema: config.prereqSchemaFile });
+  const r = await codexJson({ prompt: fill(template('prereqs.md'), vars), effort: config.codexEffort, workDir, label: `prereqs-${target.unitId}`, log, schema: config.prereqSchemaFile, untrusted: opts.untrusted });
+  opts.checkCancelled?.();
   validatePrereqTargets(target, r.data as RawLinks);
   const applied = applyPrereqs(target, r.data as RawLinks, all);
   log(`  ✓ Voraussetzungen ${target.unitId}: ${applied.edges} Kanten${applied.dropped.length ? `, ${applied.dropped.length} verworfen` : ''}`);

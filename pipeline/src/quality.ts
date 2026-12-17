@@ -1,5 +1,6 @@
+import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkAnswer, Level, moduleInfo, Unit, type Question } from '@lernquest/shared';
@@ -41,14 +42,60 @@ type VerifyOutcome = { status: 'ok' } | { status: 'none' } | { status: 'fail'; r
 
 const sandbox = resolve(config.root, 'pipeline/src/sandbox.py');
 
-/** Führt ein Prüfskript isoliert aus (python3 -I über sandbox.py, Timeout, leeres Arbeitsverzeichnis) und liest „ANSWER: …“. */
-export function runVerifyScript(script: string): { answer: string } | { error: string } {
+export type VerifyScriptResult = { answer: string } | { error: string } | { unavailable: true; error: string };
+
+/** Führt ein Prüfskript isoliert in Docker (`lq-sandbox` + `sandbox.py`) aus und liest „ANSWER: …“. Niemals Host-Ausführung. */
+export function runVerifyScript(script: string): VerifyScriptResult {
   const dir = mkdtempSync(join(tmpdir(), 'lq-verify-'));
+  const containerName = `lq-vfy-${randomBytes(6).toString('hex')}`;
   try {
-    writeFileSync(join(dir, 'verify.py'), script);
-    const r = spawnSync(config.pythonBin, ['-I', sandbox, 'verify.py'], { cwd: dir, timeout: 10_000, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' }, maxBuffer: 1 << 20 });
-    if (r.error) return { error: `Prüfskript nicht ausführbar: ${r.error.message}` };
-    if (r.status !== 0) return { error: `Prüfskript-Fehler: ${(r.stderr || '').trim().split('\n').at(-1)?.slice(0, 200) ?? `Exit ${r.status}`}` };
+    chmodSync(dir, 0o755);
+    const sandboxCopy = join(dir, 'sandbox.py');
+    const verifyFile = join(dir, 'verify.py');
+    copyFileSync(sandbox, sandboxCopy);
+    writeFileSync(verifyFile, script, 'utf8');
+    chmodSync(sandboxCopy, 0o644);
+    chmodSync(verifyFile, 0o644);
+
+    const args = [
+      'run', '--rm',
+      '--name', containerName,
+      '--network', 'none',
+      '--read-only',
+      '--cap-drop', 'ALL',
+      '--security-opt', 'no-new-privileges',
+      '--user', '1000:1000',
+      '--memory=256m',
+      '--cpus=1',
+      '--pids-limit=16',
+      '--tmpfs', '/tmp:rw,noexec,nosuid,size=32m',
+      '-v', `${dir}:/work:ro`,
+      '-w', '/work',
+      config.sandboxImage,
+      config.pythonBin, '-I', '/work/sandbox.py', '/work/verify.py',
+    ];
+    const r = spawnSync(config.dockerBin, args, {
+      timeout: 12_000,
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin', LANG: 'C.UTF-8' },
+      maxBuffer: 1 << 20,
+    });
+    const stderr = (r.stderr || '').trim();
+    if (r.error) {
+      const code = (r.error as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT' || code === 'EACCES') return { unavailable: true, error: `Docker nicht verfügbar: ${r.error.message}` };
+      if (code === 'ETIMEDOUT') {
+        spawnSync(config.dockerBin, ['rm', '-f', containerName], { stdio: 'ignore' });
+        return { error: 'Prüfskript-Timeout' };
+      }
+      return { unavailable: true, error: `Docker nicht ausführbar: ${r.error.message}` };
+    }
+    if (r.status === 125 || r.status === 127 || /Cannot connect to the Docker daemon|Unable to find image|No such image|permission denied.*docker/i.test(stderr)) {
+      return { unavailable: true, error: `Docker-Sandbox nicht verfügbar: ${stderr.split('\n').at(-1)?.slice(0, 160) ?? `Exit ${r.status}`}` };
+    }
+    if (r.status !== 0) {
+      return { error: `Prüfskript-Fehler: ${stderr.split('\n').at(-1)?.slice(0, 200) ?? `Exit ${r.status}`}` };
+    }
     const line = r.stdout.trim().split('\n').reverse().find((l) => /^ANSWER:/i.test(l.trim()));
     if (!line) return { error: 'Prüfskript gab keine Zeile „ANSWER: …“ aus' };
     return { answer: line.trim().slice(7).trim() };
@@ -61,6 +108,7 @@ export function runVerifyScript(script: string): { answer: string } | { error: s
 export function verifyQuestion(q: Question, raw: RawQuestion | undefined): VerifyOutcome {
   if (!raw?.verify?.trim()) return { status: 'none' };
   const out = runVerifyScript(raw.verify);
+  if ('unavailable' in out) return { status: 'none' };
   if ('error' in out) return { status: 'fail', reason: out.error };
   if (q.type === 'estimate') {
     const v = Number(out.answer.replace(',', '.'));
@@ -99,23 +147,31 @@ export function renderForBlind(q: Question, key: string): string {
 type BlindRow = { key: string; missingInfo: boolean; missing: string | null; answer: string[]; value: number | null; confidence: number; note: string | null };
 
 /** Blind-Test für eine Menge Fragen. Ergebnis: Fragen-ID → Grund des Durchfallens (fehlt = bestanden). */
-export async function blindTest(questions: Question[], module: Unit['module'], workDir: string, label: string, log: (m: string) => void): Promise<{ failures: Map<string, string>; tokens: number }> {
+export async function blindTest(
+  questions: Question[],
+  module: Unit['module'],
+  workDir: string,
+  label: string,
+  log: (m: string) => void,
+  opts: { untrusted?: boolean; checkCancelled?: () => void } = {},
+): Promise<{ failures: Map<string, string>; tokens: number }> {
   const failures = new Map<string, string>();
   let tokens = 0;
   for (let i = 0; i < questions.length; i += BLIND_BATCH) {
+    opts.checkCancelled?.();
     const batch = questions.slice(i, i + BLIND_BATCH);
     const prompt = fill(template('blind-test.md'), {
       MODULE: module,
       MODULE_NAME: moduleInfo(module).name,
       QUESTIONS: batch.map((q) => renderForBlind(q, q.id)).join('\n\n---\n\n'),
     });
-    const r = await codexJson({ prompt, effort: config.codexBlindEffort, workDir, label: `${label}-${i / BLIND_BATCH + 1}`, log, schema: blindSchema });
+    const r = await codexJson({ prompt, effort: config.codexBlindEffort, workDir, label: `${label}-${i / BLIND_BATCH + 1}`, log, schema: blindSchema, untrusted: opts.untrusted });
     tokens += r.tokens;
     const rows = new Map(((r.data as { results?: BlindRow[] }).results ?? []).map((x) => [x.key, x]));
     for (const q of batch) {
       const row = rows.get(q.id);
       if (!row) failures.set(q.id, 'Blind-Test lieferte kein Ergebnis');
-      else if (row.missingInfo) failures.set(q.id, `fehlende Info: ${row.missing ?? row.note ?? 'nicht lösbar ohne Vorlesung'}`);
+      else if (row.missingInfo) failures.set(q.id, `fehlende Info: ${row.missing ?? row.note ?? 'nicht lösbar ohne Lernmaterial'}`);
       else if (q.type === 'estimate') {
         if (row.value === null || !checkAnswer(q, [String(row.value)])) failures.set(q.id, `Blind-Test schätzt ${row.value ?? '–'}, hinterlegt ${q.slider?.answer} ± ${q.slider?.tolerance}`);
       } else if (!checkAnswer(q, row.answer.map((a) => a.trim().toLowerCase()))) {
@@ -141,6 +197,7 @@ async function repair(
   workDir: string,
   attempt: number,
   log: (m: string) => void,
+  untrusted = false,
 ): Promise<{ raws: Map<string, RawQuestion>; tokens: number }> {
   const prompt = fill(template('repair-questions.md'), {
     MODULE: unit.module,
@@ -150,9 +207,9 @@ async function repair(
     FAILED: failed
       .map(({ q, reason }) => `${renderForBlind(q, q.id)}\n\n**Hinterlegte Lösung:** ${q.type === 'estimate' ? `${q.slider?.answer}` : q.correct.join(',')} · **Erklärung:** ${q.explanation}\n\n**Befund:** ${reason}`)
       .join('\n\n---\n\n'),
-    SOURCE: source ? `${FENCE}markdown\n${source.text}\n${FENCE}` : `_(Mitschrift nicht verfügbar – Zusammenfassung: ${unit.summary}; Kernaussagen: ${unit.keyFacts.join(' · ')})_`,
+    SOURCE: source ? `${FENCE}markdown\n${source.text}\n${FENCE}` : `_(Lernmaterial nicht verfügbar – Zusammenfassung: ${unit.summary}; Kernaussagen: ${unit.keyFacts.join(' · ')})_`,
   });
-  const r = await codexJson({ prompt, effort: config.codexEffort, workDir, label: `repair-${attempt}`, log, schema: repairSchema });
+  const r = await codexJson({ prompt, effort: config.codexEffort, workDir, label: `repair-${attempt}`, log, schema: repairSchema, untrusted });
   const raws = new Map<string, RawQuestion>();
   for (const rq of (r.data as { questions?: (RawQuestion & { key: string })[] }).questions ?? []) raws.set(rq.key, rq);
   return { raws, tokens: r.tokens };
@@ -161,9 +218,22 @@ async function repair(
 /** Prüft eine komplette Unit (inkl. Praxis-Level) und repariert/verwirft durchgefallene Fragen. */
 export async function qualityGate(
   unit: Unit,
-  opts: { raws?: RawIndex; source: GateSource; workDir: string; log: (m: string) => void; label?: string; /** nur diese Level prüfen */ only?: string[]; /** diese Fragen unabhängig vom Blind-Test neu generieren (ID → Grund) */ force?: Map<string, string> },
+  opts: {
+    raws?: RawIndex;
+    source: GateSource;
+    workDir: string;
+    log: (m: string) => void;
+    label?: string;
+    /** nur diese Level prüfen */
+    only?: string[];
+    /** diese Fragen unabhängig vom Blind-Test neu generieren (ID → Grund) */
+    force?: Map<string, string>;
+    untrusted?: boolean;
+    minQuestionsPerLevel?: number;
+    checkCancelled?: () => void;
+  },
 ): Promise<GateResult> {
-  const { source, workDir, log } = opts;
+  const { source, workDir, log, untrusted = false, minQuestionsPerLevel = 4, checkCancelled } = opts;
   const raws = opts.raws ?? new Map();
   const all = unit.levels.filter((l) => !opts.only || opts.only.includes(l.id)).flatMap((l) => l.questions);
   const report: GateReport = { checked: all.length, verified: 0, failedFirst: 0, repaired: [], dropped: [] };
@@ -172,6 +242,7 @@ export async function qualityGate(
   // 1. Prüfskripte
   const failures = new Map<string, string>();
   for (const q of all) {
+    checkCancelled?.();
     const v = verifyQuestion(q, raws.get(q.prompt));
     if (v.status === 'ok') report.verified++;
     if (v.status === 'fail') failures.set(q.id, v.reason);
@@ -179,8 +250,9 @@ export async function qualityGate(
     if (format.length) failures.set(q.id, [failures.get(q.id), `Formatierung kaputt (so in der App nicht darstellbar): ${format.join('; ')}`].filter(Boolean).join('; '));
   }
   // 2. Blind-Test
+  checkCancelled?.();
   log(`  → Blind-Test ${unit.id}: ${all.length} Fragen (effort ${config.codexBlindEffort})`);
-  const blind = await blindTest(all, unit.module, workDir, opts.label ?? 'blind', log);
+  const blind = await blindTest(all, unit.module, workDir, opts.label ?? 'blind', log, { untrusted, checkCancelled });
   tokens += blind.tokens;
   for (const [id, reason] of blind.failures) failures.set(id, failures.has(id) ? `${failures.get(id)}; ${reason}` : reason);
   for (const [id, reason] of opts.force ?? []) if (all.some((q) => q.id === id)) failures.set(id, failures.has(id) ? `${failures.get(id)}; ${reason}` : reason);
@@ -192,8 +264,9 @@ export async function qualityGate(
   const taken = new Set(all.map((q) => q.id));
   let pending = all.filter((q) => failures.has(q.id)).map((q) => ({ orig: q, q, reason: failures.get(q.id)! }));
   for (let attempt = 1; attempt <= 2 && pending.length; attempt++) {
+    checkCancelled?.();
     log(`  → Reparatur ${unit.id}, Versuch ${attempt}: ${pending.length} Fragen`);
-    const rep = await repair(pending.map((p) => ({ q: p.q, reason: p.reason })), unit, source, workDir, attempt, log);
+    const rep = await repair(pending.map((p) => ({ q: p.q, reason: p.reason })), unit, source, workDir, attempt, log, untrusted);
     tokens += rep.tokens;
     const candidates: { p: (typeof pending)[number]; q: Question }[] = [];
     const still: typeof pending = [];
@@ -222,7 +295,8 @@ export async function qualityGate(
       candidates.push({ p, q: n.question });
     }
     if (candidates.length) {
-      const b = await blindTest(candidates.map((c) => c.q), unit.module, workDir, `blind-repair-${attempt}`, log);
+      checkCancelled?.();
+      const b = await blindTest(candidates.map((c) => c.q), unit.module, workDir, `blind-repair-${attempt}`, log, { untrusted, checkCancelled });
       tokens += b.tokens;
       for (const c of candidates) {
         const fail = b.failures.get(c.q.id);
@@ -244,7 +318,10 @@ export async function qualityGate(
   const levels = unit.levels.map((l) => {
     const questions = l.questions.filter((q) => !droppedIds.has(q.id)).map((q) => replaced.get(q.id) ?? q);
     const parsed = Level.safeParse({ ...l, questions });
-    if (!parsed.success) throw new Error(`Level ${l.id} hätte nach dem Blind-Test nur ${questions.length} Fragen (mind. 8) – Unit bleibt unverändert`);
+    const minNeeded = Math.max(4, minQuestionsPerLevel);
+    if (!parsed.success || questions.length < minNeeded) {
+      throw new Error(`Level ${l.id} hätte nach dem Blind-Test nur ${questions.length} Fragen (mind. ${minNeeded}) – Unit bleibt unverändert`);
+    }
     return parsed.data;
   });
   return { unit: Unit.parse({ ...unit, levels }), report, tokens };

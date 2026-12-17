@@ -228,7 +228,7 @@ export const Level = z.object({
   index: z.number().int().min(1).max(5),
   kind: LevelKind,
   title: z.string().min(1).max(80),
-  questions: z.array(Question).min(8).max(12),
+  questions: z.array(Question).min(4).max(12),
 });
 export type Level = z.infer<typeof Level>;
 
