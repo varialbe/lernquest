@@ -2,6 +2,8 @@
 
 **An open-source, self-hosted learning app that turns lecture notes into quizzes, flashcards and a knowledge graph, using an automated Codex pipeline.**
 
+🏆 **1st place at the [AI Builders Demo Night](https://luma.com/ky2m1r6o)** by TUM.ai and explaino, Munich, 17 December 2026 ([details](#1st-place-at-ai-builders-demo-night))
+
 [Live demo, no account needed](https://lernquest.app/demo) · [App](https://lernquest.app) · [How Codex is used](#how-codex-is-used) · [Self-hosting](#run-it-locally) · [Betriebsdoku (Deutsch)](docs/BETRIEB.md)
 
 ![Overview with the next level, modules, daily goal and quests](docs/images/overview.png)
@@ -69,9 +71,13 @@ LernQuest is at an early stage and is maintained by one person. Figures from the
 
 So the pipeline runs regularly, while regular use by other students is still ahead.
 
-## Pitched at AI Builders Demo Night
+## 1st place at AI Builders Demo Night
 
-I pitched LernQuest at the AI Builders Demo Night in front of TUM.ai, Explaino and an audience of more than 100 people. The pitch covered the open-source, self-hosted approach and the Codex pipeline. You can click through the [interactive demo](https://lernquest.app/demo) yourself.
+LernQuest won first place at the [AI Builders Demo Night: Memory, Knowledge Transfer & Learning](https://luma.com/ky2m1r6o), hosted by TUM.ai and explaino at the TUM.ai Homebase in Munich on 17 December 2026. The jury selected it "for an outstanding live pitch". The event page lists 132 attendees.
+
+I presented the open-source, self-hosted approach and the Codex pipeline. You can click through the [interactive demo](https://lernquest.app/demo) yourself.
+
+<img src="docs/images/demo-night-certificate.jpg" alt="Certificate of Achievement: 1st place, awarded to Mateen for LernQuest" width="640">
 
 ## Run it locally
 
