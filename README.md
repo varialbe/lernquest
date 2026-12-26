@@ -4,7 +4,7 @@
 
 🏆 **1st place at the [AI Builders Demo Night](https://luma.com/ky2m1r6o)** by TUM.ai and explaino, Munich, 17 December 2026 ([details](#1st-place-at-ai-builders-demo-night))
 
-[Live demo, no account needed](https://lernquest.app/demo) · [App](https://lernquest.app) · [How Codex is used](#how-codex-is-used) · [Self-hosting](#run-it-locally) · [Betriebsdoku (Deutsch)](docs/BETRIEB.md)
+[Live demo, no account needed](https://lernquest.app/demo) · [App](https://lernquest.app) · [How Codex is used](#how-codex-is-used) · [Engine beta](#beta-bring-your-own-material) · [Self-hosting](#run-it-locally) · [Betriebsdoku (Deutsch)](docs/BETRIEB.md)
 
 ![Overview with the next level, modules, daily goal and quests](docs/images/overview.png)
 
@@ -51,6 +51,18 @@ flowchart LR
 
 The code is in [`pipeline/src`](pipeline/src), the prompts are in [`pipeline/prompts`](pipeline/prompts). Model and reasoning effort are configurable in `.env`.
 
+## Beta: bring your own material
+
+The LernQuest Engine opens the app up beyond the three TUM courses. Every account gets its own space, uploads its own material and can invite others by link to learn with it.
+
+- **Upload:** Markdown, text, PDF, Word, PowerPoint and OpenDocument files
+- **Processing:** Codex turns each file into questions, a practice level and a knowledge base. File conversion and generated check scripts run in a Docker sandbox without network access.
+- **Private by default:** only members of a space can see its content, and leagues and duels stay between people who share a space
+
+**Try it:** [dev.lernquest.app](https://dev.lernquest.app). Uploading requires an invite code and is limited to three files a day. Uploaded material is processed with OpenAI models, and generated content is currently in German only.
+
+**Code:** the [`feat/engine`](https://github.com/varialbe/lernquest/tree/feat/engine) branch, under the same license as `main`. The design is described in [`docs/ENGINE.md`](https://github.com/varialbe/lernquest/blob/feat/engine/docs/ENGINE.md) (German). It is not part of lernquest.app yet and has no regular users so far.
+
 ## Status and usage
 
 LernQuest is at an early stage and is maintained by one person. Figures from the production database on **26 December 2026**, excluding admin and test accounts:
@@ -92,7 +104,7 @@ pnpm dev:api     # terminal 1
 pnpm dev:web     # terminal 2, then open http://127.0.0.1:5173
 ```
 
-To generate content from your own notes, install and sign in to the Codex CLI, copy `.env.example` to `.env` and adjust at least `DATABASE_PATH`, `STUDIUM_REPO`, `STUDIUM_DIRS`, `LERNQUEST_REPO` and `GIT_PUSH`. Preview a run with `pnpm pipeline dry-run`. The modules are currently fixed to DS, EIP and ERA.
+To generate content from your own notes, install and sign in to the Codex CLI, copy `.env.example` to `.env` and adjust at least `DATABASE_PATH`, `STUDIUM_REPO`, `STUDIUM_DIRS`, `LERNQUEST_REPO` and `GIT_PUSH`. Preview a run with `pnpm pipeline dry-run`. On `main`, the modules are fixed to DS, EIP and ERA. The [engine beta](#beta-bring-your-own-material) removes that limit.
 
 The [operations guide](docs/BETRIEB.md) (German) covers the production setup with systemd, Apache, n8n and backups.
 
