@@ -41,7 +41,7 @@ cd "$REPO"
 {
   echo "# LernQuest-Backups (verschlüsselt)"
   echo
-  echo "Letzte Sicherung: $STAMP. Jede Version ist ein Commit (\`git log\`). Wiederherstellen: siehe README im Repo varialbe/lernquest, Abschnitt „Backups“."
+  echo "Letzte Sicherung: $STAMP. Jede Version ist ein Commit (\`git log\`). Wiederherstellen: siehe docs/BETRIEB.md im Repo varialbe/lernquest, Abschnitt „Backups“."
   echo
   echo "| Datei | Größe | Stand |"
   echo "|---|---|---|"

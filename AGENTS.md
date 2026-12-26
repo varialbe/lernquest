@@ -1,6 +1,6 @@
 # AGENTS.md – Regeln für KI-Agenten (Codex, Claude) in diesem Repo
 
-LernQuest: Lern-App für DS, EIP, ERA. Überblick, Betrieb und Architektur: `README.md`, Stand: `PROGRESS.md`.
+LernQuest: Lern-App für DS, EIP, ERA. Überblick: `README.md`, Betrieb und Architektur: `docs/BETRIEB.md`, Stand: `PROGRESS.md`.
 Quelle der Wahrheit ist das Repo `~/lernquest` auf dem VPS (Dienste, Daten, `.env` liegen nur dort).
 
 ## ⚠️ Pflicht: Wissenssammlung und Voraussetzungen immer aktuell halten
