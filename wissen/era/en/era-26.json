@@ -1,0 +1,652 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-26",
+  "module": "ERA",
+  "unitNumber": 26,
+  "unitTitle": "Parallelism, GPUs, and Multicore",
+  "sourceSha": "30306d4d07c97f82a0c91cb98fa62717fcbe8fbb84993f5e74466fdf1bf831b2",
+  "overview": "This unit covers instruction-level, data-level, and thread-level parallelism: pipelining, dynamic and speculative execution, VLIW, SIMD, GPUs, and multicore systems. Multiple cores and private caches make memory connectivity, NUMA, and cache coherence important. Parallel programs distribute work using threads and Fork/Join; memory consistency, atomic operations, and locks govern access to shared data.",
+  "entries": [
+    {
+      "id": "era-26-k01",
+      "term": "Von Neumann architecture (Von-Neumann-Architektur)",
+      "kind": "concept",
+      "short": "Programs and data reside in main memory, while a processor controls instructions and processes data.",
+      "explanation": "Main memory contains both programs and data. The control unit (Leitwerk) fetches instructions, supplies addresses, and controls the arithmetic unit (Rechenwerk). The input/output unit connects the arithmetic unit to devices and peripherals. The basic model describes an instruction sequence whose execution can be altered by jumps.",
+      "example": "The processor fetches an instruction from memory, decodes it, and has the arithmetic unit process data.",
+      "pitfalls": [
+        "The basic model is sequential, but modern processors can process instructions in parallel internally."
+      ],
+      "related": [
+        "Pipelining"
+      ],
+      "heading": "Von-Neumann-Architektur (Folie 2)"
+    },
+    {
+      "id": "era-26-k02",
+      "term": "Moore’s law",
+      "kind": "concept",
+      "short": "This empirical observation describes an approximately two-year doubling of the transistor count on integrated chips.",
+      "explanation": "Moore’s law describes a historical trend in the number of transistors on integrated chips. Measurements vary, but over longer periods they lie roughly along an upward-sloping straight line on a logarithmic plot. This corresponds approximately to exponential growth. The observation does not directly predict how fast an individual program runs.",
+      "example": "Over four years, the observed trend would correspond to approximately two doublings of the transistor count.",
+      "pitfalls": [
+        "Do not confuse this with a guarantee that processor performance doubles every two years."
+      ],
+      "related": [
+        "Single-thread performance trends and Dennard scaling (Single-Thread-Leistungsentwicklung und Dennard Scaling)"
+      ],
+      "heading": "Moore’s Law und historische Rechner (Folien 3–4)"
+    },
+    {
+      "id": "era-26-k03",
+      "term": "Exascale and Flop/s (Exascale und Flop/s)",
+      "kind": "definition",
+      "short": "Exascale refers to computing performance of at least 10¹⁸ floating-point operations per second.",
+      "explanation": "Flop/s counts floating-point operations per second. One exaflop/s is $10^{18}\\,\\mathrm{Flop/s}$, or 1,000 Pflop/s. Rmax is achieved computing performance, whereas Rpeak is theoretical peak performance. TOP500 ranks systems by Rmax.",
+      "example": "A system with an Rmax of 1,000 Pflop/s achieves a measured computing performance of 1 exaflop/s.",
+      "pitfalls": [
+        "Rpeak is not the same as measured Rmax performance."
+      ],
+      "related": [],
+      "heading": "Exascale-Systeme (Folien 5–8)"
+    },
+    {
+      "id": "era-26-k04",
+      "term": "Single-thread performance trends and Dennard scaling (Single-Thread-Leistungsentwicklung und Dennard Scaling)",
+      "kind": "concept",
+      "short": "Single-thread performance initially grew rapidly and later more slowly as clock and power limits curtailed increases in frequency.",
+      "explanation": "The lecture diagrams show relative single-thread integer performance based on adjusted SPECint results. The plotted trend declines from about 52% annual growth to about 21%. From the mid-2000s onward, clock frequencies generally increased only slightly, while the number of cores grew. The slide marks the end of Dennard scaling around 2004.",
+      "example": "A chip can have more transistors than its predecessor without a single program thread running proportionally faster.",
+      "pitfalls": [
+        "Transistor count and single-thread performance are different measures."
+      ],
+      "related": [
+        "Moore’s law",
+        "Multicore architecture"
+      ],
+      "heading": "Entwicklung der Single-Thread-Leistung (Folien 9–11)"
+    },
+    {
+      "id": "era-26-k05",
+      "term": "Pipelining",
+      "kind": "concept",
+      "short": "Pipelining overlaps the processing of different instructions by having each instruction pass through multiple execution stages.",
+      "explanation": "A typical five-stage pipeline uses IF (instruction fetch), ID (decode), EX (execute), MA (memory access), and WB (write back). In one clock cycle, an instruction can be in EX while others are in ID and IF. Once an ideal pipeline is filled, one instruction can complete per cycle, even though each instruction takes five cycles to pass through. Hazards and branches can cause interruptions; hazard detection and branch prediction help handle them.",
+      "example": "In the fifth cycle, five instructions can occupy the IF, ID, EX, MA, and WB stages at the same time.",
+      "pitfalls": [
+        "Pipelining does not necessarily reduce the latency of an individual instruction.",
+        "An occupied pipeline cycle does not automatically mean that an instruction completes."
+      ],
+      "related": [
+        "Out-of-order execution (OoO) (Out-of-Order-Ausführung (OoO))",
+        "Superscalar execution (Superskalare Ausführung)"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-26-k06",
+      "term": "Out-of-order execution (OoO) (Out-of-Order-Ausführung (OoO))",
+      "kind": "concept",
+      "short": "The processor can execute a later independent instruction before an older instruction that is blocked.",
+      "explanation": "OoO uses dynamic scheduling to make better use of available execution units. The internal execution order can differ from program order. Dependencies must be respected, and the architecturally visible results must match the intended program behavior. The reordering remains transparent at the ISA level.",
+      "example": "If an older load instruction is waiting for data, a later independent addition can already be executed.",
+      "pitfalls": [
+        "Not every later instruction can be moved ahead; data and control dependencies limit reordering."
+      ],
+      "related": [
+        "Pipelining",
+        "Speculative execution and branch prediction (Spekulative Ausführung und Sprungvorhersage)",
+        "Superscalar execution (Superskalare Ausführung)"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-26-k07",
+      "term": "Superscalar execution (Superskalare Ausführung)",
+      "kind": "concept",
+      "short": "A superscalar processor can issue or process multiple machine instructions at the same time.",
+      "explanation": "Superscalar execution uses multiple execution units to process more than one instruction in a cycle. Instructions are assigned to available units when their dependencies permit. Combined with pipelining and out-of-order execution, this can increase utilization. The Cortex-M7 is an example of a superscalar in-order pipeline.",
+      "example": "Two independent instructions can be issued to two suitable execution units in the same cycle.",
+      "pitfalls": [
+        "Superscalar execution does not guarantee multiple instructions will execute in every cycle; suitable independent instructions must be available.",
+        "Superscalar execution does not necessarily mean out-of-order execution."
+      ],
+      "related": [
+        "Pipelining",
+        "Out-of-order execution (OoO) (Out-of-Order-Ausführung (OoO))"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-26-k08",
+      "term": "Speculative execution and branch prediction (Spekulative Ausführung und Sprungvorhersage)",
+      "kind": "concept",
+      "short": "Speculation performs work based on an assumption before it is known whether that work will be needed.",
+      "explanation": "A common form is branch prediction: the processor anticipates which path a program will take and begins executing instructions along that path. If the prediction is wrong, it discards the architectural results and restores the visible program state. Speculation can also concern memory addresses, dependencies, or values to load. Measurable side effects, such as a cache line being loaded, can remain and form a side channel.",
+      "example": "After a predicted branch, the processor loads data from the anticipated path; if the prediction is wrong, it discards that path’s architectural results.",
+      "pitfalls": [
+        "Rolling back the visible state does not necessarily remove all measurable side effects.",
+        "Branch prediction is one form of speculation, but not the only one."
+      ],
+      "related": [
+        "Pipelining",
+        "Out-of-order execution (OoO) (Out-of-Order-Ausführung (OoO))",
+        "Cache coherence (Cachekohärenz)"
+      ],
+      "heading": "Spekulative Ausführung (Folie 14)"
+    },
+    {
+      "id": "era-26-k09",
+      "term": "Transactional memory (Transactional Memory)",
+      "kind": "concept",
+      "short": "Transactional memory executes marked instruction sequences as transactions and can roll them back in the event of conflicts.",
+      "explanation": "The program defines the beginning and end of a transaction. Instructions within those boundaries execute speculatively while the hardware detects conflicts. If a conflict occurs, the affected transaction can be rolled back. Reverting memory changes requires support from the memory system, often in the cache.",
+      "example": "If two transactions modify the same memory region and consequently conflict, one can be rolled back and executed again.",
+      "pitfalls": [
+        "A transaction is not automatically free of conflicts just because its instructions are marked as a group."
+      ],
+      "related": [
+        "Speculative execution and branch prediction (Spekulative Ausführung und Sprungvorhersage)",
+        "Cache coherence (Cachekohärenz)",
+        "Synchronization and data access conflicts (Synchronisation und Datenzugriffskonflikte)"
+      ],
+      "heading": "Seiteneffekte, Seitenkanäle und Transactional Memory (Folien 16–17)"
+    },
+    {
+      "id": "era-26-k10",
+      "term": "VLIW (Very Long Instruction Word)",
+      "kind": "concept",
+      "short": "VLIW bundles multiple instructions that can execute in parallel into one long instruction word, with the compiler encoding the parallelism.",
+      "explanation": "The compiler identifies instructions that can execute at the same time and assigns them to slots in an instruction bundle. Typically, each slot maps to its own execution unit; bundles are processed in sequence, one cycle at a time. This can simplify hardware scheduling, while the ISA and compiler take on more responsibility for dependencies and parallelism. IA-64/Itanium uses bundles and predicate bits with EPIC, following VLIW principles.",
+      "example": "A four-slot bundle can contain an addition, a load, a move, and a multiplication, provided their dependencies allow it.",
+      "pitfalls": [
+        "A bundle is a single shared instruction word, not merely a sequence of arbitrary instructions.",
+        "Two instructions that read the same register are not dependent on each other for that reason alone."
+      ],
+      "related": [
+        "Superscalar execution (Superskalare Ausführung)",
+        "SIMD and vector processing (SIMD und Vektorverarbeitung)"
+      ],
+      "heading": "VLIW-Prozessoren (Folien 19–20)"
+    },
+    {
+      "id": "era-26-k11",
+      "term": "Flynn’s taxonomy (Flynns Klassifikation)",
+      "kind": "concept",
+      "short": "Flynn’s taxonomy classifies computers by whether they process one or multiple instruction and data streams.",
+      "explanation": "SISD stands for one instruction stream and one data stream; SIMD for one instruction stream and multiple data streams. MISD denotes multiple instruction streams and one data stream, while MIMD denotes multiple instruction and data streams. The classification depends on the level of organization being considered. A GPU can operate in a SIMD-like way within groups and execute multiple instruction streams as a complete system.",
+      "example": "A vector instruction that applies the same addition to multiple pairs of numbers is SIMD.",
+      "pitfalls": [
+        "SIMD and SIMT are related but distinct terms.",
+        "The classification does not necessarily describe every level of a system at once."
+      ],
+      "related": [
+        "SIMD and vector processing (SIMD und Vektorverarbeitung)",
+        "SIMT (Single Instruction, Multiple Threads)",
+        "Multithreading and SMT (Multithreading und SMT)"
+      ],
+      "heading": "SIMD und Flynns Klassifikation (Folien 21–24)"
+    },
+    {
+      "id": "era-26-k12",
+      "term": "SIMD and vector processing (SIMD und Vektorverarbeitung)",
+      "kind": "concept",
+      "short": "SIMD applies the same instruction in parallel to multiple data elements.",
+      "explanation": "SIMD stands for Single Instruction, Multiple Data: one instruction stream controls parallel operations on multiple data streams. Vector registers group multiple values of a data type; vector instructions process the elements in parallel or element by element. Vector sizes can be fixed or dynamically variable. ISAs can provide shuffle, shift, and specialized load and store instructions for this purpose.",
+      "example": "$(a_0,a_1,a_2,a_3)+(b_0,b_1,b_2,b_3)=(a_0+b_0,a_1+b_1,a_2+b_2,a_3+b_3)$",
+      "pitfalls": [
+        "SIMD applies one operation to multiple data elements; it does not mean that multiple instruction streams are processed."
+      ],
+      "related": [
+        "Flynn’s taxonomy (Flynns Klassifikation)",
+        "Using SIMD (SIMD nutzen)",
+        "GPU and GPGPU (GPU und GPGPU)"
+      ],
+      "heading": "SIMD und Flynns Klassifikation (Folien 21–24)"
+    },
+    {
+      "id": "era-26-k13",
+      "term": "Using SIMD (SIMD nutzen)",
+      "kind": "method",
+      "short": "SIMD can be used through compiler vectorization, libraries, programming models, intrinsics, or assembly.",
+      "explanation": "A vectorizing compiler recognizes suitable loops when the data layout and dependencies permit. Libraries and programming models such as OpenMP can encapsulate vector operations or mark suitable loops. Intrinsics express vector operations directly; assembly enables direct encoding. Intrinsics often correspond approximately to one assembly instruction, and latency and throughput are distinct performance measures.",
+      "example": "With `#pragma omp simd`, the loop `a[i] = a[i] + b[i] * c[i]` can be vectorized across multiple indices.",
+      "pitfalls": [
+        "A SIMD hint does not automatically make a loop with dependent iterations parallelizable.",
+        "Latency is the time until a result is available; throughput describes the interval between results during continuous execution."
+      ],
+      "related": [
+        "SIMD and vector processing (SIMD und Vektorverarbeitung)"
+      ],
+      "heading": "SIMD nutzen (Folien 27–31)"
+    },
+    {
+      "id": "era-26-k14",
+      "term": "GPU and GPGPU (GPU und GPGPU)",
+      "kind": "definition",
+      "short": "A GPU is a programmable processor that can execute many data operations in parallel.",
+      "explanation": "Graphics processing units were developed for graphics operations such as drawing, shading, and texture mapping, which involve many similar data operations. Since around 2006, fully programmable GPUs have supported general-purpose computations, known as GPGPU. CUDA contributed to the use of NVIDIA GPUs for such tasks. GPUs contain multiple computing clusters and achieve high theoretical floating-point performance, though actual performance depends on the program and data movement.",
+      "example": "A GPU can process a large image matrix by running many pixel operations in parallel.",
+      "pitfalls": [
+        "Theoretical peak performance is not automatically the performance achieved by a specific program.",
+        "A program must map its work and data appropriately onto the GPU."
+      ],
+      "related": [
+        "SIMD and vector processing (SIMD und Vektorverarbeitung)",
+        "SIMT (Single Instruction, Multiple Threads)",
+        "Multicore architecture (Multicore-Architektur)"
+      ],
+      "heading": "GPUs (ab Folie 32)"
+    },
+    {
+      "id": "era-26-k15",
+      "term": "SIMT (Single Instruction, Multiple Threads)",
+      "kind": "concept",
+      "short": "SIMT organizes GPU threads into blocks and runs the threads in groups on compute units.",
+      "explanation": "Thread blocks are a basic unit of GPU scheduling. The hardware maps them to warps and runs the threads of a warp on CUDA cores; a streaming multiprocessor (SM) contains schedulers, registers, and compute units. SIMT describes the execution of many threads, each with its own thread state. A GPU can be SIMD-like at the level of individual groups and, as a whole, organized for parallel execution of multiple independent instruction streams.",
+      "example": "A block of multiple GPU threads can be distributed across warps and processed by an SM.",
+      "pitfalls": [
+        "A thread block and a warp are different groupings.",
+        "SIMT is not the same as a single vector instruction in a SIMD ISA."
+      ],
+      "related": [
+        "GPU and GPGPU (GPU und GPGPU)",
+        "SIMD and vector processing (SIMD und Vektorverarbeitung)",
+        "Hardware and software threads (Hardware-Thread und Software-Thread)"
+      ],
+      "heading": "Ampere-SM und SIMT"
+    },
+    {
+      "id": "era-26-k16",
+      "term": "Hardware and software threads (Hardware-Thread und Software-Thread)",
+      "kind": "definition",
+      "short": "A hardware thread is a hardware execution context, whereas a software thread is an execution unit managed by a program or operating system.",
+      "explanation": "A hardware thread has its own program counter and register state, allowing it to execute a program sequence. A system can have more software threads than hardware threads. An operating system or runtime assigns software threads to available hardware threads. A physical core can provide one or more hardware threads.",
+      "example": "A core with two hardware threads can provide execution contexts for two software threads.",
+      "pitfalls": [
+        "A hardware thread is not necessarily a separate physical core.",
+        "Having more software threads does not mean they all run simultaneously on their own cores."
+      ],
+      "related": [
+        "Multithreading and SMT (Multithreading und SMT)",
+        "Scheduling",
+        "SIMT (Single Instruction, Multiple Threads)"
+      ],
+      "heading": "Sequenzielle Programmsteuerung und Hardware-Threads"
+    },
+    {
+      "id": "era-26-k17",
+      "term": "Multithreading and SMT (Multithreading und SMT)",
+      "kind": "concept",
+      "short": "Multithreading uses multiple hardware threads in one core, and SMT can execute instructions from different threads in the same cycle.",
+      "explanation": "With simple multithreading, the execution units use instructions from one selected thread in a given cycle; the core can switch between threads. Simultaneous multithreading (SMT) allows multiple threads to use different resources of one core in the same cycle. SMT works well with superscalar and out-of-order execution, but adds complexity to managing instructions and thread state. Intel markets one SMT variant as Hyper-Threading.",
+      "example": "In one cycle, one thread can use an integer unit while another uses a load/store unit.",
+      "pitfalls": [
+        "SMT adds logical hardware threads, but not complete additional physical cores.",
+        "The benefit depends on which units and resources the threads need to share."
+      ],
+      "related": [
+        "Hardware and software threads (Hardware-Thread und Software-Thread)",
+        "Superscalar execution (Superskalare Ausführung)",
+        "Out-of-order execution (OoO) (Out-of-Order-Ausführung (OoO))",
+        "Multicore architecture (Multicore-Architektur)"
+      ],
+      "heading": "Einfaches und simultanes Multithreading"
+    },
+    {
+      "id": "era-26-k18",
+      "term": "Multicore architecture (Multicore-Architektur)",
+      "kind": "concept",
+      "short": "A multicore architecture integrates multiple processor cores, each with its own compute units and shared memory resources.",
+      "explanation": "Each core has its own control unit and arithmetic unit; cores can work in parallel when a task can be divided. Parts of the cache hierarchy, main-memory access, and usually I/O resources can be shared. In SMP systems, the cores are typically similar; asymmetric architectures combine, for example, high-performance and efficient cores. More cores do not automatically resolve memory bottlenecks or synchronization problems.",
+      "example": "A numerical computation can distribute independent data regions across four cores.",
+      "pitfalls": [
+        "More cores do not automatically speed up a sequential part of a program.",
+        "Shared resources can become a bottleneck."
+      ],
+      "related": [
+        "Multithreading and SMT (Multithreading und SMT)",
+        "NUMA and UMA (NUMA und UMA)",
+        "Chiplets"
+      ],
+      "heading": "Mehrkern-Architekturen"
+    },
+    {
+      "id": "era-26-k19",
+      "term": "Chiplets",
+      "kind": "definition",
+      "short": "Chiplets are multiple functional components connected within a shared package.",
+      "explanation": "A package can combine compute cores, memory, and custom chiplets; an interposer can serve as an interconnect layer. Packaging options include 2D, 2.5D, and 3D. Standards such as UCIe aim to provide high-speed chip-to-chip connections. The chiplet model makes it easier to combine components made using different process nodes and by different vendors.",
+      "example": "A package can contain a compute chiplet with multiple core blocks and a separate I/O chiplet.",
+      "pitfalls": [
+        "Chiplets are not the same as multiple complete computers or processor sockets.",
+        "Package performance also depends on the connections between components."
+      ],
+      "related": [
+        "Multicore architecture (Multicore-Architektur)",
+        "NUMA and UMA (NUMA und UMA)",
+        "Cache hierarchy in multicore systems (Cachehierarchie in Mehrkernsystemen)"
+      ],
+      "heading": "Chiplets als Fertigungstechnologie"
+    },
+    {
+      "id": "era-26-k20",
+      "term": "Cache hierarchy in multicore systems (Cachehierarchie in Mehrkernsystemen)",
+      "kind": "concept",
+      "short": "Private and shared cache levels distribute fast memory among cores and affect latency and usable capacity.",
+      "explanation": "A core can have private L1 instruction and data caches and a private L2, while multiple cores share a last-level cache (LLC). A private L2 can be fast for its core, but limits it to that core’s own capacity; a shared L2 can distribute capacity flexibly, but often has higher access latency. An inclusive LLC also contains cache lines found in higher levels. Private caches can hold copies of the same address, which requires a coherence mechanism.",
+      "example": "Four cores, each with a private L1 and L2, can access a shared L3.",
+      "pitfalls": [
+        "A cache hit in a private cache does not guarantee that the copy is up to date.",
+        "A shared cache and shared main memory are different levels."
+      ],
+      "related": [
+        "Cache coherence (Cachekohärenz)",
+        "Multicore architecture (Multicore-Architektur)",
+        "NUMA and UMA (NUMA und UMA)"
+      ],
+      "heading": "Konsequenz 2: Private und gemeinsame Caches"
+    },
+    {
+      "id": "era-26-k21",
+      "term": "NUMA and UMA (NUMA und UMA)",
+      "kind": "concept",
+      "short": "UMA provides uniform main-memory access latency, whereas NUMA makes local memory faster to access than remote memory.",
+      "explanation": "In UMA, processors share centralized main memory, typically through buses or crossbars; main-memory latency is the same for all CPUs. In NUMA, memory is distributed across processors or regions and accessed through an interconnect. A processor accesses its local memory faster than memory in another region. Data placement therefore affects runtime; one socket can contain multiple NUMA regions.",
+      "example": "A thread on CPU 0 accesses memory in its NUMA region faster than a page attached to CPU 1.",
+      "pitfalls": [
+        "Caches can make observed access times appear different even with UMA.",
+        "NUMA memory is accessible, but accessing remote memory is typically slower."
+      ],
+      "related": [
+        "Multicore architecture (Multicore-Architektur)",
+        "Cache hierarchy in multicore systems (Cachehierarchie in Mehrkernsystemen)",
+        "Scheduling"
+      ],
+      "heading": "Mehrere Prozessoren oder Sockel: UMA und NUMA"
+    },
+    {
+      "id": "era-26-k22",
+      "term": "Cache coherence (Cachekohärenz)",
+      "kind": "concept",
+      "short": "Cache coherence keeps copies of the same memory address consistent across private caches.",
+      "explanation": "Multiple cores can hold the same memory address in private cache lines. If one core writes a new value, another core must receive the updated value on a later read and must not use a valid but stale copy. Write-through alone is insufficient if other caches keep their copies unchanged; with write-back, main memory may also contain an old value. Hardware protocols manage cache states and messages.",
+      "example": "When K1 writes `X = 1`, K2 must update or invalidate its old valid copy of `X = 0` before using it again.",
+      "pitfalls": [
+        "Cache coherence manages copies of a memory block; by itself, it does not determine the order of all memory accesses.",
+        "Cache coherence does not automatically prevent race conditions in a program."
+      ],
+      "related": [
+        "Snooping",
+        "MSI protocol (MSI-Protokoll)",
+        "MESI protocol (MESI-Protokoll)",
+        "Memory consistency model (Speicherkonsistenzmodell)"
+      ],
+      "heading": "Cachekohärenz"
+    },
+    {
+      "id": "era-26-k23",
+      "term": "Snooping",
+      "kind": "method",
+      "short": "With snooping, caches observe shared bus transactions and adjust affected cache lines.",
+      "explanation": "Caches monitor bus operations from other cores and respond when the same cache line is affected. With write-invalidate, another copy is invalidated; a later access must request it again. With write-update, or broadcast, the new value is sent to other caches. Snooping is simple on a shared bus, but bus traffic and broadcasts scale poorly.",
+      "example": "When writing `X`, K1 sends a message; K2 detects it through snooping and invalidates its copy of `X`.",
+      "pitfalls": [
+        "Invalidate and update are different strategies for remote copies.",
+        "Snooping is a coherence mechanism, not a synchronization operation in a program."
+      ],
+      "related": [
+        "Cache coherence (Cachekohärenz)",
+        "MSI protocol (MSI-Protokoll)",
+        "MESI protocol (MESI-Protokoll)",
+        "Directory protocol (Directory-Protokoll)"
+      ],
+      "heading": "Snooping"
+    },
+    {
+      "id": "era-26-k24",
+      "term": "MSI protocol (MSI-Protokoll)",
+      "kind": "concept",
+      "short": "MSI manages cache lines in the Modified, Shared, or Invalid state.",
+      "explanation": "M (Modified) means that the line was changed locally and its value differs from the value in memory. S (Shared) means that the value is present in at least one cache and is coherent with memory; I (Invalid) denotes an invalid or stale line. When another core reads an M line, it transitions to S and writes the modified value back. A write from another core invalidates other copies.",
+      "example": "If a cache line in K1 is in state M and K2 reads the block, K1 writes the modified value back and transitions from M to S.",
+      "pitfalls": [
+        "The state applies to one cache line, not to the cache as a whole.",
+        "A write from another core to an M line invalidates it; the transition must correctly pass on the modified value."
+      ],
+      "related": [
+        "Cache coherence (Cachekohärenz)",
+        "Snooping",
+        "MESI protocol (MESI-Protokoll)"
+      ],
+      "heading": "MSI-Protokoll (Folien 73–78)"
+    },
+    {
+      "id": "era-26-k25",
+      "term": "MESI protocol (MESI-Protokoll)",
+      "kind": "concept",
+      "short": "MESI extends MSI with Exclusive for an unmodified cache line held in only one cache.",
+      "explanation": "M, S, and I have the same basic meanings as in the MSI protocol. E (Exclusive) means that an unmodified block is held only in this cache. A local write from E can transition directly to M; a read from another core changes E to a shared S line and gives the other cache a copy. After a read from I, a cache can enter E if no other cache holds a valid copy.",
+      "example": "If core A reads a block not previously held in any cache, A can transition from I to E; if B then reads the same block, both transition to S.",
+      "pitfalls": [
+        "E means present exclusively but not yet modified; M means modified.",
+        "Whether I transitions to E or S on a local read depends on whether another valid copy exists."
+      ],
+      "related": [
+        "MSI protocol (MSI-Protokoll)",
+        "Cache coherence (Cachekohärenz)",
+        "Snooping"
+      ],
+      "heading": "MESI-Protokoll (Folien 79–84)"
+    },
+    {
+      "id": "era-26-k26",
+      "term": "Directory protocol (Directory-Protokoll)",
+      "kind": "concept",
+      "short": "A directory records which caches hold copies of a memory block and directs coherence messages to those caches.",
+      "explanation": "In a directory protocol, status information is maintained in a directory. When a cache line must be invalidated, the system sends messages to the known holders instead of broadcasting to every cache. This can reduce traffic compared with snooping and eliminate the need for a shared bus, but increases hardware management overhead. Directory protocols are suitable for systems without a shared bus.",
+      "example": "If three caches hold a line, the directory can direct a write request to those three caches.",
+      "pitfalls": [
+        "A directory does not eliminate coherence overhead; it manages and distributes it differently.",
+        "Targeted messages require accurate directory information."
+      ],
+      "related": [
+        "Cache coherence (Cachekohärenz)",
+        "Snooping",
+        "MSI protocol (MSI-Protokoll)",
+        "MESI protocol (MESI-Protokoll)"
+      ],
+      "heading": "Snooping- und Directory-Protokolle (Folie 85)"
+    },
+    {
+      "id": "era-26-k27",
+      "term": "Scheduling",
+      "kind": "method",
+      "short": "Scheduling assigns software threads to available hardware threads as execution units.",
+      "explanation": "A scheduler manages runnable software threads and assigns them to available hardware threads. Depending on system state, available computing resources, and the scheduler’s decision, a thread can run or be deferred. During a context switch, the operating system saves the execution context of the current code and loads the context of the next code. This includes, in particular, the program counter and register state.",
+      "example": "An operating system interrupts a thread, saves its registers, and later resumes another thread on an available core.",
+      "pitfalls": [
+        "Scheduling determines who runs and when; it does not guarantee that threads run in parallel on different cores.",
+        "A process switch and a switch between hardware threads are not the same."
+      ],
+      "related": [
+        "Hardware and software threads (Hardware-Thread und Software-Thread)",
+        "Multicore architecture (Multicore-Architektur)",
+        "NUMA and UMA (NUMA und UMA)"
+      ],
+      "heading": "Hardware-Threads, Software-Threads und Scheduling"
+    },
+    {
+      "id": "era-26-k28",
+      "term": "Concurrency and parallelism (Nebenläufigkeit und Parallelität)",
+      "kind": "concept",
+      "short": "Concurrent threads make progress with overlapping execution, while parallel threads can run at the same time on multiple execution units.",
+      "explanation": "Concurrency describes overlapping executions whose tasks can cooperate, such as GUI and I/O threads. Parallelism often divides a shared task among threads that work closely together, such as a numerical simulation. On multiple cores, parallel threads can run simultaneously; on one core, a scheduler can also overlap concurrent threads by switching between them.",
+      "example": "An I/O thread waiting for data runs concurrently with a compute thread; two compute threads on two cores can work on the same simulation in parallel.",
+      "pitfalls": [
+        "Concurrency does not necessarily mean simultaneous execution on multiple cores.",
+        "Parallelism often requires coordination over shared data or results."
+      ],
+      "related": [
+        "Hardware and software threads (Hardware-Thread und Software-Thread)",
+        "Scheduling",
+        "Fork/Join"
+      ],
+      "heading": "Nebenläufige und parallele Programme"
+    },
+    {
+      "id": "era-26-k29",
+      "term": "Fork/Join",
+      "kind": "method",
+      "short": "Fork starts a worker thread, and Join waits for it to finish when needed before the master continues sequentially.",
+      "explanation": "The master thread initially runs sequentially and, at Fork, creates a worker at its start routine. The master and worker can then run concurrently or in parallel. At Join, the master waits if the worker is still running; once the worker finishes, the master resumes sequential execution. This pattern is used with POSIX, Java, and C++ threads, among others.",
+      "example": "The master starts five workers, assigns indices to them, and then performs a Join for each thread ID.",
+      "pitfalls": [
+        "Join waits for a specific worker; it does not start one.",
+        "The workers’ execution or completion order is not automatically the order in which they were created."
+      ],
+      "related": [
+        "Scheduling",
+        "Concurrency and parallelism (Nebenläufigkeit und Parallelität)",
+        "Synchronization and data access conflicts (Synchronisation und Datenzugriffskonflikte)"
+      ],
+      "heading": "Fork/Join"
+    },
+    {
+      "id": "era-26-k30",
+      "term": "Shared-memory communication (Kommunikation über gemeinsamen Speicher)",
+      "kind": "concept",
+      "short": "Threads in the same address space exchange data by reading and writing shared memory locations.",
+      "explanation": "Shared data can include separate parts of a parallel computation, metadata, or a queue for producers and consumers. One thread can create and store data while another retrieves and processes it. Coherence keeps cache copies up to date with shared memory, while synchronization establishes the required ordering and safe access.",
+      "example": "A producer places a work item in a shared queue; a consumer later reads and processes it.",
+      "pitfalls": [
+        "Cache coherence alone does not ensure a correct handoff or processing order.",
+        "Shared memory can lead to competing accesses to the same memory location."
+      ],
+      "related": [
+        "Cache coherence (Cachekohärenz)",
+        "Memory consistency model (Speicherkonsistenzmodell)",
+        "Synchronization and data access conflicts (Synchronisation und Datenzugriffskonflikte)",
+        "Fork/Join"
+      ],
+      "heading": "Kommunikation über gemeinsamen Speicher"
+    },
+    {
+      "id": "era-26-k31",
+      "term": "Memory consistency model (Speicherkonsistenzmodell)",
+      "kind": "definition",
+      "short": "A memory consistency model specifies which orderings of memory accesses a system permits between threads or processors.",
+      "explanation": "The model describes when and in what order writes and reads by other processors become visible. It defines a contract between the machine and programmers and is part of the extended ISA specification. Delays in the interconnect and store buffers can affect when another core observes writes. Atomic operations and memory fences help express the required ordering and synchronization.",
+      "example": "A thread writes `A = 1` and then `Flag = 1`; the consistency model determines what visibility another thread may infer from this.",
+      "pitfalls": [
+        "Cache coherence for individual addresses does not guarantee a global order across different addresses.",
+        "Without appropriate synchronization, the desired visibility is not automatically guaranteed."
+      ],
+      "related": [
+        "Sequential consistency",
+        "Memory fence",
+        "Cache coherence (Cachekohärenz)",
+        "Lock with test-and-set (Lock mit Test-and-Set)"
+      ],
+      "heading": "Speicherkonsistenz"
+    },
+    {
+      "id": "era-26-k32",
+      "term": "Sequential consistency",
+      "kind": "definition",
+      "short": "Sequential consistency requires a global sequential order that preserves each processor’s program order.",
+      "explanation": "The result of an execution must appear as if all memory operations had been performed in a single sequential order. Within this global order, each processor’s operations remain in its program order. Different interleavings between processors are possible. The model is easy to understand, but implementing it can be costly and slow; many systems use weaker models.",
+      "example": "If processor A performs `A = 1` first and then `Flag = 1`, any permitted global order must contain these two writes in exactly that order.",
+      "pitfalls": [
+        "Sequential consistency allows different interleavings between processors.",
+        "Cache coherence alone is not sequential consistency."
+      ],
+      "related": [
+        "Memory consistency model (Speicherkonsistenzmodell)",
+        "Memory fence",
+        "Synchronization and data access conflicts (Synchronisation und Datenzugriffskonflikte)",
+        "Cache coherence (Cachekohärenz)"
+      ],
+      "heading": "Sequential Consistency"
+    },
+    {
+      "id": "era-26-k33",
+      "term": "Memory fence",
+      "kind": "notation",
+      "short": "A memory fence is an ISA operation that establishes a prescribed ordering of memory accesses.",
+      "explanation": "A fence restricts which memory operations may be reordered across it or become visible to other processors in a different order. Programs use fences with atomic operations to express the ordering required for synchronization. Which accesses a fence orders depends on the ISA and its memory consistency specification. In the RISC-V example, `a` in `rv64imafdc` indicates the atomic extension; fences are part of the ISA support for memory ordering.",
+      "example": "A program can use a fence between writing data and setting a release flag so that the data is ordered first.",
+      "pitfalls": [
+        "A fence does not automatically make a compound read and write operation atomic.",
+        "The precise effect of a fence depends on the ISA."
+      ],
+      "related": [
+        "Memory consistency model (Speicherkonsistenzmodell)",
+        "Sequential consistency",
+        "Lock with test-and-set (Lock mit Test-and-Set)"
+      ],
+      "heading": "Einfluss auf die ISA (Folie 86)"
+    },
+    {
+      "id": "era-26-k34",
+      "term": "Synchronization and data access conflicts (Synchronisation und Datenzugriffskonflikte)",
+      "kind": "concept",
+      "short": "Synchronization orders competing accesses to shared resources so the result does not depend on an uncontrolled execution order.",
+      "explanation": "A race occurs when overlapping accesses by multiple threads to the same resource make the result depend on their order. When making a deposit, two threads can both read the same old account balance and then write values calculated from it, causing one deposit to be lost. RAW (Read after Write), WAR (Write after Read), and WAW (Write after Write) name conflicts where the order of reads and writes to the same memory location matters. Synchronization can serialize such accesses or establish the required dependencies.",
+      "example": "If `konto` starts at 100 and Alice adds 200 while Bob adds 100, a lost write can leave a final value of 200 or 300 instead of 400.",
+      "pitfalls": [
+        "Cache coherence does not prevent a race condition on shared memory.",
+        "An ordinary read and write do not automatically form an indivisible update."
+      ],
+      "related": [
+        "Memory consistency model (Speicherkonsistenzmodell)",
+        "Lock with test-and-set (Lock mit Test-and-Set)",
+        "Shared-memory communication (Kommunikation über gemeinsamen Speicher)"
+      ],
+      "heading": "Synchronisation bei gemeinsam genutzten Ressourcen"
+    },
+    {
+      "id": "era-26-k35",
+      "term": "Lock",
+      "kind": "definition",
+      "short": "A lock is a shared synchronization mechanism that allows exactly one thread at a time to access protected data.",
+      "explanation": "A thread acquires an available lock, executes the critical section, and then releases the lock. With a spin lock, a thread waits actively in a loop; this can respond quickly but consumes computing resources while it waits. A yielding lock gives up execution so another thread can run, but may respond more slowly. A lock must be implemented using atomic operations so that multiple threads cannot become its owner at the same time.",
+      "example": "A lock around the update of `konto` allows only one thread at a time to read, modify, and write back the account balance.",
+      "pitfalls": [
+        "A lock protects only accesses that follow the same locking rule.",
+        "Active waiting can occupy a hardware thread and execution resources."
+      ],
+      "related": [
+        "Synchronization and data access conflicts (Synchronisation und Datenzugriffskonflikte)",
+        "Lock with test-and-set (Lock mit Test-and-Set)",
+        "Memory consistency model (Speicherkonsistenzmodell)"
+      ],
+      "heading": "Locks"
+    },
+    {
+      "id": "era-26-k36",
+      "term": "Lock with test-and-set (Lock mit Test-and-Set)",
+      "kind": "method",
+      "short": "Test-and-set reads the old lock value and atomically sets the flag so that only one thread acquires an available lock.",
+      "explanation": "The operation must perform reading the previous value and setting it to `1` as one indivisible step. If the old value was `0`, the thread acquired the lock; if it was `1`, it retries or waits. If reading and setting were separate steps, two threads could both read `0` and consider themselves the owner at the same time. ISAs provide atomic instructions for this; memory fences can additionally express the required ordering of memory accesses.",
+      "example": "A thread whose atomic test-and-set returns the old value `0` may enter the critical section.",
+      "pitfalls": [
+        "`volatile` alone does not make a compound operation atomic.",
+        "Test-and-set and releasing the lock are different operations."
+      ],
+      "related": [
+        "Lock",
+        "Synchronization and data access conflicts (Synchronisation und Datenzugriffskonflikte)",
+        "Memory consistency model (Speicherkonsistenzmodell)",
+        "Memory fence"
+      ],
+      "heading": "Lock mit atomarem Test-and-Set"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-27T04:22:52.843Z"
+  }
+}
