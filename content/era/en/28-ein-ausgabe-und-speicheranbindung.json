@@ -1,0 +1,1961 @@
+{
+  "schemaVersion": 1,
+  "id": "era-28",
+  "module": "ERA",
+  "number": 28,
+  "slug": "ein-ausgabe-und-speicheranbindung",
+  "title": "I/O and Memory Interfacing",
+  "summary": "This unit explains how the I/O unit connects the computer to peripherals and how devices are connected through buses, chipsets, and networks. It compares polling, interrupts, and DMA, as well as hard disks, RAID, magnetic tape, and flash memory. It also covers accelerators, HPC networks, and the role of standards in connectivity.",
+  "concepts": [
+    "I/O unit in the von Neumann model",
+    "Device Interfaces and Standardization",
+    "Internal Buses, Chipsets, and Bridges",
+    "PCI Express and Lanes",
+    "Specialized Hardware and Accelerator Connectivity",
+    "WAN, LAN, and SAN",
+    "Ethernet and InfiniBand",
+    "Network Topologies and HPC Clusters",
+    "Ported I/O and Memory-Mapped I/O",
+    "I/O Programming: Polling, Interrupts, and DMA",
+    "Secondary Storage and Hard Disks",
+    "RAID",
+    "Magnetic Tape Backup",
+    "Nonvolatile RAM and Flash",
+    "SSDs, NAND, and Wear Leveling"
+  ],
+  "keyFacts": [
+    "The I/O unit (E/A-Werk) exchanges data with the arithmetic unit and with I/O devices.",
+    "Ported I/O uses a separate I/O address space and special I/O instructions; memory-mapped I/O uses the shared address space and ordinary read and write operations.",
+    "PCIe uses multiple parallel lanes; ×16 denotes a connection with 16 lanes.",
+    "A WAN connects across long distances, a LAN typically operates within an organization, and a SAN connects storage or cluster nodes.",
+    "In a switched Ethernet network, devices are usually connected individually to a central switch; the physical topology is a star.",
+    "InfiniBand is a switched network for storage and computing networks; offloading can reduce the CPU's workload but makes the network adapter more complex.",
+    "With polling, the processor repeatedly checks a status bit; this can be fast, but it uses processor resources while waiting.",
+    "With interrupt-driven I/O, the processor continues working while the device operation is in progress and is notified when it completes.",
+    "A DMA descriptor contains the operation, device address, start address, and transfer length; the DMA engine can transfer data directly between memory regions.",
+    "In magnetic recording, only a change in the direction of magnetization produces a signal during reading; encodings ensure there are enough transitions.",
+    "A cylinder is the set of tracks at the same radius across the platter surfaces of a hard disk.",
+    "RAID 0 stripes data without redundancy, RAID 1 mirrors data, RAID 3 uses a dedicated parity disk, and RAID 5 distributes parity.",
+    "Wear leveling distributes erase operations across NAND blocks and can thereby extend an SSD's lifespan.",
+    "According to the lecture notes, NAND flash is read and erased in blocks; NOR flash allows individual access and is used, for example, for BIOS and boot media.",
+    "In an HPC cluster, nodes operate in a shared-nothing architecture and explicitly exchange data through messages, often using MPI."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+    "sha256": "5cea9c3b5b6278dea334d6b5fc061a1b50996d0aa18f09b0d27cde1ab7ac7515",
+    "commit": "b21ec969935504e988f00422c6e757c0e78669cf"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-27T05:05:25.483Z",
+    "review": {
+      "checked": 43,
+      "fixed": 4,
+      "removed": 0,
+      "notes": "43 Fragen geprüft. DMA-Diagramm auf direkten Speichertransfer korrigiert; ON-CHIP-Schema um Grenzbeschreibung ergänzt. Bossfragen zu Beschleunigeranbindung und MPI selbsttragend formuliert. Quellen für frühere Units auf zulässige Überschriften bzw. null gesetzt."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-28-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Fundamentals",
+      "questions": [
+        {
+          "id": "era-28-l1-q01",
+          "type": "diagram",
+          "prompt": "Which statement best describes the connection shown between the parts of the computer and its peripherals?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  HS[\"Main memory\"]\n  subgraph CPU[\"CPU\"]\n    LW[\"Control unit\"] -->|Control| RW[\"Arithmetic unit\"]\n  end\n  HS --> LW\n  HS <--> RW\n  RW <--> EA[\"I/O unit\"]\n  EA <--> P[\"I/O devices\"]",
+            "caption": "Simplified von Neumann diagram"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The I/O unit directs the control unit and stores programs."
+            },
+            {
+              "id": "b",
+              "text": "The control unit directs the arithmetic unit; the I/O unit exchanges data with the arithmetic unit and devices."
+            },
+            {
+              "id": "c",
+              "text": "The arithmetic unit connects main memory directly to the devices; the I/O unit is only a memory."
+            },
+            {
+              "id": "d",
+              "text": "I/O devices access the instruction register directly."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The control unit directs the arithmetic unit. The I/O unit mediates data exchange between the arithmetic unit and I/O devices.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Das E/A-Werk im Von-Neumann-Modell · Folien 1–2"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "I/O unit in the von Neumann model"
+          ]
+        },
+        {
+          "id": "era-28-l1-q02",
+          "type": "single",
+          "prompt": "A device has its own I/O address space and is accessed using special I/O instructions. What type of interface is this?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Memory-mapped I/O"
+            },
+            {
+              "id": "b",
+              "text": "DMA"
+            },
+            {
+              "id": "c",
+              "text": "PCIe ×16"
+            },
+            {
+              "id": "d",
+              "text": "Ported I/O"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ported I/O has a separate I/O address space and uses special instructions. Memory-mapped I/O uses ordinary memory accesses.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Einbindung von E/A-Geräten · Folie 37"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Ported I/O and Memory-Mapped I/O"
+          ]
+        },
+        {
+          "id": "era-28-l1-q03",
+          "type": "truefalse",
+          "prompt": "A serial interface transmits one bit at a time.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "With a serial interface, bits are transmitted one after another. The lecture notes give RS-232 as an example.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "E/A-Aufgaben und Geräteanschlüsse · Folien 10–13"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Device Interfaces and Standardization"
+          ]
+        },
+        {
+          "id": "era-28-l1-q04",
+          "type": "cloze",
+          "prompt": "A network for connecting storage or linking parallel computers in a cluster is called a ___ (Storage Area Network or System Area Network).",
+          "options": [
+            {
+              "id": "a",
+              "text": "WAN"
+            },
+            {
+              "id": "b",
+              "text": "USB"
+            },
+            {
+              "id": "c",
+              "text": "SAN"
+            },
+            {
+              "id": "d",
+              "text": "LAN"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "SAN stands for Storage Area Network or System Area Network and is used for storage connections or cluster interconnects.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "WAN, LAN und SAN · Folien 26–27"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "WAN, LAN, and SAN"
+          ]
+        },
+        {
+          "id": "era-28-l1-q05",
+          "type": "multi",
+          "prompt": "Select all the correct statements about RAID. More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "RAID 1 mirrors the data on both disks."
+            },
+            {
+              "id": "b",
+              "text": "RAID 0 distributes data across multiple disks and provides no redundancy in the arrangement shown."
+            },
+            {
+              "id": "c",
+              "text": "RAID 5 stores parity exclusively on a dedicated disk."
+            },
+            {
+              "id": "d",
+              "text": "RAID 3 distributes parity across all disks."
+            }
+          ],
+          "correct": [
+            "a",
+            "b"
+          ],
+          "explanation": "RAID 0 stripes data without redundancy; RAID 1 mirrors it. RAID 3 has a dedicated parity disk, whereas RAID 5 distributes parity.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "RAID · Folien 48–49"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "RAID"
+          ]
+        },
+        {
+          "id": "era-28-l1-q06",
+          "type": "single",
+          "prompt": "What does PCIe ×16 mean?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The connection consists of 16 separate host bridges."
+            },
+            {
+              "id": "b",
+              "text": "The connection has 16 memory channels."
+            },
+            {
+              "id": "c",
+              "text": "The connection uses 16 parallel lanes."
+            },
+            {
+              "id": "d",
+              "text": "The connection transfers 16 Byte per clock cycle."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "PCIe combines parallel lanes. The designation ×16 means 16 lanes.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Interne Busse, Chipsatz und Hostbridge · Folien 14–18"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "PCI Express and Lanes"
+          ]
+        },
+        {
+          "id": "era-28-l1-q07",
+          "type": "truefalse",
+          "prompt": "A DMA descriptor can contain the transfer operation, device address, start address, and transfer length.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "These details specify what is transferred, from where, and how much. The processor writes the descriptor to the DMA controller and starts the transfer.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "DMA-Operation · Folie 39"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "I/O Programming: Polling, Interrupts, and DMA"
+          ]
+        },
+        {
+          "id": "era-28-l1-q08",
+          "type": "single",
+          "prompt": "What is the set of tracks at the same radius on a hard disk called?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sector"
+            },
+            {
+              "id": "b",
+              "text": "Cache line"
+            },
+            {
+              "id": "c",
+              "text": "Platter stack"
+            },
+            {
+              "id": "d",
+              "text": "Cylinder"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "A cylinder groups tracks at the same radius across the platter surfaces. A sector, by contrast, is a section of a track.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Aufbau einer Festplatte · Folien 44–46"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Secondary Storage and Hard Disks"
+          ]
+        },
+        {
+          "id": "era-28-l1-q09",
+          "type": "cloze",
+          "prompt": "According to the description, NAND SSDs read or erase entire blocks. The SSD also needs a ___ in its own storage.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Host bridge"
+            },
+            {
+              "id": "b",
+              "text": "A wire for each individual bit"
+            },
+            {
+              "id": "c",
+              "text": "Parity disk"
+            },
+            {
+              "id": "d",
+              "text": "Page table"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The NAND SSD described has a page table in the SSD's storage. The lecture notes mention a small NOR SSD as one way to implement it.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "NAND-SSDs: Blockzugriff und Verschleiß · Folie 57"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SSDs, NAND, and Wear Leveling"
+          ]
+        },
+        {
+          "id": "era-28-l1-q10",
+          "type": "single",
+          "prompt": "What is the function of an I/O unit in a computer?",
+          "options": [
+            {
+              "id": "a",
+              "text": "It performs the decoding of all instructions by itself."
+            },
+            {
+              "id": "b",
+              "text": "It stores only the machine instructions."
+            },
+            {
+              "id": "c",
+              "text": "It replaces main memory for every memory access."
+            },
+            {
+              "id": "d",
+              "text": "It connects the computer to I/O devices and exchanges data with them."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The I/O unit connects the computer to devices and peripherals and exchanges data with the arithmetic unit.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Das E/A-Werk im Von-Neumann-Modell · Folien 1–2"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "I/O unit in the von Neumann model"
+          ]
+        },
+        {
+          "id": "era-28-l1-q11",
+          "type": "single",
+          "prompt": "In the connection shown, which component does the arithmetic unit use to exchange data with external devices?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  RW[\"Arithmetic unit (AC, Reg)\"] <--> EA[\"I/O unit\"]\n  EA <--> P[\"I/O devices and peripherals\"]",
+            "caption": "Data exchange between the arithmetic unit, I/O unit, and devices"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The instruction register"
+            },
+            {
+              "id": "b",
+              "text": "The I/O unit"
+            },
+            {
+              "id": "c",
+              "text": "The hard disk cylinder"
+            },
+            {
+              "id": "d",
+              "text": "Main memory alone"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The I/O unit mediates exchange between the arithmetic unit and I/O devices. In the diagram, the connection to the arithmetic unit is labeled AC.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Das E/A-Werk im Gesamtschema · Folien 58–59"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "I/O unit in the von Neumann model"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-28-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Apply",
+      "questions": [
+        {
+          "id": "era-28-l2-q01",
+          "type": "diagram",
+          "prompt": "A data packet needs to travel from the network card toward the core system. Which path is shown in the diagram?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  subgraph H[\"Host side\"]\n    CPU[\"CPU\"] --- C[\"Caches\"] --- RAM[\"Main memory\"]\n  end\n  H --- HB[\"Host bridge\"]\n  HB --- P[\"PCI Express\"]\n  P --- NIC[\"NIC\"]\n  P --- G[\"Graphics card\"]",
+            "caption": "Simplified host and PCIe connection"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "NIC → main memory → PCI Express → CPU"
+            },
+            {
+              "id": "b",
+              "text": "NIC → PCI Express → host bridge → host side"
+            },
+            {
+              "id": "c",
+              "text": "NIC → graphics card → host bridge → CPU"
+            },
+            {
+              "id": "d",
+              "text": "NIC → arithmetic unit → caches → PCI Express"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The network card connects to the host bridge through PCI Express. The host bridge connects the PCIe area to the host side.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Interne Busse, Chipsatz und Hostbridge · Folien 14–18"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Internal Buses, Chipsets, and Bridges",
+            "PCI Express and Lanes"
+          ]
+        },
+        {
+          "id": "era-28-l2-q02",
+          "type": "calc",
+          "prompt": "An SSD achieves at least 6,000 random I/O operations per second, while an HDD achieves at most 400. What is the ratio of the stated SSD minimum to the HDD maximum?",
+          "options": [
+            {
+              "id": "a",
+              "text": "15"
+            },
+            {
+              "id": "b",
+              "text": "20"
+            },
+            {
+              "id": "c",
+              "text": "24"
+            },
+            {
+              "id": "d",
+              "text": "10"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The ratio is $6000/400=15$. This compares the SSD's minimum performance with the HDD's maximum performance.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "SSD und HDD im Vergleich · Folie 55"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SSDs, NAND, and Wear Leveling"
+          ]
+        },
+        {
+          "id": "era-28-l2-q03",
+          "type": "calc",
+          "prompt": "In a bit sequence, each change in the direction of magnetization produces a read-signal pulse. How many transitions occur in `11010`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "5"
+            },
+            {
+              "id": "b",
+              "text": "2"
+            },
+            {
+              "id": "c",
+              "text": "3"
+            },
+            {
+              "id": "d",
+              "text": "4"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "There are four adjacent-bit transitions: 1→1, 1→0, 0→1, and 1→0. Three of these change value and therefore produce a signal.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Magnetische Aufzeichnung · Folien 42–43"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Secondary Storage and Hard Disks"
+          ]
+        },
+        {
+          "id": "era-28-l2-q04",
+          "type": "single",
+          "prompt": "A device is accessed through specific physical addresses, and the software uses ordinary read and write operations to access it. What type of interface is this?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Memory-mapped I/O"
+            },
+            {
+              "id": "b",
+              "text": "Offloading"
+            },
+            {
+              "id": "c",
+              "text": "Shared medium"
+            },
+            {
+              "id": "d",
+              "text": "Ported I/O"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "With memory-mapped I/O, device addresses are in the shared address space. Accesses use ordinary read and write operations.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Einbindung von E/A-Geräten · Folie 37"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Ported I/O and Memory-Mapped I/O"
+          ]
+        },
+        {
+          "id": "era-28-l2-q05",
+          "type": "single",
+          "prompt": "While a device access is in progress, a processor repeatedly checks a status bit until the device reports completion. What is a consequence of this polling?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The processor must route the transfer through a parity disk."
+            },
+            {
+              "id": "b",
+              "text": "Waiting uses processor resources."
+            },
+            {
+              "id": "c",
+              "text": "The status bit is checked only at system startup."
+            },
+            {
+              "id": "d",
+              "text": "The device can no longer reach the processor."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Polling can respond quickly, but the repeated checks use processor resources while waiting for completion.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Kommunikation und Synchronisation · Folie 38"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "I/O Programming: Polling, Interrupts, and DMA"
+          ]
+        },
+        {
+          "id": "era-28-l2-q06",
+          "type": "single",
+          "prompt": "A device performs an I/O operation on its own and reports completion by interrupt. What can the processor do during the operation?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Continue working until the interrupt arrives"
+            },
+            {
+              "id": "b",
+              "text": "Perform the I/O operation without the device"
+            },
+            {
+              "id": "c",
+              "text": "Check only the status bit in a tight loop"
+            },
+            {
+              "id": "d",
+              "text": "Lock main memory against accesses"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "With interrupt-driven I/O, the device operates independently. The processor can do other work until it is notified that the operation has completed.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Kommunikation und Synchronisation · Folie 38"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "I/O Programming: Polling, Interrupts, and DMA"
+          ]
+        },
+        {
+          "id": "era-28-l2-q07",
+          "type": "diagram",
+          "prompt": "Which statement about the data path in this DMA transfer is correct?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  Core[\"Core\"] -->|Descriptor| DMA[\"DMA engine\"]\n  DMA -.->|controls| Mem2[\"Mem 2\"]\n  Mem2 -->|Data| Mem1[\"Mem 1\"]\n  DMA -.->|controls| Mem1",
+            "caption": "The DMA engine controls a transfer between memory regions"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The core copies each data word from Mem 2 to Mem 1."
+            },
+            {
+              "id": "b",
+              "text": "The DMA engine first sends all data to the instruction register."
+            },
+            {
+              "id": "c",
+              "text": "Mem 1 writes the descriptor to the core and starts the transfer."
+            },
+            {
+              "id": "d",
+              "text": "The core passes a descriptor; the DMA engine controls the direct transfer from Mem 2 to Mem 1."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The core passes the descriptor and starts the transfer. The DMA engine then controls the transfer directly between the memory regions.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "DMA-Operation · Folie 39"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "I/O Programming: Polling, Interrupts, and DMA"
+          ]
+        },
+        {
+          "id": "era-28-l2-q08",
+          "type": "single",
+          "prompt": "A RAID system should distribute parity across multiple disks rather than use a dedicated parity disk. Which RAID level fits this requirement?",
+          "options": [
+            {
+              "id": "a",
+              "text": "RAID 3"
+            },
+            {
+              "id": "b",
+              "text": "RAID 5"
+            },
+            {
+              "id": "c",
+              "text": "RAID 1"
+            },
+            {
+              "id": "d",
+              "text": "RAID 0"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "RAID 5 distributes data and parity across the same disks. RAID 3 uses a dedicated parity disk.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "RAID · Folien 48–49"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "RAID"
+          ]
+        },
+        {
+          "id": "era-28-l2-q09",
+          "type": "calc",
+          "prompt": "The flying height of a hard disk head is $0{,}0038\\,\\mu\\mathrm{m}$; a dust particle is $10\\,\\mu\\mathrm{m}$ across. Approximately how many times does the flying height fit into the particle size?",
+          "options": [
+            {
+              "id": "a",
+              "text": "263 times"
+            },
+            {
+              "id": "b",
+              "text": "26,316 times"
+            },
+            {
+              "id": "c",
+              "text": "2,632 times"
+            },
+            {
+              "id": "d",
+              "text": "3.8 times"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The ratio is approximately $10/0{,}0038\\approx2632$. This order of magnitude shows how small the head's flying height is.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Aufbau einer Festplatte · Folien 44–46"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Secondary Storage and Hard Disks"
+          ]
+        },
+        {
+          "id": "era-28-l2-q10",
+          "type": "single",
+          "prompt": "A cluster network is built as a multilevel tree with additional parallel links toward the upper levels. Which topology is described?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Torus"
+            },
+            {
+              "id": "b",
+              "text": "Fat tree"
+            },
+            {
+              "id": "c",
+              "text": "Dragonfly"
+            },
+            {
+              "id": "d",
+              "text": "Hypercube"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "In a fat tree, end nodes connect at the bottom of a multilevel tree; more parallel connections are shown at the higher levels.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Netzwerktopologien · Folie 32"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Network Topologies and HPC Clusters"
+          ]
+        },
+        {
+          "id": "era-28-l2-q11",
+          "type": "calc",
+          "prompt": "For a backup comparison, an HDD backup time of 24 hours and an SSD backup time of 6 hours are assumed. How many times as long does the HDD backup take?",
+          "options": [
+            {
+              "id": "a",
+              "text": "6 times"
+            },
+            {
+              "id": "b",
+              "text": "3 times"
+            },
+            {
+              "id": "c",
+              "text": "4 times"
+            },
+            {
+              "id": "d",
+              "text": "5 times"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The quotient is $24/6=4$. Given the assumed times, the HDD backup takes four times as long.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "SSD und HDD im Vergleich · Folie 55"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SSDs, NAND, and Wear Leveling"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-28-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Explore Further",
+      "questions": [
+        {
+          "id": "era-28-l3-q01",
+          "type": "multi",
+          "prompt": "Why does magnetic recording use special encodings? Select all the correct statements. More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The encoding can ensure enough changes in direction independently of the payload data."
+            },
+            {
+              "id": "b",
+              "text": "Long sequences of identical bits may lack transitions that help identify bit boundaries."
+            },
+            {
+              "id": "c",
+              "text": "The encoding makes check bits for error detection unnecessary."
+            },
+            {
+              "id": "d",
+              "text": "During reading, a signal is produced only when the direction of magnetization changes."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "A read signal is produced at changes in magnetization. Encodings ensure enough transitions during long sequences of identical bits; check bits are still used for error detection.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Magnetische Aufzeichnung · Folien 42–43"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Secondary Storage and Hard Disks"
+          ]
+        },
+        {
+          "id": "era-28-l3-q02",
+          "type": "truefalse",
+          "prompt": "RAID 0 provides redundancy because data is distributed across multiple hard disks.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "RAID 0 stripes data but has no redundancy in the arrangement described. Distribution alone does not provide a copy or parity.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "RAID · Folien 48–49"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "RAID"
+          ]
+        },
+        {
+          "id": "era-28-l3-q03",
+          "type": "single",
+          "prompt": "A device is located at specific physical addresses in the shared memory address space. What additional property of memory-mapped I/O does this make possible?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The device must store its data as RAID parity."
+            },
+            {
+              "id": "b",
+              "text": "Virtual memory management can control the accesses."
+            },
+            {
+              "id": "c",
+              "text": "The device needs a separate I/O bus and special I/O instructions."
+            },
+            {
+              "id": "d",
+              "text": "Access is possible only through a serial interface."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Memory-mapped I/O uses addresses in the shared address space. Virtual memory management can control accesses to these addresses.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Einbindung von E/A-Geräten · Folie 37"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Ported I/O and Memory-Mapped I/O"
+          ]
+        },
+        {
+          "id": "era-28-l3-q04",
+          "type": "diagram",
+          "prompt": "Which statement correctly describes the possible connections shown?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n  subgraph K[\"Core system\"]\n    CPU[\"CPU\"] --- Cache[\"Caches\"] --- RAM[\"Main memory\"]\n    ACC1[\"ACC at CPU\"] --- CPU\n  end\n  K --- Bridge[\"Host bridge\"]\n  Bridge --- PCIe[\"PCI Express\"]\n  PCIe --- NIC[\"NIC\"]\n  NIC --- Netz[\"Network\"]\n  RAM --- ACC2[\"ACC at memory\"]",
+            "caption": "Possible connections close to the CPU and through PCIe"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The NIC connects to the core system through PCI Express and the host bridge; an ACC can be close to the CPU, either at the CPU or at the memory."
+            },
+            {
+              "id": "b",
+              "text": "The diagram rules out accelerators close to the CPU."
+            },
+            {
+              "id": "c",
+              "text": "The ACC must connect through PCI Express and the host bridge; the NIC is attached directly to the cache."
+            },
+            {
+              "id": "d",
+              "text": "The NIC is attached directly to main memory; the ACC can only be on the network."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The diagram shows two positions for the accelerator close to the CPU. The NIC, by contrast, connects to the core system through PCI Express and the host bridge.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "CPU-nahe Verbindungen · Folie 25"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Specialized Hardware and Accelerator Connectivity",
+            "Internal Buses, Chipsets, and Bridges"
+          ]
+        },
+        {
+          "id": "era-28-l3-q05",
+          "type": "multi",
+          "prompt": "An active network adapter handles part of the network processing. Select all the consequences that fit. More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "The network adapter becomes more complex."
+            },
+            {
+              "id": "b",
+              "text": "As a result, the adapter must become a passive switch."
+            },
+            {
+              "id": "c",
+              "text": "The computation is removed from the system entirely."
+            },
+            {
+              "id": "d",
+              "text": "The CPU's workload can be reduced."
+            }
+          ],
+          "correct": [
+            "a",
+            "d"
+          ],
+          "explanation": "With offloading, an active adapter handles part of the work. This reduces the CPU's workload but increases the adapter's complexity.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "InfiniBand · Folie 30"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Ethernet and InfiniBand"
+          ]
+        },
+        {
+          "id": "era-28-l3-q06",
+          "type": "single",
+          "prompt": "Why does wear leveling help extend the lifespan of a NAND SSD?",
+          "options": [
+            {
+              "id": "a",
+              "text": "It prevents data from being read in blocks."
+            },
+            {
+              "id": "b",
+              "text": "It mirrors every block to a separate HDD."
+            },
+            {
+              "id": "c",
+              "text": "It distributes erase operations as widely as possible across the blocks."
+            },
+            {
+              "id": "d",
+              "text": "It converts NAND flash into volatile SRAM."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "NAND blocks can be erased only a limited number of times. Distributing erase operations prevents a single block from reaching its erase limit early.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "NAND-SSDs: Blockzugriff und Verschleiß · Folie 57"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "SSDs, NAND, and Wear Leveling"
+          ]
+        },
+        {
+          "id": "era-28-l3-q07",
+          "type": "cloze",
+          "prompt": "SuperMUC-NG uses a pruned fat tree with an ___ network.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Omni-Path"
+            },
+            {
+              "id": "b",
+              "text": "SATA"
+            },
+            {
+              "id": "c",
+              "text": "USB"
+            },
+            {
+              "id": "d",
+              "text": "Ethernet"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The network topology described for SuperMUC-NG is a pruned fat tree with Omni-Path.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "SuperMUC-NG am LRZ · Folie 33"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Network Topologies and HPC Clusters"
+          ]
+        },
+        {
+          "id": "era-28-l3-q08",
+          "type": "single",
+          "prompt": "A 2D torus connects grid nodes to their neighbors and also connects opposite edges. What do the additional edges do?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Each group is connected to exactly one other group."
+            },
+            {
+              "id": "b",
+              "text": "Each row and column closes into a ring."
+            },
+            {
+              "id": "c",
+              "text": "The nodes form a tree with no back edges."
+            },
+            {
+              "id": "d",
+              "text": "All nodes connect directly to a central switch."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "In a 2D torus, wraparound connections join the opposite edges of every grid row and column.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Netzwerktopologien · Folie 32"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Network Topologies and HPC Clusters"
+          ]
+        },
+        {
+          "id": "era-28-l3-q09",
+          "type": "truefalse",
+          "prompt": "In switched Ethernet, each device usually has its own connection to the central switch; the physical topology is a star.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "In today's typical switched network, each device connects point to point to the central switch, resulting in a star physical topology.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Ethernet · Folien 28–29"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Ethernet and InfiniBand"
+          ]
+        },
+        {
+          "id": "era-28-l3-q10",
+          "type": "multi",
+          "prompt": "Which statements correctly distinguish polling, interrupts, and DMA? Select all the correct statements. More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Polling repeatedly checks a status bit and can use processor resources."
+            },
+            {
+              "id": "b",
+              "text": "Polling transfers data without checking or involving the processor."
+            },
+            {
+              "id": "c",
+              "text": "DMA can control a direct data transfer between memory regions."
+            },
+            {
+              "id": "d",
+              "text": "With interrupt-driven I/O, the processor can continue working while the device operation is in progress."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Polling ties up the processor with status checks, interrupts report completion later, and DMA can control the data transfer independently.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Kommunikation und Synchronisation · Folie 38"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "I/O Programming: Polling, Interrupts, and DMA"
+          ]
+        },
+        {
+          "id": "era-28-l3-q11",
+          "type": "single",
+          "prompt": "A network architecture has short connections within groups and long connections between groups. Which topology fits this description?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Dragonfly"
+            },
+            {
+              "id": "b",
+              "text": "Hypercube"
+            },
+            {
+              "id": "c",
+              "text": "Torus"
+            },
+            {
+              "id": "d",
+              "text": "Fat tree"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "In Dragonfly, the groups are arranged in a ring. Short edges connect elements within groups, while long edges connect the groups to one another.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Netzwerktopologien · Folie 32"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Network Topologies and HPC Clusters"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-28-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-28-l4-q01",
+          "type": "diagram",
+          "prompt": "Which description fits the diagram with the red ON-CHIP boundary?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  subgraph CHIP[\"ON CHIP\"]\n    CM[\"Caches and MMU\"]\n    LW[\"Control unit\"]\n    RW[\"Arithmetic unit\"]\n    CM --- LW\n    LW --- RW\n  end\n  HS[\"Main memory\"]\n  EA[\"I/O unit\"]\n  P[\"I/O devices\"]\n  RW <--> HS\n  RW <--> EA\n  EA <--> P\n  EA --- B[\"External buses\"]",
+            "caption": "Simplified overall diagram with the ON-CHIP area; the boundary cuts through the I/O unit box"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The network card is inside the CPU and connected directly to the instruction register."
+            },
+            {
+              "id": "b",
+              "text": "Main memory, devices, and buses are entirely inside the boundary; the CPU and I/O unit are outside."
+            },
+            {
+              "id": "c",
+              "text": "The I/O unit replaces the connection between the arithmetic unit and the devices."
+            },
+            {
+              "id": "d",
+              "text": "The caches, MMU, control unit, and arithmetic unit are inside; the I/O unit lies at the boundary and connects the arithmetic unit to devices."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The ON-CHIP boundary encloses the caches and MMU, as well as the control and arithmetic units, and cuts through the I/O unit's box. Devices, memory, and buses are outside.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Das E/A-Werk im Gesamtschema · Folien 58–59"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "I/O unit in the von Neumann model",
+            "Internal Buses, Chipsets, and Bridges"
+          ]
+        },
+        {
+          "id": "era-28-l4-q02",
+          "type": "single",
+          "prompt": "A device is connected through memory-mapped I/O at specific physical addresses. The software accesses it through virtual addresses. Which statement correctly combines the device interface with memory management?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The MMU can translate virtual addresses into physical addresses and thereby control access to the device address."
+            },
+            {
+              "id": "b",
+              "text": "The MMU converts memory-mapped I/O into a separate I/O address space with special instructions."
+            },
+            {
+              "id": "c",
+              "text": "Memory-mapped I/O can be accessed only with an interrupt."
+            },
+            {
+              "id": "d",
+              "text": "A virtual address becomes the device address directly on every access, without translation."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Memory-mapped I/O uses device addresses in the shared address space. The MMU translates virtual addresses into physical addresses and can control access.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO12.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Ported I/O and Memory-Mapped I/O",
+            "I/O unit in the von Neumann model"
+          ]
+        },
+        {
+          "id": "era-28-l4-q03",
+          "type": "multi",
+          "prompt": "An HPC system uses GPUs that execute many threads under the SIMT model. For connectivity, PCI cards are relatively far from the CPU in the data path and have drawbacks in coherence and data transfer costs. CPU-near approaches can reduce these drawbacks, but are expensive and pose portability problems. Which statements fit? Select all the correct statements.",
+          "options": [
+            {
+              "id": "a",
+              "text": "CPU-near connections can reduce data transfer drawbacks, but come with costs and portability problems."
+            },
+            {
+              "id": "b",
+              "text": "A PCIe card automatically guarantees coherent memory with the CPU."
+            },
+            {
+              "id": "c",
+              "text": "A GPU provides substantial parallelism."
+            },
+            {
+              "id": "d",
+              "text": "A PCI card is relatively far from the CPU in the data path."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "GPUs provide substantial parallelism. According to the lecture notes, PCI cards are farther from the CPU and have drawbacks in coherence and transfer costs; CPU-near approaches bring their own costs and portability problems.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Spezialisierte Hardware und ihre Anbindung · Folien 21–25"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Specialized Hardware and Accelerator Connectivity"
+          ]
+        },
+        {
+          "id": "era-28-l4-q04",
+          "type": "single",
+          "prompt": "In an HPC cluster, each node has its own operating system instance and no shared resources. Programs explicitly exchange data through messages. Which interface is commonly used for this?",
+          "options": [
+            {
+              "id": "a",
+              "text": "MPI with Send and Recv operations"
+            },
+            {
+              "id": "b",
+              "text": "Shared registers in the CPU"
+            },
+            {
+              "id": "c",
+              "text": "Direct access to the same main memory"
+            },
+            {
+              "id": "d",
+              "text": "Polling a shared I/O status bit exclusively"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "In a shared-nothing architecture, the nodes are independent. Programs explicitly exchange data through messages; MPI provides operations such as Send and Recv for this purpose.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Paralleles Programmieren in HPC-Clustern · Folie 34"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Network Topologies and HPC Clusters"
+          ]
+        },
+        {
+          "id": "era-28-l4-q05",
+          "type": "single",
+          "prompt": "A computer needs to perform a large memory transfer while the processor continues working. Which combination is the best fit?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Have the processor check every Byte by polling"
+            },
+            {
+              "id": "b",
+              "text": "Write the transfer into an instruction register and leave it there"
+            },
+            {
+              "id": "c",
+              "text": "Pass a DMA descriptor to the controller and let the DMA engine control the transfer"
+            },
+            {
+              "id": "d",
+              "text": "Use a parity disk as an intermediate register"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The processor can set up a DMA descriptor and start the transfer. The processor and DMA controller then continue working independently.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "DMA-Operation · Folie 39"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "I/O Programming: Polling, Interrupts, and DMA"
+          ]
+        },
+        {
+          "id": "era-28-l4-q06",
+          "type": "multi",
+          "prompt": "Which statements correctly distinguish wear leveling and RAID? Select all the correct statements. More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Wear leveling distributes erase operations across NAND blocks."
+            },
+            {
+              "id": "b",
+              "text": "Wear leveling replaces the parity of a RAID system."
+            },
+            {
+              "id": "c",
+              "text": "RAID 0 automatically provides redundancy through striping."
+            },
+            {
+              "id": "d",
+              "text": "RAID 1 mirrors data across multiple disks."
+            }
+          ],
+          "correct": [
+            "a",
+            "d"
+          ],
+          "explanation": "Wear leveling distributes erase operations to spread wear more evenly across NAND blocks. RAID 1 provides redundancy through mirroring; RAID 0 does not.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "NAND-SSDs: Blockzugriff und Verschleiß · Folie 57"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "SSDs, NAND, and Wear Leveling",
+            "RAID"
+          ]
+        },
+        {
+          "id": "era-28-l4-q07",
+          "type": "single",
+          "prompt": "In a two-processor system, each CPU has its own DDR4 channels and PCIe connection. The CPUs are connected by QPI; the C612 chipset is shown connected directly only to CPU 1. What follows from this?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Each CPU has its own memory and PCIe connections; the direct DMI connection to the C612 is shown for CPU 1."
+            },
+            {
+              "id": "b",
+              "text": "Only CPU 2 has memory channels; the CPUs are connected directly by SATA."
+            },
+            {
+              "id": "c",
+              "text": "The CPUs are connected by USB; PCIe comes only from the chipset."
+            },
+            {
+              "id": "d",
+              "text": "The C612 replaces both CPUs and provides all main memory."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "In the system shown, each Xeon CPU has four of its own DDR4 channels and its own PCIe 3.0 connection. The CPUs are connected by QPI; DMI to the C612 is shown only on CPU 1.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Zwei CPU-Sockel mit Intel Xeon und C612 · Folie 20"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Internal Buses, Chipsets, and Bridges",
+            "PCI Express and Lanes"
+          ]
+        },
+        {
+          "id": "era-28-l4-q08",
+          "type": "multi",
+          "prompt": "Which statements fit the described design of a hard disk with multiple platter surfaces? Select all the correct statements. More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "A sector is the set of all tracks at the same radius in the platter stack."
+            },
+            {
+              "id": "b",
+              "text": "An arm moves the heads together to a different radius."
+            },
+            {
+              "id": "c",
+              "text": "A sector is a section of a track."
+            },
+            {
+              "id": "d",
+              "text": "A cylinder includes tracks at the same radius on different surfaces."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "The heads move together, a cylinder groups tracks at the same radius, and a track is divided into sectors. Option d reverses the meanings of sector and cylinder.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Aufbau einer Festplatte · Folien 44–46"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Secondary Storage and Hard Disks"
+          ]
+        },
+        {
+          "id": "era-28-l4-q09",
+          "type": "multi",
+          "prompt": "A data center is comparing Ethernet and InfiniBand for cluster connections. Which statements fit the described properties? Select all the correct statements. More than one answer may be correct.",
+          "options": [
+            {
+              "id": "a",
+              "text": "In the model described, InfiniBand requires a shared bus for all devices."
+            },
+            {
+              "id": "b",
+              "text": "InfiniBand is a switched network for storage and computing networks."
+            },
+            {
+              "id": "c",
+              "text": "Ethernet is widely available and is typically used with TCP/IP."
+            },
+            {
+              "id": "d",
+              "text": "Processing in the Ethernet software stack can be costly."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Ethernet is widely available and compatible, but processing in the software stack can be costly. InfiniBand is described as a switched network for storage and computing networks.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Ethernet · Folien 28–29"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Ethernet and InfiniBand",
+            "Network Topologies and HPC Clusters"
+          ]
+        },
+        {
+          "id": "era-28-l4-q10",
+          "type": "single",
+          "prompt": "A team wants frequent random accesses and a shorter backup time. In comparison, the SSD achieves at least 6,000 random I/O operations per second and takes about 6 hours for the backup; the HDD achieves up to 400 operations per second and takes up to 20–24 hours. Which choice fits these goals?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Both are equally fast for these goals according to the numbers"
+            },
+            {
+              "id": "b",
+              "text": "HDD, because its access time is lower in the comparison"
+            },
+            {
+              "id": "c",
+              "text": "HDD, because it achieves at least 6,000 random operations per second"
+            },
+            {
+              "id": "d",
+              "text": "SSD, because its stated random access performance is higher and its backup time is shorter"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The stated values favor the SSD: at least 6,000 rather than at most 400 random operations per second, and about 6 rather than up to 20–24 hours for the backup.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "SSD und HDD im Vergleich · Folie 55"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "SSDs, NAND, and Wear Leveling",
+            "Secondary Storage and Hard Disks"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-28-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "In Practice: Technology Around You",
+      "questions": [
+        {
+          "id": "era-28-l5-q01",
+          "type": "single",
+          "prompt": "A network card is controlled by a driver that uses ordinary read and write instructions to access specific addresses. These addresses are in the same address space as main memory. Which concept is this?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ported I/O"
+            },
+            {
+              "id": "b",
+              "text": "DMA"
+            },
+            {
+              "id": "c",
+              "text": "Polling"
+            },
+            {
+              "id": "d",
+              "text": "Memory-mapped I/O"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "With memory-mapped I/O, device addresses are in the shared address space, and the driver uses ordinary read and write accesses. Ported I/O would have its own I/O address space and special instructions.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Einbindung von E/A-Geräten · Folie 37"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Memory-Mapped I/O",
+            "Ported I/O"
+          ]
+        },
+        {
+          "id": "era-28-l5-q02",
+          "type": "single",
+          "prompt": "You send a document to a printer. While the printer is working, your processor continues working on another task. When the printer is finished, it notifies the processor. Which I/O method does this describe?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Polling"
+            },
+            {
+              "id": "b",
+              "text": "RAID 1"
+            },
+            {
+              "id": "c",
+              "text": "Interrupt-driven I/O"
+            },
+            {
+              "id": "d",
+              "text": "Ported I/O"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "With interrupt-driven I/O, the processor continues working while the device operation is in progress and is notified when it completes. With polling, it would repeatedly check a status bit.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Kommunikation und Synchronisation · Folie 38"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Interrupts",
+            "Polling"
+          ]
+        },
+        {
+          "id": "era-28-l5-q03",
+          "type": "estimate",
+          "prompt": "In this calculation, a magnetic tape drive transfers data at a constant rate of $120\\,\\text{MB/s}$. How many seconds does it take to back up $600\\,000\\,\\text{MB}$?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 2000,
+            "max": 9000,
+            "step": 20,
+            "answer": 5000,
+            "tolerance": 0,
+            "unit": "s",
+            "scale": "linear"
+          },
+          "explanation": "Time is the amount of data divided by the transfer rate: $600\\,000\\,\\text{MB} / 120\\,\\text{MB/s} = 5\\,000\\,\\text{s}$. This is the duration of the assumed sequential transfer.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Magnetband-Backup · Folien 51–52"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Magnetic Tape Backup",
+            "Transfer Rate"
+          ]
+        },
+        {
+          "id": "era-28-l5-q04",
+          "type": "single",
+          "prompt": "A camera card needs to transfer video data directly to a RAM region. The processor gives the transfer device the start address and length, then continues computing while the data is copied. Which concept fits?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Memory-mapped I/O"
+            },
+            {
+              "id": "b",
+              "text": "Polling"
+            },
+            {
+              "id": "c",
+              "text": "DMA"
+            },
+            {
+              "id": "d",
+              "text": "RAID 0"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "DMA lets a DMA engine transfer data directly between a device and memory after the processor starts the transfer. This means the processor does not have to copy each piece of data itself.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "DMA-Operation · Folie 39"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "DMA",
+            "I/O Programming"
+          ]
+        },
+        {
+          "id": "era-28-l5-q05",
+          "type": "single",
+          "prompt": "In your shared-apartment network, each laptop and TV is connected by its own cable to a central Ethernet switch. What physical topology does this create?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Star"
+            },
+            {
+              "id": "b",
+              "text": "Torus"
+            },
+            {
+              "id": "c",
+              "text": "Ring"
+            },
+            {
+              "id": "d",
+              "text": "Bus"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "In switched Ethernet, each device has its own connection to the central switch. This physical arrangement is a star.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Ethernet · Folien 28–29"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Ethernet",
+            "Network Topologies"
+          ]
+        },
+        {
+          "id": "era-28-l5-q06",
+          "type": "estimate",
+          "prompt": "A hypothetical supercomputer has $18$ Thin Islands with $516$ nodes each. How many Thin Nodes is that in total?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 9000,
+            "max": 9400,
+            "step": 1,
+            "answer": 9288,
+            "tolerance": 0,
+            "unit": "Nodes",
+            "scale": "linear"
+          },
+          "explanation": "There are $516$ nodes per island. Multiplying by $18$ islands gives $18 \\times 516 = 9\\,288$ Thin Nodes.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "InfiniBand im SuperMUC am LRZ · Folie 31"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "HPC Clusters",
+            "Network Topologies"
+          ]
+        },
+        {
+          "id": "era-28-l5-q07",
+          "type": "single",
+          "prompt": "A small NAS has two hard disks. Each disk holds a complete, identical copy of all the data. Which RAID level describes this mirroring?",
+          "options": [
+            {
+              "id": "a",
+              "text": "RAID 3"
+            },
+            {
+              "id": "b",
+              "text": "RAID 5"
+            },
+            {
+              "id": "c",
+              "text": "RAID 0"
+            },
+            {
+              "id": "d",
+              "text": "RAID 1"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "RAID 1 mirrors the data: both disks contain the same blocks. RAID 0 distributes data without redundancy; RAID 3 and RAID 5 use parity.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "RAID · Folien 48–49"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "RAID",
+            "Redundancy"
+          ]
+        },
+        {
+          "id": "era-28-l5-q08",
+          "type": "estimate",
+          "prompt": "In a simplified model, the distance between a hard disk head and the surface is $0{,}0038\\,\\mu\\text{m}$. A dust particle being considered is $10\\,\\mu\\text{m}$ across. Approximately how many times larger is the particle than the distance?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 100,
+            "max": 10000,
+            "step": 1,
+            "answer": 2632,
+            "tolerance": 300,
+            "unit": "×",
+            "scale": "log"
+          },
+          "explanation": "Divide the particle size by the distance: $10 / 0{,}0038 \\approx 2\\,632$. In this model, the particle is therefore about 2,600 times larger than the distance.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Aufbau einer Festplatte · Folien 44–46"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hard Disks",
+            "Magnetic Recording"
+          ]
+        },
+        {
+          "id": "era-28-l5-q09",
+          "type": "single",
+          "prompt": "A smartphone often stores frequently changed data on an SSD. The controller distributes erase operations across many flash blocks so that the same blocks do not always wear out first. What is this technique called?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Offloading"
+            },
+            {
+              "id": "b",
+              "text": "Striping"
+            },
+            {
+              "id": "c",
+              "text": "Wear leveling"
+            },
+            {
+              "id": "d",
+              "text": "Polling"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Wear leveling distributes erase operations across NAND blocks and can thereby extend an SSD's lifespan. It is a controller technique for managing flash memory wear.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "NAND-SSDs: Blockzugriff und Verschleiß · Folie 57"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wear Leveling",
+            "NAND Flash",
+            "SSDs"
+          ]
+        },
+        {
+          "id": "era-28-l5-q10",
+          "type": "single",
+          "prompt": "In an HPC data center, an InfiniBand network adapter handles some communication work itself. This reduces the CPU's workload but makes the adapter more complex. What is this shifting of work called?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Offloading"
+            },
+            {
+              "id": "b",
+              "text": "Wear leveling"
+            },
+            {
+              "id": "c",
+              "text": "Mirroring"
+            },
+            {
+              "id": "d",
+              "text": "Polling"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "With offloading, the active network adapter handles some of the work that the CPU would otherwise have to do. In this unit, the concept connects InfiniBand networks with specialized hardware.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "InfiniBand · Folie 30"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "InfiniBand",
+            "Offloading",
+            "Specialized Hardware"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,611 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-28",
+  "module": "ERA",
+  "unitNumber": 28,
+  "unitTitle": "I/O and Memory Interfacing",
+  "sourceSha": "5cea9c3b5b6278dea334d6b5fc061a1b50996d0aa18f09b0d27cde1ab7ac7515",
+  "overview": "This unit places the I/O unit in the von Neumann model and describes device connections, internal interconnects, accelerators, and computer networks. It compares port I/O with memory-mapped I/O, as well as polling, interrupts, and DMA. For persistent storage, it covers magnetic drives, RAID, magnetic tape, NV-RAM, and flash memory, including SSDs and wear leveling.",
+  "entries": [
+    {
+      "id": "era-28-k01",
+      "term": "I/O unit (Eingabe-/Ausgabewerk, E/A-Werk)",
+      "kind": "definition",
+      "short": "The I/O unit connects the computer to I/O devices and exchanges data with the arithmetic unit.",
+      "explanation": "In the von Neumann model (Von-Neumann-Modell), the I/O unit connects the computer to devices for input, output, and peripheral functions. It exchanges data with the arithmetic unit and mediates connections to devices. Device connections and interfaces specify how this exchange is implemented.",
+      "example": "When a key is pressed, data reaches the arithmetic unit through the device connection and the I/O unit.",
+      "pitfalls": [
+        "The I/O unit is neither the arithmetic unit nor main memory."
+      ],
+      "related": [
+        "Von Neumann model",
+        "I/O tasks and device connections (E/A-Aufgaben und Geräteanschlüsse)",
+        "Port I/O and memory-mapped I/O (Ported I/O und Memory Mapped I/O)"
+      ],
+      "heading": "Das E/A-Werk im Von-Neumann-Modell · Folien 1–2"
+    },
+    {
+      "id": "era-28-k02",
+      "term": "Extensions to the basic von Neumann model (Erweiterungen des Von-Neumann-Grundmodells)",
+      "kind": "concept",
+      "short": "Pipelines, multiple arithmetic units, SMT, and multiple cores extend the processor model.",
+      "explanation": "The extensions shown include multiple arithmetic units, out-of-order execution, SIMD, pipelines, simultaneous multithreading (SMT), and multiple cores. With SMT, multiple logical contexts control shared execution units within a core. Caches and the MMU are shown in the memory path between the CPU and main memory, while the I/O unit connects to devices.",
+      "example": "A multicore processor can contain multiple cores, each with its own control unit, while main memory and I/O connections lie outside the core boundaries.",
+      "pitfalls": [
+        "SMT provides multiple logical execution contexts; it does not mean that a core automatically has twice as many execution units."
+      ],
+      "related": [
+        "I/O unit (Eingabe-/Ausgabewerk, E/A-Werk)",
+        "Multicore and NUMA (Multicore und NUMA)",
+        "GPU and SIMT (GPU und SIMT)",
+        "Memory hierarchy (Speicherhierarchie)"
+      ],
+      "heading": "Erweiterungen des Grundmodells · Folien 3–9"
+    },
+    {
+      "id": "era-28-k03",
+      "term": "I/O tasks and device connections (E/A-Aufgaben und Geräteanschlüsse)",
+      "kind": "concept",
+      "short": "I/O enables interaction with people and other computers, as well as persistent storage.",
+      "explanation": "I/O encompasses input and output of information, communication with other computers, and persistent storage. Examples include keyboards and printers, network interfaces, hard drives, and non-volatile memory. Devices differ in factors such as operating speed, data-transfer method, and reliability.",
+      "example": "A keyboard provides input, a graphics card produces output, and a hard drive stores data persistently.",
+      "pitfalls": [
+        "Network communication is also I/O, even when no person interacts directly with the device."
+      ],
+      "related": [
+        "I/O unit (Eingabe-/Ausgabewerk, E/A-Werk)",
+        "Secondary storage (Hintergrundspeicher)",
+        "WAN, LAN, and SAN"
+      ],
+      "heading": "E/A-Aufgaben und Geräteanschlüsse · Folien 10–13"
+    },
+    {
+      "id": "era-28-k04",
+      "term": "Device connections and standardization (Geräteanschlüsse und Standardisierung)",
+      "kind": "concept",
+      "short": "Standards define common interfaces so that devices from different manufacturers can work together.",
+      "explanation": "Graphics, parallel, and serial connections were developed for different devices and transfer methods. A serial interface transmits bits one after another, whereas a parallel printer connection can transmit multiple bits at the same time. USB is a widely used serial standard for external devices and storage, and has replaced many older connections.",
+      "example": "A USB flash drive can be used with different computers that have a compatible USB port.",
+      "pitfalls": [
+        "A standardized connector alone does not guarantee that all devices support the same functions or transfer rates."
+      ],
+      "related": [
+        "I/O unit (Eingabe-/Ausgabewerk, E/A-Werk)",
+        "Internal buses (ISA and PCI) (Interne Busse)",
+        "PCI Express (PCIe) and lanes (PCI Express (PCIe) und Lanes)"
+      ],
+      "heading": "E/A-Aufgaben und Geräteanschlüsse · Folien 10–13"
+    },
+    {
+      "id": "era-28-k05",
+      "term": "Internal buses (ISA and PCI) (Interne Busse)",
+      "kind": "definition",
+      "short": "Internal bus standards connect computer components and expansion cards through defined interfaces.",
+      "explanation": "ISA (Industry Standard Architecture) was initially used in PCs with an 8-bit width and later with a 16-bit width. PCI (Peripheral Component Interconnect) was introduced in 1991, initially with a 32-bit width and later also with a 64-bit width. The standardized slots made it possible to install compatible expansion cards from different manufacturers.",
+      "example": "A compatible PCI network card connects to the motherboard through a PCI slot.",
+      "pitfalls": [
+        "PCI and PCI Express are different interconnect technologies; PCIe uses serial lanes instead of the traditional PCI bus."
+      ],
+      "related": [
+        "Chipset, host bridge, and bridges (Chipsatz, Hostbridge und Bridges)",
+        "PCI Express (PCIe) and lanes",
+        "Device connections and standardization"
+      ],
+      "heading": "Interne Busse, Chipsatz und Hostbridge · Folien 14–18"
+    },
+    {
+      "id": "era-28-k06",
+      "term": "Chipset, host bridge, and bridges (Chipsatz, Hostbridge und Bridges)",
+      "kind": "definition",
+      "short": "Chipsets and bridges mediate connections among the CPU, memory, and other device interfaces.",
+      "explanation": "In traditional PC diagrams, the northbridge connects the CPU, RAM, and southbridge; the southbridge connects additional devices and interfaces. The host bridge connects the CPU-side section to the PCI or PCIe section. Bridges connect sections with different bus interfaces, and in modern systems, northbridge functions are often integrated into the CPU package.",
+      "example": "In a diagram of an older PC, the path from the CPU to USB devices passes through the northbridge and southbridge.",
+      "pitfalls": [
+        "Northbridge and southbridge refer to a traditional chipset layout; modern systems do not necessarily have two separate chips for these functions."
+      ],
+      "related": [
+        "Internal buses (ISA and PCI)",
+        "PCI Express (PCIe) and lanes",
+        "Modern CPU–chipset interconnect (Moderne CPU-Chipsatz-Anbindung)"
+      ],
+      "heading": "Interne Busse, Chipsatz und Hostbridge · Folien 14–18"
+    },
+    {
+      "id": "era-28-k07",
+      "term": "PCI Express (PCIe) and lanes (PCI Express (PCIe) und Lanes)",
+      "kind": "definition",
+      "short": "PCIe is a high-speed serial interconnect whose bandwidth increases with the number of lanes.",
+      "explanation": "A PCIe lane is a bidirectional serial connection between components. Multiple lanes can be combined to provide a wider connection. The notation ×16 denotes a connection with 16 lanes. The PCIe 6.0 figure in the notes, up to 256 GB/s at ×16, is an aggregate rate in both directions.",
+      "example": "A graphics card with PCIe ×16 is connected via 16 lanes.",
+      "pitfalls": [
+        "×16 denotes the number of lanes, not the number of slots or devices.",
+        "An aggregate bidirectional data rate is not the data rate in just one direction."
+      ],
+      "related": [
+        "Internal buses (ISA and PCI)",
+        "Chipset, host bridge, and bridges",
+        "Modern CPU–chipset interconnect"
+      ],
+      "heading": "Interne Busse, Chipsatz und Hostbridge · Folien 14–18"
+    },
+    {
+      "id": "era-28-k08",
+      "term": "Modern CPU–chipset interconnect (Moderne CPU-Chipsatz-Anbindung)",
+      "kind": "concept",
+      "short": "Modern systems connect memory and some PCIe devices directly to the CPU, with a separate connection to the chipset.",
+      "explanation": "In the systems shown, DDR memory channels and PCIe connections are connected directly to the CPU. A DMI connection links the chipset, which provides additional interfaces such as USB, SATA, and further PCIe connections. In a system with two CPU sockets, each CPU has its own memory channels and PCIe connections, and the CPUs communicate over QPI links.",
+      "example": "In the X99 system shown, DDR4 and PCIe graphics are connected directly to the CPU, while USB and SATA run through the X99 chipset.",
+      "pitfalls": [
+        "Not every PCIe connection in a system leads directly to the CPU; some are provided through the chipset.",
+        "The CPU connections labeled PCIe ports in the diagram are PCIe lanes."
+      ],
+      "related": [
+        "Chipset, host bridge, and bridges",
+        "PCI Express (PCIe) and lanes",
+        "Memory hierarchy"
+      ],
+      "heading": "Chipsätze und Bridges in modernen Systemen · Folien 19–20"
+    },
+    {
+      "id": "era-28-k09",
+      "term": "Cambrian Explosion of Architectures",
+      "kind": "concept",
+      "short": "Specialized computer architectures are becoming more diverse because general-purpose processors are not efficient for every task.",
+      "explanation": "With general-purpose processors, instruction decoding consumes energy and can limit performance; the data representation is also fixed. GPUs perform many similar computations in parallel, FPGAs can be reconfigured, and specialized hardware can accelerate AI or machine-learning tasks. This allows available transistors to be put to use for different requirements.",
+      "example": "A GPU can perform many similar data operations in parallel, while an FPGA can be reconfigured for a specific type of processing.",
+      "pitfalls": [
+        "Specialized hardware is not automatically faster or more efficient for every type of program."
+      ],
+      "related": [
+        "GPU and SIMT",
+        "Multicore and NUMA",
+        "Accelerator interconnect and CPU-proximal links (Beschleunigeranbindung und CPU-nahe Verbindungen)"
+      ],
+      "heading": "Spezialisierte Hardware und ihre Anbindung · Folien 21–25"
+    },
+    {
+      "id": "era-28-k10",
+      "term": "Accelerator interconnect and CPU-proximal links (Beschleunigeranbindung und CPU-nahe Verbindungen)",
+      "kind": "concept",
+      "short": "An accelerator's connection affects the cost and speed of data exchange with the CPU and memory.",
+      "explanation": "Accelerators can be PCIe expansion cards or integrated closer to the CPU and memory. A PCIe card is comparatively far from the CPU in the data path; transfers can be costly, and memory is not necessarily coherent by default. The notes list AMD Fusion, IBM CAPI, and NVLink as CPU-proximal or accelerator-specific approaches, as well as CXL as an emerging interconnect.",
+      "example": "A closer GPU connection can shorten data paths that would otherwise be needed with a more distant PCIe connection.",
+      "pitfalls": [
+        "A closer connection does not guarantee that all components use the same coherent memory."
+      ],
+      "related": [
+        "Cambrian Explosion of Architectures",
+        "PCI Express (PCIe) and lanes",
+        "Chipset, host bridge, and bridges",
+        "Cache coherence (Cachekohärenz)"
+      ],
+      "heading": "Spezialisierte Hardware und ihre Anbindung · Folien 21–25"
+    },
+    {
+      "id": "era-28-k11",
+      "term": "WAN, LAN, and SAN (WAN, LAN und SAN)",
+      "kind": "definition",
+      "short": "WAN, LAN, and SAN refer to networks for different distances and purposes.",
+      "explanation": "A WAN (Wide Area Network) connects computers over long distances, for example via the internet. A LAN (Local Area Network) connects devices within a geographically limited area, typically within an organization. Depending on the context, a SAN can mean a Storage Area Network for connecting storage or a System Area Network for connecting cluster nodes.",
+      "example": "A company building may use a LAN, while a data center may use a SAN to connect its servers.",
+      "pitfalls": [
+        "Depending on the context, SAN can mean “Storage Area Network” or “System Area Network.”"
+      ],
+      "related": [
+        "Ethernet",
+        "InfiniBand and offloading (InfiniBand und Offloading)",
+        "HPC clusters and message passing (MPI) (HPC-Cluster und Message Passing)"
+      ],
+      "heading": "Externe Anbindungen und Netzwerke · Folien 26–34"
+    },
+    {
+      "id": "era-28-k12",
+      "term": "Ethernet",
+      "kind": "definition",
+      "short": "Ethernet is a widely used family of network technologies for local and larger networks.",
+      "explanation": "In original Ethernet, multiple devices shared a common transmission medium with a physical and logical bus topology. In switched Ethernet networks, each device usually has its own point-to-point connection to a switch; the physical topology is a star. The term “Logical Bus” describes the shared logical LAN or broadcast domain, even though switches forward unicast traffic selectively. Ethernet is used at the physical and data link layers, often with TCP/IP above it.",
+      "example": "An office PC is connected to a central switch by an Ethernet cable.",
+      "pitfalls": [
+        "The physical star topology of a switched network is not the same as its logical LAN or broadcast structure."
+      ],
+      "related": [
+        "WAN, LAN, and SAN",
+        "Network topologies (Netzwerktopologien)",
+        "InfiniBand and offloading"
+      ],
+      "heading": "Externe Anbindungen und Netzwerke · Folien 26–34"
+    },
+    {
+      "id": "era-28-k13",
+      "term": "InfiniBand and offloading (InfiniBand und Offloading)",
+      "kind": "concept",
+      "short": "InfiniBand is a switched high-performance network for storage and computing networks that can offload communication work to adapters.",
+      "explanation": "InfiniBand is based on the VIA architecture and is used as a switched network for storage and computing networks. The HDR rate of 50 Gbit/s given on the slide is per lane; a port can combine multiple lanes. With offloading, an active network adapter handles some communication work, reducing the CPU's workload while making the adapter more complex.",
+      "example": "A network adapter can process parts of the message traffic between cluster nodes while the CPU performs other computations.",
+      "pitfalls": [
+        "Offloading does not eliminate data transfer; it moves part of the processing to the adapter.",
+        "A per-lane data rate must not be confused with the total port data rate."
+      ],
+      "related": [
+        "WAN, LAN, and SAN",
+        "HPC clusters and message passing (MPI)",
+        "Network topologies"
+      ],
+      "heading": "Externe Anbindungen und Netzwerke · Folien 26–34"
+    },
+    {
+      "id": "era-28-k14",
+      "term": "SuperMUC InfiniBand network (InfiniBand-Netz des SuperMUC)",
+      "kind": "concept",
+      "short": "SuperMUC uses a pruned fat-tree network that connects spine switches to compute and I/O islands.",
+      "explanation": "The InfiniBand network shown connects spine switches through the switches of the compute and I/O islands to nodes and servers. It includes fat islands, thin islands, and an I/O island. “Pruned” means that some connections are omitted compared with a full fat tree, reducing the number of cables and switch ports required, but some paths may have less redundancy or bandwidth.",
+      "example": "The spine switches shown connect the system's fat, thin, and I/O islands.",
+      "pitfalls": [
+        "The number of cables alone does not determine which individual connections are omitted compared with a full fat tree."
+      ],
+      "related": [
+        "InfiniBand and offloading",
+        "Network topologies",
+        "HPC clusters and message passing (MPI)"
+      ],
+      "heading": "Externe Anbindungen und Netzwerke · Folien 26–34"
+    },
+    {
+      "id": "era-28-k15",
+      "term": "Network topologies (Netzwerktopologien)",
+      "kind": "concept",
+      "short": "A network topology describes how nodes and connections are arranged in a network.",
+      "explanation": "A fat tree connects end nodes through multiple tree levels and provides more parallel connections at higher levels. A torus connects grid nodes to their neighbors and closes the edges with wraparound links. Dragonfly connects nodes within groups and links the groups to one another, while a hypercube is extended recursively across dimensions; the 4,5D designation for BG/Q refers to an implemented topology with additional or unevenly weighted connections, not a geometric half-dimension.",
+      "example": "In a two-dimensional torus, wraparound links close the nodes in each row and column into rings.",
+      "pitfalls": [
+        "A pruned fat tree omits connections from a full fat tree; the terms therefore do not describe identical networks.",
+        "A topological dimension describes connection structure, not necessarily a three-dimensional physical layout."
+      ],
+      "related": [
+        "Ethernet",
+        "InfiniBand and offloading",
+        "HPC clusters and message passing (MPI)"
+      ],
+      "heading": "Externe Anbindungen und Netzwerke · Folien 26–34"
+    },
+    {
+      "id": "era-28-k16",
+      "term": "Omni-Path",
+      "kind": "definition",
+      "short": "Omni-Path is a high-performance network technology used in SuperMUC-NG with a pruned fat-tree topology.",
+      "explanation": "According to the notes, SuperMUC-NG uses an Omni-Path network. Bundled cables run in trays above the rack rows and are routed from there to the racks. The topology describes the arrangement of connections, while Omni-Path identifies the network technology used.",
+      "example": "Cables for the Omni-Path network are routed from the trays above the racks to the individual racks.",
+      "pitfalls": [
+        "Omni-Path and InfiniBand are different network technologies."
+      ],
+      "related": [
+        "Network topologies",
+        "HPC clusters and message passing (MPI)",
+        "WAN, LAN, and SAN"
+      ],
+      "heading": "Externe Anbindungen und Netzwerke · Folien 26–34"
+    },
+    {
+      "id": "era-28-k17",
+      "term": "HPC clusters and message passing (MPI) (HPC-Cluster und Message Passing)",
+      "kind": "concept",
+      "short": "An HPC cluster consists of independent nodes that compute in parallel and explicitly exchange data as messages.",
+      "explanation": "Cluster nodes use a shared-nothing architecture: each node has its own resources and operating system and can run an independent program. Shared data must be transferred over the network as messages. MPI (Message Passing Interface) is a widely used standard for this communication and provides, among other things, send, receive, and collective operations, as well as group abstractions.",
+      "example": "One node uses MPI to send a computed part of a result to another node.",
+      "pitfalls": [
+        "Shared nothing describes the separation of resources between nodes; a single node can contain its own shared resources."
+      ],
+      "related": [
+        "WAN, LAN, and SAN",
+        "InfiniBand and offloading",
+        "Network topologies",
+        "Multicore and NUMA"
+      ],
+      "heading": "Externe Anbindungen und Netzwerke · Folien 26–34"
+    },
+    {
+      "id": "era-28-k18",
+      "term": "I/O software stack and requirements (E/A-Softwarestack und Anforderungen)",
+      "kind": "concept",
+      "short": "Applications typically access devices through the operating system, which mediates hardware details and device-specific work.",
+      "explanation": "The layered model comprises the user, application, operating system, and hardware. The operating system provides the application with a logical view of devices and handles device-specific operations and errors. An I/O system should process large amounts of data efficiently, overlap computation and I/O, and coordinate device access among users.",
+      "example": "An application writes a file through an operating system interface without controlling the electrical properties of the hard-drive connection.",
+      "pitfalls": [
+        "A device abstraction hides hardware details from the application, but the operating system still has to handle them."
+      ],
+      "related": [
+        "I/O unit (Eingabe-/Ausgabewerk, E/A-Werk)",
+        "Multi-user systems and modes (Mehrbenutzersysteme und Modi)",
+        "Secondary storage (Hintergrundspeicher)"
+      ],
+      "heading": "Programmierung von Ein-/Ausgabe · Folien 35–39"
+    },
+    {
+      "id": "era-28-k19",
+      "term": "Port I/O and memory-mapped I/O (Ported I/O und Memory Mapped I/O)",
+      "kind": "concept",
+      "short": "Port I/O uses a separate I/O address space, while memory-mapped I/O places device addresses in the memory address space.",
+      "explanation": "With port I/O, a program accesses devices in a separate I/O address space using special I/O instructions; the notes give x86 as an example. With memory-mapped I/O (MMIO), specific physical addresses refer to devices, and the processor uses ordinary reads and writes. Virtual memory management can control MMIO accesses, and MMIO is common in modern devices.",
+      "example": "A driver can write a control value to an MMIO address mapped to a device register.",
+      "pitfalls": [
+        "MMIO addresses do not necessarily refer to ordinary RAM; an access may target a device register."
+      ],
+      "related": [
+        "I/O software stack and requirements",
+        "Polling (status checking) (Polling (Statusabfrage))",
+        "DMA operation (Direct Memory Access) (DMA-Operation)"
+      ],
+      "heading": "Programmierung von Ein-/Ausgabe · Folien 35–39"
+    },
+    {
+      "id": "era-28-k20",
+      "term": "Polling (status checking) (Polling (Statusabfrage))",
+      "kind": "method",
+      "short": "With polling, the processor repeatedly checks a status bit until an I/O device reports that its operation is complete.",
+      "explanation": "The processor starts the device operation and periodically checks the device status while waiting. When the operation completes, the I/O module sets a status bit; the processor detects from this bit that the operation is finished. Polling can respond quickly, but it uses processor resources while waiting.\n\n1. The processor starts the operation.\n2. The device works and sets the status bit when it completes.\n3. The processor repeatedly checks the bit and reads the data once it is set.",
+      "example": "A processor reads a status register until it indicates that a data word is ready.",
+      "pitfalls": [
+        "Polling is not passive waiting: the processor actively performs the repeated status checks."
+      ],
+      "related": [
+        "Port I/O and memory-mapped I/O",
+        "Interrupt-driven I/O (Interrupt-gesteuerte E/A)",
+        "DMA operation (Direct Memory Access)",
+        "Interrupts, exceptions, and traps (Interrupts, Exceptions und Traps)"
+      ],
+      "heading": "Programmierung von Ein-/Ausgabe · Folien 35–39"
+    },
+    {
+      "id": "era-28-k21",
+      "term": "Interrupt-driven I/O (Interrupt-gesteuerte E/A)",
+      "kind": "method",
+      "short": "With interrupt-driven I/O, the processor continues working during a device operation and is notified when it completes.",
+      "explanation": "The processor starts the operation and can do other work while it runs. When the device finishes, it triggers an interrupt; the processor responds and reads the data. This means the processor does not have to keep checking the status bit.\n\n1. The processor starts the device operation.\n2. The device works independently while the processor performs other tasks.\n3. The device signals completion with an interrupt.\n4. The processor responds and reads the data.",
+      "example": "A network card signals that a packet has arrived by triggering an interrupt.",
+      "pitfalls": [
+        "An interrupt does not mean that the processor itself performed the device operation."
+      ],
+      "related": [
+        "Polling (status checking)",
+        "DMA operation (Direct Memory Access)",
+        "Interrupts, exceptions, and traps"
+      ],
+      "heading": "Programmierung von Ein-/Ausgabe · Folien 35–39"
+    },
+    {
+      "id": "era-28-k22",
+      "term": "DMA operation (Direct Memory Access) (DMA-Operation)",
+      "kind": "method",
+      "short": "DMA controls a transfer between memory regions, while the processor and DMA engine can continue working independently.",
+      "explanation": "A DMA descriptor contains the read or write operation, the device address, the starting address, and the transfer length. The processor writes the descriptor to the DMA controller and starts the transfer; the DMA engine then controls data transfer directly between the specified regions. DMA can also be used for transfers within main memory.\n\n1. The processor writes a descriptor to the DMA controller.\n2. It starts the transfer.\n3. The DMA engine and processor continue working independently while the data is transferred.",
+      "example": "The DMA engine can read data from one memory region and write it to another without the core copying each data word individually.",
+      "pitfalls": [
+        "DMA automates data transfer, but the processor must configure and start the transfer."
+      ],
+      "related": [
+        "Port I/O and memory-mapped I/O",
+        "Polling (status checking)",
+        "Interrupt-driven I/O",
+        "Main memory (Hauptspeicher)"
+      ],
+      "heading": "Programmierung von Ein-/Ausgabe · Folien 35–39"
+    },
+    {
+      "id": "era-28-k23",
+      "term": "Secondary storage (Hintergrundspeicher)",
+      "kind": "definition",
+      "short": "Secondary storage persistently stores large amounts of data and complements the volatile memory hierarchy.",
+      "explanation": "Secondary storage is used for long-term storage and archiving and can form another level of the memory hierarchy. Virtual memory management can use it transparently; filesystems allow explicit storage. Methods include magnetic recording, flash memory, and optical media.",
+      "example": "A hard drive stores files persistently, even when the computer is turned off.",
+      "pitfalls": [
+        "Persistent storage does not mean fast access: secondary storage is typically slower than main memory."
+      ],
+      "related": [
+        "Memory hierarchy",
+        "Virtual memory and MMU (Virtueller Speicher und MMU)",
+        "Magnetic recording (Magnetische Aufzeichnung)",
+        "NV-RAM (Non-Volatile RAM)"
+      ],
+      "heading": "Hintergrundspeicher · Folien 40–47"
+    },
+    {
+      "id": "era-28-k24",
+      "term": "Magnetic recording (Magnetische Aufzeichnung)",
+      "kind": "definition",
+      "short": "Magnetic storage encodes bits using magnetization directions on a coated surface.",
+      "explanation": "A magnetizable layer sits on a substrate, such as plastic film or an aluminum platter. Read/write heads change or detect the magnetization. During reading, a signal is produced when the magnetization direction changes; therefore, a sequence of identical bits does not produce a signal at every bit boundary. Recording codes ensure there are enough transitions, and check bits can detect errors.",
+      "example": "In the bit sequence `1 1 0`, the magnetization direction can remain the same between the first two bits; the transition from `1` to `0` produces a read signal.",
+      "pitfalls": [
+        "The read signal is produced by a change in magnetization, not simply because a bit has the value `1`."
+      ],
+      "related": [
+        "Secondary storage",
+        "Hard drive structure (Aufbau einer Festplatte)",
+        "Magnetic tape backup (Magnetband-Backup)"
+      ],
+      "heading": "Hintergrundspeicher · Folien 40–47"
+    },
+    {
+      "id": "era-28-k25",
+      "term": "Hard drive structure (Aufbau einer Festplatte)",
+      "kind": "definition",
+      "short": "A hard drive stores data on rotating platter surfaces accessed by movable read/write heads.",
+      "explanation": "Each platter surface has tracks, which are concentric rings, and the tracks are divided into sectors. An arm moves all the heads together to a different radius. A cylinder is the set of tracks at the same radius across the platter surfaces. Mechanical positioning and platter rotation contribute to access time.",
+      "example": "Multiple sectors lie along a track; tracks at the same radius on different platter surfaces form a cylinder.",
+      "pitfalls": [
+        "A cylinder is not a single track; it comprises the corresponding tracks across multiple platter surfaces."
+      ],
+      "related": [
+        "Magnetic recording",
+        "Secondary storage",
+        "RAID (Redundant Array of Independent Disks)"
+      ],
+      "heading": "Hintergrundspeicher · Folien 40–47"
+    },
+    {
+      "id": "era-28-k26",
+      "term": "Mechanical failures and redundancy (Mechanische Fehler und Redundanz)",
+      "kind": "concept",
+      "short": "Rotating parts and tight mechanical tolerances make hard drives susceptible to wear and physical failure.",
+      "explanation": "Hard drives contain rotating platters and movable heads that operate with very small clearances. Material fatigue and wear can cause failures over time; a head crash is one example of mechanical damage. Backups and redundant storage help prevent data loss after a failure.",
+      "example": "If a hard drive fails, a current backup can make it possible to restore its files.",
+      "pitfalls": [
+        "Redundancy in a RAID does not replace an independent backup against all causes of data loss."
+      ],
+      "related": [
+        "Hard drive structure",
+        "RAID (Redundant Array of Independent Disks)",
+        "Magnetic tape backup"
+      ],
+      "heading": "Hintergrundspeicher · Folien 40–47"
+    },
+    {
+      "id": "era-28-k27",
+      "term": "RAID (Redundant Array of Independent Disks)",
+      "kind": "concept",
+      "short": "RAID combines multiple drives logically and distributes data differently depending on the level.",
+      "explanation": "A RAID controller manages multiple hard drives as a single drive visible to the system. RAID 0 distributes data using striping without redundancy; RAID 1 stores mirrored copies. RAID 3 uses a dedicated parity drive, while RAID 5 distributes data and parity across multiple drives. In RAID 3 and RAID 5, parity is typically formed from the data blocks in a stripe using XOR, allowing a failed drive to be reconstructed.",
+      "example": "In RAID 1, two drives contain the same data blocks; if one drive fails, a copy is available on the other.",
+      "pitfalls": [
+        "RAID 0 provides no redundancy.",
+        "RAID does not replace a backup, because errors or deletions can affect redundant copies too."
+      ],
+      "related": [
+        "Mechanical failures and redundancy",
+        "Hard drive structure",
+        "Magnetic tape backup"
+      ],
+      "heading": "RAID · Folien 48–49"
+    },
+    {
+      "id": "era-28-k28",
+      "term": "Magnetic tape backup (Magnetband-Backup)",
+      "kind": "concept",
+      "short": "Tape libraries store backups and archives on many automatically managed cartridges.",
+      "explanation": "The LRZ example shows tape drives and a library in which a mechanism transports cartridges to the drives. The slide lists 15 drives at 120 MB/s each, 4.900 tape slots, and 500 GB per tape. The stated total capacity of 2.400 TB is rounded; 4.900 times 500 GB is 2.450 TB in decimal units.",
+      "example": "A backup can write data from a disk system to cartridges, which are then archived in the tape library.",
+      "pitfalls": [
+        "Tape capacity and transfer rate depend on the drive, medium, and specific configuration.",
+        "The rounded capacity figures on the slide do not have to equal the exact product of the number of tape slots and the capacity of each tape."
+      ],
+      "related": [
+        "Secondary storage",
+        "Magnetic recording",
+        "Mechanical failures and redundancy",
+        "RAID (Redundant Array of Independent Disks)"
+      ],
+      "heading": "Speicher am Leibniz-Rechenzentrum · Folien 50–52"
+    },
+    {
+      "id": "era-28-k29",
+      "term": "NV-RAM (Non-Volatile RAM)",
+      "kind": "definition",
+      "short": "NV-RAM is writable, randomly accessible memory that retains its contents without power.",
+      "explanation": "Here, NV-RAM refers to writable, randomly accessible, non-volatile memory. A power failure therefore does not erase its stored data. PROM, EPROM, and EEPROM are compared as related types of non-volatile memory; flash memory has coarser write and erase granularity than byte-addressable memory.",
+      "example": "Firmware that must remain available after a restart can be stored in non-volatile memory.",
+      "pitfalls": [
+        "NV-RAM describes a class of properties and does not necessarily refer to one specific memory technology."
+      ],
+      "related": [
+        "Secondary storage",
+        "Flash memory: NAND and NOR (Flash-Speicher: NAND und NOR)",
+        "Memory hierarchy"
+      ],
+      "heading": "Nichtflüchtiger Speicher und SSDs · Folien 53–57"
+    },
+    {
+      "id": "era-28-k30",
+      "term": "Flash memory: NAND and NOR (Flash-Speicher: NAND und NOR)",
+      "kind": "concept",
+      "short": "NAND and NOR flash are non-volatile memory types with different access properties and typical uses.",
+      "explanation": "NAND flash is used primarily for data storage and operates in blocks for reading and erasing. NOR flash allows individual accesses and is used, for example, for BIOS or boot media. Flash stores charge in semiconductor cells and is managed at a coarser granularity for writing and erasing than byte-addressable memory.",
+      "example": "An SSD can use NAND flash for data storage, while boot code can reside in NOR flash.",
+      "pitfalls": [
+        "Block-based access to NAND flash does not mean that an application cannot request smaller amounts of data; the controller manages the mapping."
+      ],
+      "related": [
+        "NV-RAM (Non-Volatile RAM)",
+        "SSD",
+        "NAND SSD: block access and wear leveling (NAND-SSD: Blockzugriff und Wear-Leveling)"
+      ],
+      "heading": "Nichtflüchtiger Speicher und SSDs · Folien 53–57"
+    },
+    {
+      "id": "era-28-k31",
+      "term": "SSD",
+      "kind": "definition",
+      "short": "An SSD (Solid State Drive) stores data without rotating magnetic platters or movable read/write heads.",
+      "explanation": "SSDs typically use flash memory and have no moving parts like an HDD. As a result, they achieve short access times, especially for random accesses, and many I/O operations per second. Actual performance depends on the drive and workload.",
+      "example": "For many small, scattered reads, an SSD can benefit from its low access time compared with a mechanical hard drive.",
+      "pitfalls": [
+        "An SSD is not automatically faster for every workload; sequential data rate and random access are different measurements."
+      ],
+      "related": [
+        "Flash memory: NAND and NOR",
+        "NAND SSD: block access and wear leveling",
+        "HDD and SSD: performance and price comparison (HDD und SSD: Leistungs- und Preisvergleich)"
+      ],
+      "heading": "Nichtflüchtiger Speicher und SSDs · Folien 53–57"
+    },
+    {
+      "id": "era-28-k32",
+      "term": "HDD and SSD: performance and price comparison (HDD und SSD: Leistungs- und Preisvergleich)",
+      "kind": "concept",
+      "short": "SSDs and HDDs differ in access time, random I/O, power consumption, and price per gigabyte.",
+      "explanation": "An HDD stores data on rotating magnetic platters and must mechanically position the head and platter; an SSD accesses flash cells electronically. In the SAS comparison shown, the SSD has shorter access times, more random I/O operations per second, and lower power consumption. The price chart shows historical US dollar per GB values through 2012 and is not a current market overview.",
+      "example": "For many small, scattered reads, an SSD can benefit from its low access time compared with an HDD.",
+      "pitfalls": [
+        "Historical price and performance figures from a slide are not current market values.",
+        "Failure rates can only be meaningfully compared when the measurement conditions and definitions match."
+      ],
+      "related": [
+        "SSD",
+        "Hard drive structure",
+        "Secondary storage"
+      ],
+      "heading": "Nichtflüchtiger Speicher und SSDs · Folien 53–57"
+    },
+    {
+      "id": "era-28-k33",
+      "term": "NAND SSD: block access and wear leveling (NAND-SSD: Blockzugriff und Wear-Leveling)",
+      "kind": "method",
+      "short": "Wear leveling distributes erase operations across NAND blocks to reduce wear on individual blocks.",
+      "explanation": "According to the notes, NAND flash is read and erased only in blocks, and each block tolerates only a limited number of erase operations. The SSD maintains a mapping between logical addresses and physical storage locations; the page table shown on the slide stores this mapping and can be implemented with NOR memory. A block that can no longer be erased reliably is treated as a bad block.\n\n1. The controller tracks how heavily each block has been used.\n2. Writes are redirected to less heavily used blocks.\n3. This delays the point at which frequently written blocks reach their erase limit.",
+      "example": "If a logical data region is updated frequently, the controller can change its physical storage locations so that the same NAND block is not erased every time.",
+      "pitfalls": [
+        "Wear leveling extends service life, but it does not eliminate the finite number of possible erase operations.",
+        "Logical pages and physical NAND blocks are different units in the address mapping."
+      ],
+      "related": [
+        "Flash memory: NAND and NOR",
+        "SSD",
+        "Secondary storage"
+      ],
+      "heading": "Nichtflüchtiger Speicher und SSDs · Folien 53–57"
+    },
+    {
+      "id": "era-28-k34",
+      "term": "I/O connections in the overall system diagram (E/A-Anbindung im Gesamtschema)",
+      "kind": "concept",
+      "short": "In the overall system diagram, the I/O unit exchanges data with the arithmetic unit and connects it to devices through interfaces.",
+      "explanation": "In the diagram, caches and the MMU are in the CPU-side path between processor units and main memory. The I/O unit exchanges data with the arithmetic unit via the accumulator and connects it to devices, networks, and accelerators. The “ON CHIP” boundary encloses caches, the MMU, arithmetic units, and control units, but cuts across the I/O unit box; main memory and external connections are outside it.",
+      "example": "A network adapter can connect to the I/O system via PCIe and exchange data with an external network.",
+      "pitfalls": [
+        "“ON CHIP” marks the integration shown on the slide and does not necessarily mean a single physical chip area in every system."
+      ],
+      "related": [
+        "I/O unit (Eingabe-/Ausgabewerk, E/A-Werk)",
+        "Chipset, host bridge, and bridges",
+        "Device connections and standardization",
+        "Accelerator interconnect and CPU-proximal links"
+      ],
+      "heading": "Das E/A-Werk im Gesamtschema · Folien 58–59"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-27T06:36:06.784Z"
+  }
+}
