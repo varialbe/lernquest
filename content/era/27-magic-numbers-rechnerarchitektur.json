@@ -1,0 +1,1989 @@
+{
+  "schemaVersion": 1,
+  "id": "era-27",
+  "module": "ERA",
+  "number": 27,
+  "slug": "magic-numbers-rechnerarchitektur",
+  "title": "Magic Numbers in der Rechnerarchitektur",
+  "summary": "Die Unit erklärt typische Größen von Registern, virtuellen Adressen, Seiten und Caches. An konkreten Rechnungen wird sichtbar, wie Befehlskodierung, TLB-Reichweite, Lokalität und Speicherzugriffskosten diese Werte beeinflussen.",
+  "concepts": [
+    "Magic Numbers und Architekturabwägungen",
+    "Registerfelder und Befehlskodierung",
+    "Spilling und Registerdruck",
+    "Sv32 und Page Walk",
+    "Virtueller Adressraum und Seitentabellen",
+    "TLB-Reichweite",
+    "Seitengröße und interne Fragmentierung",
+    "VIPT-Cache",
+    "Cache-Sets und Assoziativität",
+    "Cachezeilengröße und räumliche Lokalität",
+    "Cache-Hierarchie und AMAT",
+    "Speicherzugriffspfad"
+  ],
+  "keyFacts": [
+    "Architektonische Magic Numbers sind häufig wiederkehrende Werte, deren Wahl aus Abwägungen zwischen Kosten und Nutzen entsteht.",
+    "Ein 5-Bit-Registerfeld kann 32 Register adressieren; für 64 Register braucht das Feld 6 Bit.",
+    "Im 32-Bit-R-Typ brauchen drei Registerfelder mit je 6 statt 5 Bit insgesamt 3 zusätzliche Bits.",
+    "Spilling lagert Werte auf den Stack aus und verursacht für jeden ausgelagerten Wert zusätzliche Stores und Loads.",
+    "Sv32 teilt eine virtuelle Adresse in VPN[1] mit 10 Bit, VPN[0] mit 10 Bit und einen Seitenoffset mit 12 Bit.",
+    "Bei 4-KiB-Seiten und 4-Byte-Einträgen enthält eine Seitentabelle 1024 Einträge und belegt 4 KiB.",
+    "Bei der Seitenübersetzung bleibt der Offset innerhalb der Seite unverändert.",
+    "Eine flache Sv32-Seitentabelle mit 2²⁰ Einträgen zu je 4 Byte belegt 4 MiB pro Prozess.",
+    "Ein TLB speichert Übersetzungen von virtuellen zu physischen Seitennummern; ein TLB-Miss löst einen Page Walk aus.",
+    "Die TLB-Reichweite ist die Eintragszahl multipliziert mit der Seitengröße.",
+    "Bei Sv39 ergeben sich durch Page-Walk-Abbruch auf Ebene 0, 1 oder 2 Seitengrößen von 4 KiB, 2 MiB oder 1 GiB.",
+    "Bei VIPT liegen Set-Index und Cachezeilenoffset im Seitenoffset, damit die Set-Auswahl parallel zur Übersetzung beginnen kann.",
+    "Bei 4-KiB-Seiten und 64-Byte-Cachezeilen bleiben höchstens 6 Bit für den Set-Index, also höchstens 64 Sets.",
+    "Bei gleicher Kapazität und Zeilengröße bedeuten weniger Sets eine höhere Assoziativität.",
+    "Größere Cachezeilen nutzen räumliche Lokalität, übertragen bei jedem Miss aber mehr Daten und können Memory Pollution verursachen.",
+    "Die Wahrscheinlichkeit eines DRAM-Zugriffs ergibt sich aus dem Produkt der lokalen Miss-Raten der vorherigen Cache-Stufen.",
+    "Ein perfekter L4 kann höchstens den DRAM-Beitrag zur AMAT einsparen; Zugriffe auf frühere Cache-Stufen bleiben bestehen."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+    "sha256": "3c3f7c99359e17f9f01d50042b06fcf23a611713141cd0f39b7c3dd7494274ee",
+    "commit": "b21ec969935504e988f00422c6e757c0e78669cf"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-27T04:38:21.365Z",
+    "review": {
+      "checked": 44,
+      "fixed": 4,
+      "removed": 0,
+      "notes": "Geprüft: 44 Fragen. Ergänzt die Selbstständigkeit der VIPT-Aliasfrage und repariert Verify-Skripte für flache Seitentabellengröße und mehrteilige Antworten. Die übrigen Antworten, Distraktoren und Erklärungen sind fachlich gedeckt."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-27-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "era-27-l1-q01",
+          "type": "single",
+          "prompt": "Was bedeutet „Magic Number“ in der Rechnerarchitektur?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine Zahl, die nur in selbstmodifizierendem Code vorkommt"
+            },
+            {
+              "id": "b",
+              "text": "Ein Zahlenwert, den der Prozessor zur Laufzeit zufällig auswählt"
+            },
+            {
+              "id": "c",
+              "text": "Eine Konstante, die zwingend in jedem Maschinenbefehl steht"
+            },
+            {
+              "id": "d",
+              "text": "Ein häufig wiederkehrender Architekturwert, dessen Wahl durch bestimmte Abwägungen geprägt ist"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "In der Rechnerarchitektur bezeichnet der Ausdruck häufig verwendete Größen, etwa Seiten- oder Cachezeilengrößen. Sie ergeben sich aus praktischen Abwägungen und sind keine Zufallswerte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Was sind Magic Numbers?"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Magic Numbers und Architekturabwägungen"
+          ]
+        },
+        {
+          "id": "era-27-l1-q02",
+          "type": "cloze",
+          "prompt": "Ein Registerfeld mit 5 Bit kann ___ verschiedene Register adressieren.",
+          "options": [
+            {
+              "id": "a",
+              "text": "16"
+            },
+            {
+              "id": "b",
+              "text": "64"
+            },
+            {
+              "id": "c",
+              "text": "32"
+            },
+            {
+              "id": "d",
+              "text": "128"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Mit 5 Bits gibt es 2⁵ mögliche Bitmuster. Daher lassen sich 32 verschiedene Register adressieren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Registerfelder im RISC-V-Befehlsformat"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Registerfelder und Befehlskodierung"
+          ]
+        },
+        {
+          "id": "era-27-l1-q03",
+          "type": "single",
+          "prompt": "Welche Aussage über R- und I-Typ-Befehle trifft zu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`opcode` steht beim I-Typ links vom Immediate."
+            },
+            {
+              "id": "b",
+              "text": "`funct7` ist beim I-Typ ein eigenes Feld neben dem Immediate."
+            },
+            {
+              "id": "c",
+              "text": "`rs1`, `funct3`, `rd` und `opcode` liegen in beiden Formaten an denselben Bitpositionen."
+            },
+            {
+              "id": "d",
+              "text": "`rs2` liegt in beiden Formaten an derselben Stelle."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die Felder `rs1`, `funct3`, `rd` und `opcode` bleiben an festen Positionen. Beim I-Typ nimmt das Immediate gemeinsam den Platz ein, den im R-Typ `funct7` und `rs2` verwenden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Registerfelder im RISC-V-Befehlsformat"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Registerfelder und Befehlskodierung"
+          ]
+        },
+        {
+          "id": "era-27-l1-q04",
+          "type": "truefalse",
+          "prompt": "Bei 64 Registern braucht jedes Registerfeld 6 Bit. Im 32-Bit-R-Typ bleiben dann für `opcode`, `funct3` und `funct7` zusammen 14 Bit.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Drei Registerfelder zu je 6 Bit belegen 18 Bit. Von 32 Bit bleiben 14 Bit für die drei Funktions- und Opcodefelder.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Was wäre mit 64 Registern?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Registerfelder und Befehlskodierung"
+          ]
+        },
+        {
+          "id": "era-27-l1-q05",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen zu Spilling.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Registerzugriffe sind schneller und energieärmer als die entsprechenden Speicherzugriffe."
+            },
+            {
+              "id": "b",
+              "text": "Spilling erhöht die Zahl der gleichzeitig verfügbaren Register."
+            },
+            {
+              "id": "c",
+              "text": "Spilling lagert Werte, für die gerade kein Register verfügbar ist, auf den Stack aus."
+            },
+            {
+              "id": "d",
+              "text": "Für einen ausgelagerten Wert kommt typischerweise ein Store und später ein Load hinzu."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Spilling sichert Werte im Speicher, damit Register für andere Zwischenergebnisse frei werden. Es verursacht zusätzliche Speicherzugriffe; die Registeranzahl selbst ändert sich dadurch nicht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Wozu mehr Register?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Spilling und Registerdruck"
+          ]
+        },
+        {
+          "id": "era-27-l1-q06",
+          "type": "diagram",
+          "prompt": "Ein Ladezugriff hat gerade eine physische Adresse erhalten. Welche Stufe folgt im dargestellten Speicherzugriffspfad?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    R[\"Register\"] --> V[\"Virtuelle Adresse\"]\n    V --> P[\"Physische Adresse\"]\n    P --> L1[\"L1-D-Cache\"]\n    L1 --> Z[\"Cachezeile\"]\n    Z --> L23[\"L2- und L3-Caches\"]",
+            "caption": "Reihenfolge der Stationen eines Ladezugriffs"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "L1-D-Cache"
+            },
+            {
+              "id": "b",
+              "text": "L2- und L3-Caches"
+            },
+            {
+              "id": "c",
+              "text": "Virtuelle Adresse"
+            },
+            {
+              "id": "d",
+              "text": "Register"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Nach der Übersetzung zur physischen Adresse wird der L1-D-Cache geprüft. Erst danach führen Misses zu den tieferen Cache-Stufen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Speicherzugriff als roter Faden"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Speicherzugriffspfad",
+            "Cache-Hierarchie und AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l1-q07",
+          "type": "single",
+          "prompt": "Wie ist eine virtuelle Adresse bei Sv32 in VPN-Felder und Seitenoffset aufgeteilt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "9 Bit VPN[1], 11 Bit VPN[0], 12 Bit Seitenoffset"
+            },
+            {
+              "id": "b",
+              "text": "10 Bit VPN[1], 10 Bit VPN[0], 12 Bit Seitenoffset"
+            },
+            {
+              "id": "c",
+              "text": "12 Bit VPN[1], 10 Bit VPN[0], 10 Bit Seitenoffset"
+            },
+            {
+              "id": "d",
+              "text": "10 Bit VPN[1], 12 Bit VPN[0], 10 Bit Seitenoffset"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Sv32 verwendet zwei VPN-Felder mit je 10 Bit und einen Seitenoffset von 12 Bit. Zusammen ergeben sie 32 Adressbits.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Sv32 und Page Walk",
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l1-q08",
+          "type": "calc",
+          "prompt": "Eine Seitentabelle ist 4 KiB groß und jeder Eintrag belegt 4 Byte. Wie viele Einträge passen hinein?",
+          "options": [
+            {
+              "id": "a",
+              "text": "4096"
+            },
+            {
+              "id": "b",
+              "text": "256"
+            },
+            {
+              "id": "c",
+              "text": "512"
+            },
+            {
+              "id": "d",
+              "text": "1024"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "4 KiB sind 4096 Byte. 4096 geteilt durch 4 Byte pro Eintrag ergibt 1024 Einträge.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Sv32 und Page Walk"
+          ]
+        },
+        {
+          "id": "era-27-l1-q09",
+          "type": "truefalse",
+          "prompt": "Bei der Übersetzung einer virtuellen Adresse bleibt der Seitenoffset unverändert.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Die Seitentabelle ersetzt die virtuelle Seitennummer durch eine physische Seitennummer. Die Position innerhalb der Seite bleibt gleich.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l1-q10",
+          "type": "single",
+          "prompt": "Was speichert ein Translation Lookaside Buffer (TLB)?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Nur die Offsets innerhalb virtueller Seiten"
+            },
+            {
+              "id": "b",
+              "text": "Die vollständigen Daten aller Cachezeilen"
+            },
+            {
+              "id": "c",
+              "text": "Kürzlich verwendete Übersetzungen von virtuellen zu physischen Seitennummern"
+            },
+            {
+              "id": "d",
+              "text": "Die Maschinenbefehle eines Prozesses"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der TLB ist ein kleiner Cache für Adressübersetzungen. Er speichert Seitennummernpaare, nicht die eigentlichen Daten der Speicherzugriffe.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Translation Lookaside Buffer (TLB)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "TLB-Reichweite",
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l1-q11",
+          "type": "single",
+          "prompt": "Warum verwendet eine 64-Byte-Cachezeile 6 Offsetbits?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Weil die Assoziativität 6-fach sein muss"
+            },
+            {
+              "id": "b",
+              "text": "Weil der Seitenoffset 6 Bit breit ist"
+            },
+            {
+              "id": "c",
+              "text": "Weil $2^6=64$ verschiedene Bytepositionen auswählbar sind"
+            },
+            {
+              "id": "d",
+              "text": "Weil 64 Cachezeilen genau 6 Byte belegen"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Cachezeilenoffset wählt ein Byte innerhalb der Zeile aus. Für 64 mögliche Bytepositionen sind log₂(64) = 6 Bits nötig.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum 64 Cache-Sets?"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "VIPT-Cache",
+            "Cache-Sets und Assoziativität"
+          ]
+        },
+        {
+          "id": "era-27-l1-q12",
+          "type": "single",
+          "prompt": "Welche Aussage beschreibt räumliche Lokalität?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Nach einem Zugriff werden bald auch benachbarte Adressen verwendet."
+            },
+            {
+              "id": "b",
+              "text": "Die virtuelle Seitennummer bleibt bei jedem Zugriff konstant."
+            },
+            {
+              "id": "c",
+              "text": "Ein kürzlich verwendeter Wert wird bald erneut verwendet."
+            },
+            {
+              "id": "d",
+              "text": "Jeder Zugriff wird zuerst in den DRAM geschrieben."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Räumliche Lokalität betrifft benachbarte Adressen. Cachezeilen laden solche Nachbardaten gemeinsam, damit spätere Zugriffe darauf bereits im Cache treffen können.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Räumliche Lokalität und Transferkosten"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Cachezeilengröße und räumliche Lokalität"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-27-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "era-27-l2-q01",
+          "type": "calc",
+          "prompt": "Ein hypothetischer I-Typ-Befehl verwendet 10 Bit für ein signed Immediate. Welchen Wertebereich kann es darstellen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "$0$ bis $1023$"
+            },
+            {
+              "id": "b",
+              "text": "$-1024$ bis $1023$"
+            },
+            {
+              "id": "c",
+              "text": "$-511$ bis $512$"
+            },
+            {
+              "id": "d",
+              "text": "$-512$ bis $511$"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein signed Zweierkomplementwert mit 10 Bit reicht von $-2^9$ bis $2^9-1$, also von $-512$ bis $511$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Was wäre mit 64 Registern?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Registerfelder und Befehlskodierung"
+          ]
+        },
+        {
+          "id": "era-27-l2-q02",
+          "type": "calc",
+          "prompt": "Ein Prozess benötigt 5 KiB Daten. Seiten werden vollständig zugewiesen. Wie viel Speicher bleibt bei 4-KiB-Seiten innerhalb der zugewiesenen Seiten ungenutzt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "1 KiB"
+            },
+            {
+              "id": "b",
+              "text": "7 KiB"
+            },
+            {
+              "id": "c",
+              "text": "3 KiB"
+            },
+            {
+              "id": "d",
+              "text": "5 KiB"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "5 KiB benötigen zwei 4-KiB-Seiten, also 8 KiB insgesamt. Davon bleiben 3 KiB ungenutzt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Interne Fragmentierung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Seitengröße und interne Fragmentierung"
+          ]
+        },
+        {
+          "id": "era-27-l2-q03",
+          "type": "calc",
+          "prompt": "Ein TLB hat 72 Einträge. Jeder Eintrag deckt eine 4-KiB-Seite ab. Wie groß ist die TLB-Reichweite?",
+          "options": [
+            {
+              "id": "a",
+              "text": "144 KiB"
+            },
+            {
+              "id": "b",
+              "text": "576 KiB"
+            },
+            {
+              "id": "c",
+              "text": "288 KiB"
+            },
+            {
+              "id": "d",
+              "text": "72 KiB"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die Reichweite ist Eintragszahl mal Seitengröße: $72\\cdot4\\,\\text{KiB}=288\\,\\text{KiB}$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Seitengröße und TLB-Reichweite"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "TLB-Reichweite"
+          ]
+        },
+        {
+          "id": "era-27-l2-q04",
+          "type": "calc",
+          "prompt": "Ein L1-D-Cache ist 32 KiB groß, 8-fach assoziativ und hat 64-Byte-Zeilen. Wie viele Sets besitzt er?",
+          "options": [
+            {
+              "id": "a",
+              "text": "128"
+            },
+            {
+              "id": "b",
+              "text": "32"
+            },
+            {
+              "id": "c",
+              "text": "256"
+            },
+            {
+              "id": "d",
+              "text": "64"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Setzahl ist Cachegröße geteilt durch Zeilengröße mal Assoziativität: $32768/(64\\cdot8)=64$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Cachegröße, Assoziativität und Anzahl der Sets"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cache-Sets und Assoziativität"
+          ]
+        },
+        {
+          "id": "era-27-l2-q05-r1",
+          "type": "calc",
+          "prompt": "Ein byteadressierter VIPT-L1-D-Cache verwendet für Zeilenoffset und Set-Index ausschließlich Bits innerhalb des 12-Bit-Seitenoffsets einer 4-KiB-Seite. Die Cachezeile ist 64 Byte groß; ihre Offsetbits sind die niederwertigsten Bits des Seitenoffsets. Wie viele Sets sind maximal möglich?",
+          "options": [
+            {
+              "id": "a",
+              "text": "128"
+            },
+            {
+              "id": "b",
+              "text": "64"
+            },
+            {
+              "id": "c",
+              "text": "32"
+            },
+            {
+              "id": "d",
+              "text": "16"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Eine 64-Byte-Zeile benötigt $\\log_2(64)=6$ Offsetbits. Für den Set-Index bleiben innerhalb des 12-Bit-Seitenoffsets $12-6=6$ Bits. Damit sind höchstens $2^6=64$ Sets möglich.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum 64 Cache-Sets?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "VIPT",
+            "Seitenoffset",
+            "Cachezeilenoffset",
+            "Set-Index"
+          ]
+        },
+        {
+          "id": "era-27-l2-q06",
+          "type": "diagram",
+          "prompt": "Im Page Walk zeigt `satp` auf die Seitentabelle der ersten Ebene. Welche Information bleibt bei der Bildung der physischen Adresse unverändert?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    S[\"satp\"] --> E1[\"Ausgewählter Eintrag in Ebene 1\"]\n    V1[\"VPN[1]\"] -->|wählt| E1\n    E1 -->|verweist auf Tabelle| E0[\"Ausgewählter Eintrag in Ebene 0\"]\n    V0[\"VPN[0]\"] -->|wählt| E0\n    E0 -->|Physische Seitennummer| PA[\"Physische Adresse\"]\n    O[\"Seitenoffset\"] -->|unverändert| PA",
+            "caption": "Zweistufiger Sv32-Page-Walk"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Seitenoffset"
+            },
+            {
+              "id": "b",
+              "text": "VPN[1]"
+            },
+            {
+              "id": "c",
+              "text": "Die virtuelle Seitennummer als Ganzes"
+            },
+            {
+              "id": "d",
+              "text": "Der Eintrag aus Ebene 1"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der Page Walk ermittelt die physische Seitennummer. Der Offset wird direkt übernommen und bestimmt weiterhin die Position innerhalb der Seite.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Page Walk bei Sv32"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Sv32 und Page Walk",
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l2-q07",
+          "type": "diagram",
+          "prompt": "Was passiert im dargestellten Ablauf, wenn die Übersetzung nicht im TLB gefunden wird?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    VPN[\"Virtuelle Seitennummer\"] --> TLB[\"TLB\"]\n    TLB -->|Hit| PPN[\"Physische Seitennummer\"]\n    TLB -->|Miss| W[\"Page Walk durch die Seitentabellen\"]\n    W -->|Neuer Eintrag| TLB",
+            "caption": "TLB-Hit und TLB-Miss"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Prozessor verwirft die virtuelle Adresse dauerhaft."
+            },
+            {
+              "id": "b",
+              "text": "Der Cachezeilenoffset wird neu berechnet und ersetzt den VPN."
+            },
+            {
+              "id": "c",
+              "text": "Der TLB erzeugt direkt die physische Seitennummer ohne Seitentabellenzugriff."
+            },
+            {
+              "id": "d",
+              "text": "Ein Page Walk sucht die Übersetzung und kann sie anschließend in den TLB eintragen."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein TLB-Miss führt zu einem Page Walk durch die Seitentabellen. Wird die Übersetzung gefunden, kommt sie als neuer Eintrag in den TLB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Translation Lookaside Buffer (TLB)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "TLB-Reichweite",
+            "Sv32 und Page Walk"
+          ]
+        },
+        {
+          "id": "era-27-l2-q08",
+          "type": "calc",
+          "prompt": "Ein Array enthält fortlaufend 4-Byte-Werte. Bei kaltem Cache werden die Werte der Reihe nach gelesen; eine 64-Byte-Zeile enthält 16 Werte. Wie viele dieser Zugriffe treffen pro gefüllter Zeile nach dem ersten Miss?",
+          "options": [
+            {
+              "id": "a",
+              "text": "15"
+            },
+            {
+              "id": "b",
+              "text": "16"
+            },
+            {
+              "id": "c",
+              "text": "0"
+            },
+            {
+              "id": "d",
+              "text": "4"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Eine Zeile enthält 16 Werte. Der erste Zugriff auf die Zeile misset; die übrigen 15 Werte liegen bereits in derselben geladenen Zeile.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Räumliche Lokalität und Transferkosten"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cachezeilengröße und räumliche Lokalität"
+          ]
+        },
+        {
+          "id": "era-27-l2-q09",
+          "type": "calc",
+          "prompt": "Die lokalen Miss-Raten von L1, L2 und L3 betragen 4 %, 30 % und 25 %. Wie groß ist die Wahrscheinlichkeit, dass ein Zugriff alle drei Stufen verfehlt und den DRAM erreicht?",
+          "options": [
+            {
+              "id": "a",
+              "text": "3 %"
+            },
+            {
+              "id": "b",
+              "text": "0,03 %"
+            },
+            {
+              "id": "c",
+              "text": "7,5 %"
+            },
+            {
+              "id": "d",
+              "text": "0,3 %"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die lokalen Miss-Raten werden multipliziert: $0{,}04\\cdot0{,}30\\cdot0{,}25=0{,}003$, also 0,3 %.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zen-4-Beispiel aus Zentralübung 5"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache-Hierarchie und AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l2-q10",
+          "type": "single",
+          "prompt": "Ein VIPT-Cache hat 128 Sets und 64-Byte-Zeilen. Bei 4-KiB-Seiten umfasst der Seitenoffset 12 Bit; 128 Sets benötigen 7 Indexbits. Synonyme sind unterschiedliche virtuelle Adressen, die auf dieselbe physische Adresse zeigen. Welche mögliche Folge hat es, dass der Set-Index ein Bit der virtuellen Seitennummer verwendet?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Cache kann keine Tags mehr speichern."
+            },
+            {
+              "id": "b",
+              "text": "Alle Cachezeilen werden zu voll-assoziativen Zeilen."
+            },
+            {
+              "id": "c",
+              "text": "Virtuelle Aliase derselben physischen Adresse können unterschiedliche Sets wählen."
+            },
+            {
+              "id": "d",
+              "text": "Der Seitenoffset wird automatisch 13 Bit breit."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Bei 128 Sets sind 7 Indexbits nötig. Das siebte Bit liegt außerhalb des 12-Bit-Seitenoffsets; virtuelle Aliase können sich darin unterscheiden und deshalb dasselbe physische Datum in verschiedenen Sets ablegen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Mehr Sets oder mehr Ways?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "VIPT-Cache",
+            "Cache-Sets und Assoziativität"
+          ]
+        },
+        {
+          "id": "era-27-l2-q11",
+          "type": "truefalse",
+          "prompt": "Bei 5 KiB Daten verursachen 16-KiB-Seiten weniger interne Fragmentierung als 4-KiB-Seiten.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Mit 4-KiB-Seiten bleiben 3 KiB ungenutzt; eine 16-KiB-Seite lässt 11 KiB ungenutzt. Größere Seiten können daher mehr interne Fragmentierung verursachen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Interne Fragmentierung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Seitengröße und interne Fragmentierung"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-27-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "era-27-l3-q01",
+          "type": "calc",
+          "prompt": "Ein 32-Bit-R-Typ soll drei Registerfelder mit je 6 Bit codieren. Wie viele Bits bleiben für `opcode`, `funct3` und `funct7` zusammen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "20 Bit"
+            },
+            {
+              "id": "b",
+              "text": "17 Bit"
+            },
+            {
+              "id": "c",
+              "text": "14 Bit"
+            },
+            {
+              "id": "d",
+              "text": "15 Bit"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die Registerfelder belegen $3\\cdot6=18$ Bit. Es bleiben $32-18=14$ Bit für die übrigen drei Felder.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Was wäre mit 64 Registern?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Registerfelder und Befehlskodierung"
+          ]
+        },
+        {
+          "id": "era-27-l3-q02",
+          "type": "calc",
+          "prompt": "Eine flache Sv32-Seitentabelle enthält einen Eintrag pro 4-KiB-Seite des virtuellen Adressraums. Bei 32 Adressbits und 4 Byte pro Eintrag: Wie groß ist sie?",
+          "options": [
+            {
+              "id": "a",
+              "text": "16 MiB"
+            },
+            {
+              "id": "b",
+              "text": "4 GiB"
+            },
+            {
+              "id": "c",
+              "text": "4 KiB"
+            },
+            {
+              "id": "d",
+              "text": "4 MiB"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "12 Bits wählen den Offset, somit bleiben 20 Bit Seitennummer und $2^{20}$ Einträge. $2^{20}\\cdot4$ Byte sind 4 MiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum zwei Ebenen?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Sv32 und Page Walk",
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l3-q03",
+          "type": "calc",
+          "prompt": "Eine RV64-Implementierung verwendet 48 virtuelle Adressbits, 4-KiB-Seiten und 8-Byte-Einträge. Wie groß wäre eine flache Seitentabelle pro Prozess?",
+          "options": [
+            {
+              "id": "a",
+              "text": "512 MiB"
+            },
+            {
+              "id": "b",
+              "text": "1 TiB"
+            },
+            {
+              "id": "c",
+              "text": "32 GiB"
+            },
+            {
+              "id": "d",
+              "text": "512 GiB"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Es gibt $2^{48-12}=2^{36}$ virtuelle Seiten. Multipliziert mit 8 Byte pro Eintrag ergibt das $2^{39}$ Byte, also 512 GiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "RV64 – Wie groß wäre eine einstufige Tabelle?"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l3-q04",
+          "type": "multi",
+          "prompt": "Bei Sv39 kann ein Page Walk auf einer Ebene vor Ebene 0 enden. Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Endet er auf Ebene 0, beträgt die Seitengröße 4 KiB."
+            },
+            {
+              "id": "b",
+              "text": "Bei einem Ende auf Ebene 1 bleibt der Seitenoffset 12 Bit breit."
+            },
+            {
+              "id": "c",
+              "text": "Endet er auf Ebene 1, beträgt die Seitengröße 2 MiB."
+            },
+            {
+              "id": "d",
+              "text": "Ein früheres Ende des Page Walks macht die Seite immer kleiner."
+            },
+            {
+              "id": "e",
+              "text": "Endet er auf Ebene 2, beträgt die Seitengröße 1 GiB."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "e"
+          ],
+          "explanation": "Ein früher endender Walk erweitert den Offset um die übersprungenen VPN-Felder. Dadurch wachsen die Seiten von 4 KiB auf 2 MiB oder 1 GiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Große Seiten in Sv39"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Sv32 und Page Walk",
+            "Seitengröße und interne Fragmentierung"
+          ]
+        },
+        {
+          "id": "era-27-l3-q05",
+          "type": "truefalse",
+          "prompt": "Sv48 bildet 48 virtuelle Adressbits aus vier 9-Bit-VPN-Feldern und einem 12-Bit-Seitenoffset. Die oberen 16 Bits sind Kopien von Bit 47.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Die vier VPN-Felder und der Offset ergeben $4\\cdot9+12=48$ Adressbits. Bei Sv48 müssen die oberen 16 Bits Kopien von Bit 47 sein.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Vier Ebenen bei Sv48"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Virtueller Adressraum und Seitentabellen",
+            "Sv32 und Page Walk"
+          ]
+        },
+        {
+          "id": "era-27-l3-q06",
+          "type": "calc",
+          "prompt": "Für volle 64 virtuelle Adressbits stehen 12 Offsetbits und höchstens 9 Indexbits pro Seitentabellenebene zur Verfügung. Wie viele Ebenen sind mindestens nötig?",
+          "options": [
+            {
+              "id": "a",
+              "text": "6"
+            },
+            {
+              "id": "b",
+              "text": "7"
+            },
+            {
+              "id": "c",
+              "text": "5"
+            },
+            {
+              "id": "d",
+              "text": "4"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Nach Abzug des 12-Bit-Offsets bleiben 52 Bits. $\\lceil52/9\\rceil=6$ Ebenen sind nötig.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum keine vollen 64 Bit?"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l3-q07",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen zum Abwägen der Cachezeilengröße.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine größere Zeile überträgt pro Miss mehr Daten."
+            },
+            {
+              "id": "b",
+              "text": "Eine größere Zeile verringert bei gleicher Cachekapazität die übertragene Datenmenge pro Miss."
+            },
+            {
+              "id": "c",
+              "text": "Ungenutzte mitgeladene Daten können nützliche Cacheinhalte verdrängen."
+            },
+            {
+              "id": "d",
+              "text": "Eine größere Zeile kann bei räumlicher Lokalität mehr Nachbardaten mit einem Miss laden."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Größere Zeilen können benachbarte Zugriffe bedienen, kosten aber mehr Transferbandbreite. Werden die mitgeladenen Daten nicht genutzt, können sie andere nützliche Daten verdrängen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Räumliche Lokalität und Transferkosten"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cachezeilengröße und räumliche Lokalität"
+          ]
+        },
+        {
+          "id": "era-27-l3-q08",
+          "type": "multi",
+          "prompt": "Ein 32-KiB-L1-D-Cache wird mit kleineren Cachezeilen betrieben. Wähle alle möglichen Folgen, die zur beschriebenen Abwägung passen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es werden mehr Tags benötigt."
+            },
+            {
+              "id": "b",
+              "text": "Es passen mehr Cachezeilen in den Cache."
+            },
+            {
+              "id": "c",
+              "text": "Die volle Speicherlatenz entfällt bei jedem Miss."
+            },
+            {
+              "id": "d",
+              "text": "Bei fortlaufenden Zugriffen können häufiger Misses auftreten, weil weniger benachbarte Werte pro Zeile mitkommen."
+            },
+            {
+              "id": "e",
+              "text": "Der Cache wird automatisch voll-assoziativ."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "Bei gleicher Kapazität passen mit kleineren Zeilen mehr Zeilen hinein, für die jeweils Tags nötig sind. Bei fortlaufenden Zugriffen werden weniger Nachbarwerte pro Miss mitgeladen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zeilengröße bei gleicher L1-Kapazität"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Cachezeilengröße und räumliche Lokalität",
+            "Cache-Sets und Assoziativität"
+          ]
+        },
+        {
+          "id": "era-27-l3-q09",
+          "type": "diagram",
+          "prompt": "Ein Zugriff verfehlt L3. Welche Stufe fragt die Hierarchie als Nächstes ab?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    K[\"Kern (Register)\"] <--> L1[\"L1\"]\n    L1 <--> L2[\"L2\"]\n    L2 <--> L3[\"L3 · 6 MiB\"]\n    L3 <--> L4[\"L4 (eDRAM) · 128 MiB\"]\n    L4 <--> D[\"DRAM\"]",
+            "caption": "Cache-Hierarchie mit zusätzlichem L4"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "L1"
+            },
+            {
+              "id": "b",
+              "text": "Direkt die virtuelle Seitentabelle"
+            },
+            {
+              "id": "c",
+              "text": "L4"
+            },
+            {
+              "id": "d",
+              "text": "Register"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Im dargestellten Broadwell-Aufbau führt ein L3-Miss zur L4-Stufe. Erst wenn auch L4 den Zugriff verfehlt, wird der DRAM erreicht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Intel Haswell und Broadwell mit zusätzlichem L4"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache-Hierarchie und AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l3-q10",
+          "type": "calc",
+          "prompt": "Die Wahrscheinlichkeit eines DRAM-Zugriffs beträgt 0,003. Der DRAM-Zugriff dauert 62 ns. Wie groß ist sein Beitrag zur AMAT?",
+          "options": [
+            {
+              "id": "a",
+              "text": "18,6 ns"
+            },
+            {
+              "id": "b",
+              "text": "1,86 ns"
+            },
+            {
+              "id": "c",
+              "text": "0,0186 ns"
+            },
+            {
+              "id": "d",
+              "text": "0,186 ns"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Beitrag ist Wahrscheinlichkeit mal Zugriffszeit: $0{,}003\\cdot62\\,\\text{ns}=0{,}186\\,\\text{ns}$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zen-4-Beispiel aus Zentralübung 5"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Cache-Hierarchie und AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l3-q11",
+          "type": "multi",
+          "prompt": "Warum wird die virtuelle Adressbreite in RISC-V-Modi begrenzt statt immer auf 64 Bit erweitert? Wähle alle passenden Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine zusätzliche Tabellenebene bringt einen weiteren Speicherzugriff bei einem Page Walk."
+            },
+            {
+              "id": "b",
+              "text": "Mehr virtuelle Adressbits verkleinern automatisch den Seitenoffset."
+            },
+            {
+              "id": "c",
+              "text": "Weitere Ebenen benötigen mehr Speicher für Seitentabellen und größere Hardwarestrukturen."
+            },
+            {
+              "id": "d",
+              "text": "Eine zusätzliche Ebene macht alle Page Walks kürzer."
+            },
+            {
+              "id": "e",
+              "text": "Sv57 stellt bereits 128 PiB virtuellen Adressraum bereit, was kleinere Plattformen möglicherweise nicht benötigen."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "e"
+          ],
+          "explanation": "Mehr Ebenen vergrößern Tabellen- und Hardwareaufwand und fügen Speicherzugriffe beim Page Walk hinzu. Die Mitschrift nennt Sv57 für kleinere Plattformen als mehr Adressraum, als sie benötigen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum keine vollen 64 Bit?"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Virtueller Adressraum und Seitentabellen",
+            "Sv32 und Page Walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-27-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-27-l4-q01",
+          "type": "single",
+          "prompt": "Ein Prozessor hat 32 Einträge im TLB, 4-KiB-Seiten und einen 4-MiB-L3-Cache. Der Zugriff auf eine virtuelle Seite verfehlt den TLB, obwohl die zugehörigen Daten im L3 liegen. Was ist trotzdem nötig, bevor der Prozessor die Datenadresse nutzen kann?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein vollständiger Cache-Flush, weil TLB und L3 dieselbe Kapazität haben müssen"
+            },
+            {
+              "id": "b",
+              "text": "Ein Zugriff auf den DRAM, auch wenn der L3 den Datenblock enthält"
+            },
+            {
+              "id": "c",
+              "text": "Ein zusätzlicher Seitenoffset, der im L3 gespeichert wird"
+            },
+            {
+              "id": "d",
+              "text": "Ein Page Walk, um die virtuelle Seitennummer in eine physische Seitennummer zu übersetzen"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der L3 kann die Daten enthalten, während die Übersetzung im TLB fehlt. Ein Page Walk beschafft zunächst die physische Seitennummer; ein TLB-Miss bedeutet nicht automatisch, dass die Daten aus dem DRAM kommen müssen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Seitengröße und TLB-Reichweite"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "TLB-Reichweite",
+            "Sv32 und Page Walk",
+            "Cache-Hierarchie und AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l4-q02",
+          "type": "multi",
+          "prompt": "Ein Sv32-Prozess nutzt nur kleine, voneinander getrennte Bereiche seines virtuellen Adressraums. Wähle alle Aussagen, die erklären, wie zwei Tabellenebenen Speicher sparen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Jeder Sv32-Prozess reserviert zwingend eine vollständige flache Tabelle von 4 MiB."
+            },
+            {
+              "id": "b",
+              "text": "Ein Eintrag in Ebene 1 steht für einen virtuellen Bereich von 4 MiB."
+            },
+            {
+              "id": "c",
+              "text": "Ein ungültiger Eintrag in Ebene 1 kann eine zugehörige Tabelle der Ebene 0 entbehrlich machen."
+            },
+            {
+              "id": "d",
+              "text": "Ein Page Walk durch beide Ebenen kann bis zu zwei zusätzliche Speicherzugriffe benötigen."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Die hierarchische Tabelle muss Untertabellen für ungenutzte Bereiche nicht anlegen. Ein Ebene-1-Eintrag deckt 4 MiB ab; ein tatsächlich durchlaufener zweistufiger Walk kann zwei Speicherzugriffe kosten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum zwei Ebenen?"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Sv32 und Page Walk",
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l4-q03-r1",
+          "type": "calc",
+          "prompt": "Ein L1-D-Cache speichert 48 KiB Daten. Eine Cachezeile enthält 64 Byte Nutzdaten, und jedes Set enthält genau 12 Cachezeilen (12-way). Verwende $1\\,\\text{KiB}=1024\\,\\text{Byte}$. Wie viele Sets hat der Cache, und wie viele Set-Indexbits braucht er, wenn die Sets durch eine binäre Indexzahl ausgewählt werden?",
+          "options": [
+            {
+              "id": "a",
+              "text": "64 Sets und 6 Indexbits"
+            },
+            {
+              "id": "b",
+              "text": "96 Sets und 7 Indexbits"
+            },
+            {
+              "id": "c",
+              "text": "128 Sets und 7 Indexbits"
+            },
+            {
+              "id": "d",
+              "text": "32 Sets und 5 Indexbits"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die Anzahl der Cachezeilen ist $48\\cdot1024/64=768$. Bei 12 Zeilen pro Set ergibt das $768/12=64$ Sets. Eine binäre Auswahl unter 64 Sets benötigt $\\log_2(64)=6$ Indexbits.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Cachegröße, Assoziativität und Anzahl der Sets"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cachekapazität",
+            "Assoziativität",
+            "Cache-Sets",
+            "Set-Index"
+          ]
+        },
+        {
+          "id": "era-27-l4-q04",
+          "type": "single",
+          "prompt": "Eine Seitentabelle enthält eine gültige Übersetzung, aber sie fehlt im TLB. Was passiert bei diesem TLB-Miss?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der physische Speicherplatz wird automatisch freigegeben."
+            },
+            {
+              "id": "b",
+              "text": "Es muss zwingend ein Page Fault auftreten."
+            },
+            {
+              "id": "c",
+              "text": "Die Seitentabelle wird übersprungen und der Seitenoffset als PPN verwendet."
+            },
+            {
+              "id": "d",
+              "text": "Der Prozessor führt einen Page Walk aus, findet die Übersetzung und kann sie in den TLB eintragen."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein TLB-Miss bedeutet zunächst nur, dass die Übersetzung nicht im TLB liegt. Ist der Seitentabelleneintrag gültig, kann der Page Walk die Übersetzung finden; ein TLB-Miss ist nicht automatisch ein Page Fault.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO9.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "TLB-Reichweite",
+            "Sv32 und Page Walk"
+          ]
+        },
+        {
+          "id": "era-27-l4-q05",
+          "type": "single",
+          "prompt": "Ein Cache ist leer. Ein Programm greift zum ersten Mal auf jeden von mehreren unterschiedlichen Speicherblöcken zu. Welche Miss-Art tritt beim ersten Zugriff auf jeden Block auf, selbst bei einem unendlich großen Cache?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Capacity Miss"
+            },
+            {
+              "id": "b",
+              "text": "Dirty Miss"
+            },
+            {
+              "id": "c",
+              "text": "Conflict Miss"
+            },
+            {
+              "id": "d",
+              "text": "Compulsory Miss"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein Compulsory Miss entsteht beim ersten Zugriff auf einen Speicherblock. Er tritt auch bei einem unendlich großen Cache auf, weil der Block zuvor noch nicht geladen wurde.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO12.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Cachezeilengröße und räumliche Lokalität",
+            "Cache-Hierarchie und AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l4-q06",
+          "type": "calc",
+          "prompt": "Bei einem `lw` ist das Basisregister `a1` gleich `0x1FF8`, der Offset ist `8`, und die Seitengröße beträgt 4 KiB. Welche 12-Bit-Seitenoffset hat die resultierende virtuelle Adresse?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x008`"
+            },
+            {
+              "id": "b",
+              "text": "`0xFF8`"
+            },
+            {
+              "id": "c",
+              "text": "`0x000`"
+            },
+            {
+              "id": "d",
+              "text": "`0xFFF`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die effektive Adresse ist `0x1FF8 + 8 = 0x2000`. Die unteren 12 Bits sind `0x000`; der Seitenwechsel ändert daran nichts.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO4.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Virtueller Adressraum und Seitentabellen",
+            "Speicherzugriffspfad"
+          ]
+        },
+        {
+          "id": "era-27-l4-q07",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen über einen zusätzlichen L4-Cache und die AMAT.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Nur Zugriffe, die die vorherigen Cache-Stufen verfehlen, erreichen den L4."
+            },
+            {
+              "id": "b",
+              "text": "Ein perfekter L4 beseitigt auch die Latenzen aller Treffer in L1 bis L3."
+            },
+            {
+              "id": "c",
+              "text": "Ein perfekter L4 mit 0 ns Zugriffszeit kann höchstens den DRAM-Beitrag zur AMAT einsparen."
+            },
+            {
+              "id": "d",
+              "text": "Die Zugriffe auf L1, L2 und L3 fallen auch mit einem perfekten L4 weiterhin an."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Ein Zugriff erreicht eine spätere Cache-Stufe nur nach Misses davor. Ein perfekter L4 ersetzt im Modell den DRAM-Beitrag, nicht aber die Zeit für frühere Stufen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zen-4-Beispiel aus Zentralübung 5"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Cache-Hierarchie und AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l4-q08-r1",
+          "type": "single",
+          "prompt": "Ein Datensatz von 200 MiB soll für zwei Kerne desselben IBM-z16-Chips gemeinsam verfügbar sein. Gehe die Cache-Stufen in dieser Reihenfolge vom Kern nach außen durch: L2 → virtueller L3 → virtueller L4. Wähle die erste Stufe, deren Geltungsbereich beide Kerne umfasst und deren Kapazität mindestens 200 MiB beträgt.",
+          "context": {
+            "type": "table",
+            "content": "| Cache-Stufe | Kapazität | Geltungsbereich |\n|---|---:|---|\n| L2 | 32 MiB | pro Kern |\n| Virtueller L3 | 256 MiB | pro Chip |\n| Virtueller L4 | 2 GiB | pro Drawer |",
+            "caption": "Kapazitäten und Geltungsbereiche der Cache-Stufen beim IBM z16"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Keine, denn alle virtuellen Cache-Stufen sind kleiner als 200 MiB"
+            },
+            {
+              "id": "b",
+              "text": "Virtueller L3 mit 256 MiB pro Chip"
+            },
+            {
+              "id": "c",
+              "text": "Virtueller L4 mit 2 GiB pro Drawer"
+            },
+            {
+              "id": "d",
+              "text": "L2 mit 32 MiB pro Kern"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Der L2 gilt jeweils nur pro Kern und umfasst daher nicht beide Kerne gemeinsam. Der virtuelle L3 gilt pro Chip und fasst 256 MiB, also genug für 200 MiB. Der ebenfalls ausreichend große L4 kommt später in der angegebenen Reihenfolge.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Virtuelle Cache-Stufen bei IBM"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cache-Hierarchie",
+            "Cache-Kapazität",
+            "Geltungsbereich",
+            "Virtuelle Cache-Stufen"
+          ]
+        },
+        {
+          "id": "era-27-l4-q09",
+          "type": "single",
+          "prompt": "Eine ISA ist die für Software sichtbare Schnittstelle eines Prozessors und legt unter anderem Befehle und Register fest. Ein hypothetischer 16-Bit-Befehl verwendet drei 4-Bit-Registeradressen. Was zeigt die Rechnung $16-3\\cdot4=4$ über diese Kodierung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Für die Operationskodierung bleiben nur 4 Bit; getrennte Registerfelder konkurrieren mit der Kodierung der Operation."
+            },
+            {
+              "id": "b",
+              "text": "Die drei Registerfelder adressieren zusammen nur 4 Register."
+            },
+            {
+              "id": "c",
+              "text": "Die ISA muss auf 32-Bit-Befehle wechseln, weil 16-Bit-Befehle keine Register adressieren können."
+            },
+            {
+              "id": "d",
+              "text": "Der Befehl kann 16 verschiedene Register adressieren."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Drei Registerfelder belegen zusammen 12 der 16 Bits. Für Opcode und Operationsdetails bleiben 4 Bit; die Wahl vieler getrennter Operandenfelder schränkt die übrige Kodierung ein.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO3.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Registerfelder und Befehlskodierung",
+            "Magic Numbers und Architekturabwägungen"
+          ]
+        },
+        {
+          "id": "era-27-l4-q10",
+          "type": "calc",
+          "prompt": "L1, L2 und L3 haben lokale Miss-Raten von 4 %, 30 % und 25 %. Ein zusätzlicher L4 trifft 80 % der Zugriffe, die ihn erreichen. Welcher Anteil aller Zugriffe erreicht noch den DRAM?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0,06 %"
+            },
+            {
+              "id": "b",
+              "text": "0,006 %"
+            },
+            {
+              "id": "c",
+              "text": "0,3 %"
+            },
+            {
+              "id": "d",
+              "text": "0,6 %"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der DRAM-Anteil ist $0{,}04\\cdot0{,}30\\cdot0{,}25\\cdot(1-0{,}80)=0{,}0006$, also 0,06 % aller Zugriffe.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zen-4-Beispiel aus Zentralübung 5"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Cache-Hierarchie und AMAT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-27-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Zahlen, die mitdenken",
+      "questions": [
+        {
+          "id": "era-27-l5-q01",
+          "type": "single",
+          "prompt": "Ein Compiler übersetzt eine Schleife mit vielen Werten, die gleichzeitig gebraucht werden. Was kann er tun, wenn nicht genug Register frei sind?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Werte im TLB ablegen, bis wieder Register frei sind."
+            },
+            {
+              "id": "b",
+              "text": "Einige Werte vorübergehend auf dem Stack speichern und später zurückladen."
+            },
+            {
+              "id": "c",
+              "text": "Den virtuellen Adressraum des Programms verkleinern."
+            },
+            {
+              "id": "d",
+              "text": "Die Cachezeilen vergrößern, damit mehr Werte hineinpassen."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Das heißt Spilling: Der Compiler lagert Registerwerte auf den Stack aus und lädt sie später zurück. Diese zusätzlichen Speicherzugriffe sind ein Grund, warum mehr Register nützlich sein können.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Wozu mehr Register?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Spilling und Registerdruck"
+          ]
+        },
+        {
+          "id": "era-27-l5-q02",
+          "type": "truefalse",
+          "prompt": "Zwei unabhängige Prozesse mit eigenen Seitentabellen verwenden dieselbe virtuelle Adresse. Können die beiden Adressen auf unterschiedliche Stellen im physischen Speicher zeigen?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Ja. Jeder Prozess hat einen eigenen virtuellen Adressraum und eine eigene Seitentabelle. Dieselbe virtuelle Adresse kann deshalb je Prozess anders auf physischen Speicher abgebildet werden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Virtueller Speicher und Adressübersetzung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l5-q03",
+          "type": "estimate",
+          "prompt": "Ein zusammenhängender, an Seitengrenzen ausgerichteter Bereich ist 768 KiB groß. Wie viele vollständige Seiten zu je 4 KiB decken ihn ab?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 64,
+            "max": 384,
+            "step": 1,
+            "answer": 192,
+            "tolerance": 0,
+            "unit": "Seiten",
+            "scale": "linear"
+          },
+          "explanation": "Teile die Größe des Bereichs durch die Seitengröße: 768 / 4 = 192 Seiten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Seitengröße und TLB-Reichweite"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Seitengröße und interne Fragmentierung"
+          ]
+        },
+        {
+          "id": "era-27-l5-q04",
+          "type": "multi",
+          "prompt": "Du liest in einer Schleife fortlaufend ein Array aus 4-Byte-Werten. Eine Cachezeile ist 64 Byte groß. Welche Aussagen passen dazu? Wähle alle passenden Antworten.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Eine Cachezeile kann 16 Werte dieser Größe enthalten."
+            },
+            {
+              "id": "b",
+              "text": "Nachbarwerte können oft aus derselben Cachezeile gelesen werden."
+            },
+            {
+              "id": "c",
+              "text": "Auch bei zufällig verstreuten Zugriffen liegen die nächsten Werte garantiert in derselben Zeile."
+            },
+            {
+              "id": "d",
+              "text": "Die Cachezeile übersetzt automatisch 16 virtuelle Seiten ohne Page Walk."
+            }
+          ],
+          "correct": [
+            "a",
+            "b"
+          ],
+          "explanation": "64 Byte geteilt durch 4 Byte pro Wert ergibt 16 Werte pro Zeile. Bei fortlaufendem Zugriff sind benachbarte Werte oft schon mitgeladen; das nutzt räumliche Lokalität.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Räumliche Lokalität und Transferkosten"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cachezeilengröße und räumliche Lokalität"
+          ]
+        },
+        {
+          "id": "era-27-l5-q05",
+          "type": "truefalse",
+          "prompt": "Ein Server nutzt größere Seiten für einen großen Speicherbereich, auf den oft zugegriffen wird. Bei gleicher Zahl an TLB-Einträgen kann das mehr Speicher abdecken; teilweise belegte Seiten können dabei aber mehr ungenutzten Speicher enthalten. Stimmt das?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Ein TLB-Eintrag deckt jeweils eine Seite ab, daher wächst die TLB-Reichweite mit der Seitengröße. Wird eine große Seite nur teilweise genutzt, kann zugleich mehr interne Fragmentierung entstehen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Interne Fragmentierung"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "TLB-Reichweite",
+            "Seitengröße und interne Fragmentierung"
+          ]
+        },
+        {
+          "id": "era-27-l5-q06",
+          "type": "estimate",
+          "prompt": "Ein TLB hat 48 Einträge; jeder Eintrag übersetzt eine andere 16-KiB-Seite. Wie groß ist die rechnerische TLB-Reichweite in KiB?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 64,
+            "max": 1536,
+            "step": 4,
+            "answer": 768,
+            "tolerance": 0,
+            "unit": "KiB",
+            "scale": "linear"
+          },
+          "explanation": "Die rechnerische TLB-Reichweite ist Eintragszahl mal Seitengröße: 48 · 16 = 768 KiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Translation Lookaside Buffer (TLB)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "TLB-Reichweite"
+          ]
+        },
+        {
+          "id": "era-27-l5-q07",
+          "type": "single",
+          "prompt": "Ein VIPT-Cache soll während der TLB-Übersetzung schon das Cache-Set auswählen. Warum müssen Set-Index und Cachezeilenoffset dafür vollständig im Seitenoffset liegen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Damit die TLB-Übersetzung für alle Cachezugriffe übersprungen werden kann."
+            },
+            {
+              "id": "b",
+              "text": "Diese Bits sind in virtueller und physischer Adresse gleich und können daher schon vor dem Übersetzungsergebnis verwendet werden."
+            },
+            {
+              "id": "c",
+              "text": "Damit die Seitentabelle automatisch mehr Einträge pro Seite enthält."
+            },
+            {
+              "id": "d",
+              "text": "Damit der Cache-Tag nicht mehr mit einer physischen Adresse verglichen werden muss."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Der Seitenoffset bleibt bei der Übersetzung unverändert. So kann der Cache das Set parallel zur TLB-Übersetzung auswählen; für den Tag-Vergleich wird weiterhin die physische Adresse benötigt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "VIPT und parallele Set-Auswahl"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "VIPT-Cache"
+          ]
+        },
+        {
+          "id": "era-27-l5-q08",
+          "type": "estimate",
+          "prompt": "Ein L1-Cache hat 48 KiB Kapazität, 64 Byte große Cachezeilen und 12 Zeilen pro Set. Wie viele Sets hat er?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 16,
+            "max": 160,
+            "step": 1,
+            "answer": 64,
+            "tolerance": 0,
+            "unit": "Sets",
+            "scale": "linear"
+          },
+          "explanation": "Teile die Cachekapazität durch die Bytes pro Set: 48 · 1024 / (64 · 12) = 64 Sets.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Cachegröße, Assoziativität und Anzahl der Sets"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache-Sets und Assoziativität"
+          ]
+        },
+        {
+          "id": "era-27-l5-q09",
+          "type": "single",
+          "prompt": "Ein Betriebssystem lässt einem Prozess einen großen virtuellen Adressbereich frei, obwohl der Prozess zunächst nur wenige weit auseinanderliegende Bereiche nutzt. Warum helfen mehrstufige Seitentabellen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Alle virtuellen Seiten werden in einen einzigen Cache-Satz gelegt."
+            },
+            {
+              "id": "b",
+              "text": "Tabellen für ungenutzte Adressbereiche können entfallen."
+            },
+            {
+              "id": "c",
+              "text": "Jede virtuelle Adresse wird dadurch ohne Übersetzung direkt physisch."
+            },
+            {
+              "id": "d",
+              "text": "Der Prozess benötigt dadurch keine Seitentabelle mehr."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Eine flache Tabelle hätte einen Eintrag für jede mögliche virtuelle Seite. Mehrere Ebenen erlauben es, untergeordnete Tabellen für ungenutzte Adressbereiche wegzulassen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum zwei Ebenen?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Virtueller Adressraum und Seitentabellen"
+          ]
+        },
+        {
+          "id": "era-27-l5-q10",
+          "type": "truefalse",
+          "prompt": "Angenommen, ein zusätzlicher L4-Cache trifft bei jedem Zugriff, der ihn erreicht, und hat im Modell 0 ns Zugriffszeit. Werden dadurch auch die Zugriffszeiten auf L1, L2 und L3 eingespart?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Ein perfekter L4 kann den DRAM-Beitrag zur mittleren Zugriffszeit einsparen. Die Zugriffe auf die früheren Cache-Stufen fallen weiterhin an.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Cache-Ebenen – Was bringt ein zusätzlicher L4?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache-Hierarchie und AMAT"
+          ]
+        }
+      ]
+    }
+  ]
+}
