@@ -1,0 +1,2047 @@
+{
+  "schemaVersion": 1,
+  "id": "era-25",
+  "module": "ERA",
+  "number": 25,
+  "slug": "automaten-und-multi-cycle",
+  "title": "Automaten und Multi-Cycle",
+  "summary": "Die Unit vergleicht Single-Cycle- und Multi-Cycle-Prozessoren und zeigt, wie ein endlicher Automat ihre Steuersignale taktabhängig erzeugt. An einem Moore-Automaten und am `lw`-Ablauf werden Zustände, Zwischenregister und Taktflanken nachvollzogen. Zum Schluss wird der Datenpfad für `lwpreinc` erweitert und optimiert.",
+  "concepts": [
+    "Single-Cycle-Datenpfad",
+    "Multi-Cycle-Prozessor",
+    "Endlicher Automat",
+    "Moore-Automat",
+    "Mealy-Automat",
+    "One-Hot-Kodierung",
+    "Binärkodierung",
+    "ROM-Steuerwerk",
+    "Zwischenregister",
+    "Taktflanke",
+    "Main FSM",
+    "Multi-Cycle-Instruktionsabläufe",
+    "Instruktionsformate",
+    "lwpreinc"
+  ],
+  "keyFacts": [
+    "Beim Single-Cycle-Prozessor laufen alle nötigen Arbeitsschritte eines Befehls innerhalb einer Taktperiode ab.",
+    "Die Taktperiode eines Single-Cycle-Prozessors muss für den längsten benötigten Pfad ausreichen.",
+    "Ein Multi-Cycle-Prozessor verteilt die Arbeit eines Befehls auf mehrere Takte und kann Speicher und ALU zeitlich gemeinsam nutzen.",
+    "Ein Automat berechnet den Folgezustand mit Z' = δ(Z, X); an der steigenden Taktflanke wird er zum aktuellen Zustand.",
+    "Beim Moore-Automaten hängt die Ausgabe nur vom aktuellen Zustand ab; beim Mealy-Automaten kann sie zusätzlich von den aktuellen Eingängen abhängen.",
+    "Im Moore-Beispiel stehen die Ausgabebits in der Reihenfolge (busy, ready): Warten 00, Arbeiten 10, Fertig 01.",
+    "Die One-Hot-Codes für Warten, Arbeiten und Fertig sind 100, 010 und 001.",
+    "Die Binärcodes für Warten, Arbeiten und Fertig sind 00, 01 und 10; der ungenutzte Zustand 11 führt nach 00.",
+    "Im ROM-Steuerwerk bilden die aktuellen Zustandsbits und Eingänge die Adresse; das Wort enthält Folgezustandsbits und Ausgabebits.",
+    "Beim `lw` speichert `ALUOut` in S2 die effektive Datenadresse; S3 liest das Wort und S4 schreibt es ins Zielregister.",
+    "In S1 berechnet die ALU `OldPC + ImmExt`; in S2 berechnet sie mit `A + ImmExt` die Datenadresse.",
+    "Zwischenregister übernehmen an der Taktflanke ihren Eingangswert; der neue Wert steht danach am Q-Ausgang.",
+    "`ResultSrc = 00` wählt `ALUOut`, `01` wählt `Data` und `10` wählt `ALUResult` für `Result`.",
+    "Die Registerfelder `rs1`, `rs2` und `rd` liegen in `Instr[19:15]`, `Instr[24:20]` und `Instr[11:7]`.",
+    "Die optimierte `lwpreinc`-Variante aktualisiert `rs1` während des Speicherlesens in S11 und schreibt das gelesene Wort anschließend in S4 nach `rd`."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+    "sha256": "e982680aa95efa16b94b0869fa9c554ae6ec585007549c1c67b03cc1bc83032b",
+    "commit": "b21ec969935504e988f00422c6e757c0e78669cf"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-27T03:40:29.954Z",
+    "review": {
+      "checked": 43,
+      "fixed": 13,
+      "removed": 0,
+      "notes": "Korrigiert: Überschriften auf die vorgegebene Liste vereinheitlicht und nicht selbsttragende Fragen um nötige Übergänge, Signalbelegungen oder `lwpreinc`-Semantik ergänzt. Rechenwege und Verify-Skripte geprüft; keine Frage entfernt."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-25-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "era-25-l1-q01",
+          "type": "single",
+          "prompt": "Was gilt für einen Single-Cycle-Prozessor?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Fetch und Writeback laufen immer in getrennten Takten."
+            },
+            {
+              "id": "b",
+              "text": "Jeder Arbeitsschritt benötigt mindestens eine eigene Taktperiode."
+            },
+            {
+              "id": "c",
+              "text": "Die Taktperiode richtet sich nach dem kürzesten Befehlspfad."
+            },
+            {
+              "id": "d",
+              "text": "Alle nötigen Arbeitsschritte eines Befehls liegen innerhalb einer Taktperiode."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Fetch, Decode, Execute, Memory und Writeback eines Befehls laufen im Single-Cycle-Modell innerhalb einer Taktperiode. Diese muss lang genug für den längsten benötigten Pfad sein.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Single-Cycle · Ein Takt pro Befehl"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-25-l1-q02",
+          "type": "truefalse",
+          "prompt": "Im Multi-Cycle-Prozessor können derselbe Speicher und dieselbe ALU in verschiedenen Takten unterschiedliche Aufgaben übernehmen.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Beim `lw` liest der gemeinsame Speicher zunächst die Instruktion und später die Daten. Auch die ALU berechnet in unterschiedlichen Takten etwa die Folgeadresse und die Datenadresse.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Multi-Cycle · Gemeinsame Nutzung von Speicher und ALU"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Multi-Cycle-Prozessor"
+          ]
+        },
+        {
+          "id": "era-25-l1-q03",
+          "type": "cloze",
+          "prompt": "Für einen Automaten mit aktuellem Zustand $Z$ und Eingang $X$ berechnet die Übergangsfunktion den Folgezustand: $Z' = ___$.",
+          "options": [
+            {
+              "id": "a",
+              "text": "δ(X, Y)"
+            },
+            {
+              "id": "b",
+              "text": "λ(Z, X)"
+            },
+            {
+              "id": "c",
+              "text": "λ(Z)"
+            },
+            {
+              "id": "d",
+              "text": "δ(Z, X)"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die Übergangsfunktion δ erhält den aktuellen Zustand Z und die Eingänge X. λ bezeichnet dagegen die Ausgabefunktion.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Endliche Automaten · Zustand, Folgezustand und Ausgabe"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Endlicher Automat"
+          ]
+        },
+        {
+          "id": "era-25-l1-q04",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen. Worin unterscheiden sich Moore- und Mealy-Automat?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Beim Mealy-Automaten kann die Ausgabe auch vom aktuellen Eingang abhängen."
+            },
+            {
+              "id": "b",
+              "text": "Beim Moore-Automaten wird der Folgezustand ohne Taktflanke sofort zum aktuellen Zustand."
+            },
+            {
+              "id": "c",
+              "text": "Beim Moore-Automaten hängt die Ausgabe nur vom aktuellen Zustand ab."
+            },
+            {
+              "id": "d",
+              "text": "Beim Mealy-Automaten hängt die Ausgabe ausschließlich vom Folgezustand ab."
+            }
+          ],
+          "correct": [
+            "a",
+            "c"
+          ],
+          "explanation": "Moore-Ausgaben sind Funktionen des aktuellen Zustands; Mealy-Ausgaben können zusätzlich die aktuellen Eingänge verwenden. Die Übernahme eines Folgezustands geschieht bei beiden Typen an der Taktflanke.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Moore und Mealy · Reaktion auf"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Moore-Automat",
+            "Mealy-Automat"
+          ]
+        },
+        {
+          "id": "era-25-l1-q05",
+          "type": "single",
+          "prompt": "Ein Zustandsregister hat am Q-Ausgang den aktuellen Zustand und am D-Eingang den berechneten Folgezustand. Wann wird der Folgezustand zum aktuellen Zustand?",
+          "options": [
+            {
+              "id": "a",
+              "text": "An der steigenden Taktflanke."
+            },
+            {
+              "id": "b",
+              "text": "Sobald ein Eingang seinen Wert ändert."
+            },
+            {
+              "id": "c",
+              "text": "Immer dann, wenn der D-Eingang berechnet wird."
+            },
+            {
+              "id": "d",
+              "text": "Erst wenn die Ausgänge des Automaten gelesen werden."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die Übergangslogik kann den Folgezustand schon vor der Flanke berechnen. Gespeichert und am Q-Ausgang sichtbar wird er erst an der steigenden Taktflanke.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Endliche Automaten · Zustand, Folgezustand und Ausgabe"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Endlicher Automat",
+            "Taktflanke"
+          ]
+        },
+        {
+          "id": "era-25-l1-q06",
+          "type": "diagram",
+          "prompt": "Der Automat startet in S0. `start = 1` liegt an und die steigende Taktflanke tritt ein. In welchem Zustand ist er danach, und welche Ausgaben gelten?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n    state \"S0 · Warten · 00\" as S0\n    state \"S1 · Arbeiten · 10\" as S1\n    state \"S2 · Fertig · 01\" as S2\n    [*] --> S0: Reset\n    S0 --> S0: start = 0\n    S0 --> S1: start = 1\n    S1 --> S1: done = 0\n    S1 --> S2: done = 1\n    S2 --> S0: immer",
+            "caption": "Moore-Automat mit Ausgaben (busy, ready)"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "S2; busy = 0 und ready = 1"
+            },
+            {
+              "id": "b",
+              "text": "S1; busy = 0 und ready = 1"
+            },
+            {
+              "id": "c",
+              "text": "S1; busy = 1 und ready = 0"
+            },
+            {
+              "id": "d",
+              "text": "S0; busy = 0 und ready = 0"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Bei `start = 1` führt die Kante von S0 nach S1. Nach der Flanke gilt die Moore-Ausgabe des neuen Zustands S1: busy = 1, ready = 0.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Moore-Beispiel · Warten, Arbeiten, Fertig"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Moore-Automat",
+            "Taktflanke"
+          ]
+        },
+        {
+          "id": "era-25-l1-q07",
+          "type": "single",
+          "prompt": "Welche One-Hot-Kodierung hat der Zustand „Warten“, wenn die Bitreihenfolge $Q_0Q_1Q_2$ lautet?",
+          "context": {
+            "type": "table",
+            "content": "| Zustand | One-Hot-Code (Q₀Q₁Q₂) |\n|---|---|\n| Warten | 100 |\n| Arbeiten | 010 |\n| Fertig | 001 |",
+            "caption": "Kodierung des Moore-Beispiels"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "000"
+            },
+            {
+              "id": "b",
+              "text": "010"
+            },
+            {
+              "id": "c",
+              "text": "001"
+            },
+            {
+              "id": "d",
+              "text": "100"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei One-Hot-Kodierung hat jeder Zustand ein eigenes Bit. Für Warten ist nur Q₀ gesetzt, also lautet der Code 100.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "One-Hot-Kodierung"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "One-Hot-Kodierung"
+          ]
+        },
+        {
+          "id": "era-25-l1-q08",
+          "type": "calc",
+          "prompt": "Ein Automat hat drei Zustände. Wie viele Zustandsbits benötigt eine Binärkodierung mindestens?",
+          "options": [
+            {
+              "id": "a",
+              "text": "1 Zustandsbit"
+            },
+            {
+              "id": "b",
+              "text": "4 Zustandsbits"
+            },
+            {
+              "id": "c",
+              "text": "2 Zustandsbits"
+            },
+            {
+              "id": "d",
+              "text": "3 Zustandsbits"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Ein Bit codiert höchstens zwei Zustände; zwei Bits codieren vier Kombinationen. Damit reichen zwei Bits für drei Zustände.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Binärkodierung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Binärkodierung"
+          ]
+        },
+        {
+          "id": "era-25-l1-q09",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen zur ROM-Realisierung des Moore-Automaten.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die ROM-Adresse besteht aus dem Folgezustand und den Ausgabebits."
+            },
+            {
+              "id": "b",
+              "text": "Die ROM-Adresse besteht aus aktuellen Zustandsbits und Eingängen."
+            },
+            {
+              "id": "c",
+              "text": "Im ROM-Wort stehen zuerst die Folgezustandsbits und danach die Ausgabebits."
+            },
+            {
+              "id": "d",
+              "text": "Die Ausgabebits müssen bei gleichem aktuellen Zustand für alle Eingaben verschieden sein."
+            }
+          ],
+          "correct": [
+            "b",
+            "c"
+          ],
+          "explanation": "Die aktuellen Zustandsbits und Eingänge wählen einen ROM-Eintrag aus. Das Wort enthält erst den vorbereiteten Folgezustand, dann die Ausgaben. Bei einem Moore-Automaten bleiben die Ausgaben bei gleichem aktuellem Zustand gleich.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "ROM-Realisierung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ROM-Steuerwerk",
+            "Moore-Automat"
+          ]
+        },
+        {
+          "id": "era-25-l1-q10",
+          "type": "single",
+          "prompt": "Welche Aufgabe hat das Zwischenregister `Data` beim Laden eines Wortes?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es wählt das Zielregister für den Schreibport aus."
+            },
+            {
+              "id": "b",
+              "text": "Es speichert den aktuellen Opcode dauerhaft."
+            },
+            {
+              "id": "c",
+              "text": "Es hält ausschließlich die nächste PC-Adresse."
+            },
+            {
+              "id": "d",
+              "text": "Es hält das gelesene Datenwort bis zum Writeback."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`Data` übernimmt beim Speicherlesen den Wert von `ReadData`. Im späteren Writeback-Takt kann dieser Wert über `Result` ins Zielregister geschrieben werden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Zwischenregister und Taktflanke"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Zwischenregister",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l1-q11",
+          "type": "single",
+          "prompt": "In welchen Instruktionsbits liegt `rs1` beim I-Format?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Instr[19:15]"
+            },
+            {
+              "id": "b",
+              "text": "Instr[24:20]"
+            },
+            {
+              "id": "c",
+              "text": "Instr[11:7]"
+            },
+            {
+              "id": "d",
+              "text": "Instr[31:20]"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Beim I-Format liegt `rs1` in Instr[19:15]. Instr[31:20] enthält das Immediate, Instr[11:7] das Zielregister `rd`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Belegung der Instruktionsbits"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Instruktionsformate"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-25-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "era-25-l2-q01",
+          "type": "calc",
+          "prompt": "Ein `lw` verwendet Basisregisterwert 200 und Offset 12. Welche effektive Datenadresse berechnet die ALU?",
+          "options": [
+            {
+              "id": "a",
+              "text": "212"
+            },
+            {
+              "id": "b",
+              "text": "188"
+            },
+            {
+              "id": "c",
+              "text": "200"
+            },
+            {
+              "id": "d",
+              "text": "224"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die effektive Adresse ist Basiswert plus vorzeichenerweitertes Offset: 200 + 12 = 212.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "S2 · MemAddr"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multi-Cycle-Instruktionsabläufe",
+            "Gemeinsame ALU"
+          ]
+        },
+        {
+          "id": "era-25-l2-q02",
+          "type": "diagram",
+          "prompt": "Ein `lw` befindet sich in S3. Welcher Zustand folgt laut Automat?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n    Reset([Reset]) --> S0[\"S0 · Fetch\"]\n    S0 --> S1[\"S1 · Decode\"]\n    S1 -->|lw oder sw| S2[\"S2 · MemAddr\"]\n    S2 -->|lw| S3[\"S3 · MemRead\"]\n    S2 -->|sw| S5[\"S5 · MemWrite\"]\n    S3 --> S4[\"S4 · MemWB\"]\n    S4 --> S0\n    S5 --> S0\n    S1 -->|R-Typ| S6[\"S6 · ExecuteR\"]\n    S1 -->|ALU-I| S8[\"S8 · ExecuteI\"]\n    S1 -->|jal| S9[\"S9 · JAL\"]\n    S1 -->|beq| S10[\"S10 · BEQ\"]\n    S6 --> S7[\"S7 · ALUWB\"]\n    S8 --> S7\n    S9 --> S7\n    S7 --> S0\n    S10 --> S0",
+            "caption": "Zustände und Übergänge der Main FSM"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "S7 · ALUWB"
+            },
+            {
+              "id": "b",
+              "text": "S5 · MemWrite"
+            },
+            {
+              "id": "c",
+              "text": "S0 · Fetch"
+            },
+            {
+              "id": "d",
+              "text": "S4 · MemWB"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Pfad für `lw` führt von S3 MemRead nach S4 MemWB. Dort wird das gelesene Wort ins Zielregister geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Main FSM · Zustände und Steuersignale"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Main FSM",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l2-q03",
+          "type": "cloze",
+          "prompt": "Beim Multi-Cycle-`lw` wählt `ResultSrc = 01` für `Result` das gespeicherte Wort aus ___ .",
+          "context": {
+            "type": "table",
+            "content": "| ResultSrc | Quelle für Result |\n|---|---|\n| 00 | ALUOut |\n| 01 | Data |\n| 10 | ALUResult |",
+            "caption": "Auswahl der Result-Quelle"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`ALUOut`"
+            },
+            {
+              "id": "b",
+              "text": "`ALUResult`"
+            },
+            {
+              "id": "c",
+              "text": "`Data`"
+            },
+            {
+              "id": "d",
+              "text": "`PC`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`ResultSrc = 01` wählt das in `Data` gehaltene Speicherwort. `ALUOut` wird mit `00` und der aktuelle `ALUResult` mit `10` gewählt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Gemeinsamer Speicher und Ergebnisleitung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Zwischenregister",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l2-q04",
+          "type": "truefalse",
+          "prompt": "Im Fetch-Takt übernimmt `OldPC` bei aktivem `IRWrite` den bisherigen PC-Wert und `Instr` das gelesene Instruktionswort.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Beim Fetch werden die Instruktion und ihre bisherige Adresse für spätere Zustände festgehalten. Gleichzeitig kann der PC die Folgeadresse übernehmen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Zwischenregister und Taktflanke"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Zwischenregister",
+            "Taktflanke"
+          ]
+        },
+        {
+          "id": "era-25-l2-q05",
+          "type": "calc",
+          "prompt": "Im Fetch-Takt steht `PC = 100` an der ALU. `ALUSrcA/B = 00/10` wählt `PC` und die Konstante 4, und die ALU addiert. Welcher Wert liegt danach für `PCNext` bereit?",
+          "options": [
+            {
+              "id": "a",
+              "text": "100"
+            },
+            {
+              "id": "b",
+              "text": "400"
+            },
+            {
+              "id": "c",
+              "text": "104"
+            },
+            {
+              "id": "d",
+              "text": "96"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Die ALU berechnet 100 + 4 = 104. `ResultSrc = 10` führt den aktuellen ALU-Ausgang im Fetch über `Result` zu `PCNext`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "S0 · Fetch"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Gemeinsame ALU",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l2-q06",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen für den Zustand S3 MemRead eines `lw`.",
+          "context": {
+            "type": "table",
+            "content": "| Signal | Wert in S3 MemRead |\n|---|---|\n| AdrSrc | 1 (wählt Result als Speicheradresse) |\n| ResultSrc | 00 (wählt ALUOut) |\n| MemWrite | 0 |\n| Speicher-Leseausgang | ReadData wird in Data übernommen |\n| RegWrite | 0 |",
+            "caption": "Steuerung und Datenfluss in S3"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`RegWrite = 1` schreibt in S3 bereits das Zielregister."
+            },
+            {
+              "id": "b",
+              "text": "`AdrSrc = 1` wählt `Result` als Speicheradresse."
+            },
+            {
+              "id": "c",
+              "text": "`ReadData` führt das gelesene Wort zum Zwischenregister `Data`."
+            },
+            {
+              "id": "d",
+              "text": "`MemWrite = 1` schreibt das gelesene Wort in den Speicher."
+            },
+            {
+              "id": "e",
+              "text": "`ResultSrc = 00` wählt `ALUOut` als Quelle für `Result`."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "e"
+          ],
+          "explanation": "S3 legt die in `ALUOut` gespeicherte Adresse über `Result` an den Speicher und übernimmt das gelesene Wort in `Data`. Der Speicher wird nicht beschrieben; das Register-Writeback geschieht in S4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "S3 · MemRead"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Multi-Cycle-Instruktionsabläufe",
+            "Zwischenregister"
+          ]
+        },
+        {
+          "id": "era-25-l2-q07",
+          "type": "single",
+          "prompt": "Welche Instruktionsbits liefern beim Lesen der Registerdatei den zweiten Registerindex `rs2`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Instr[19:15]"
+            },
+            {
+              "id": "b",
+              "text": "Instr[24:20]"
+            },
+            {
+              "id": "c",
+              "text": "Instr[11:7]"
+            },
+            {
+              "id": "d",
+              "text": "Instr[31:25]"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Registerbank verwendet Instr[24:20] als Leseadresse A2 für `rs2`. Instr[19:15] ist `rs1`, und Instr[11:7] ist `rd`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Instruktionsfelder und Anschlüsse"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-25-l2-q08",
+          "type": "calc",
+          "prompt": "Im One-Hot-Moore-Automaten ist der aktuelle Zustand Warten: $Q_0Q_1Q_2 = 100$. `start = 1`. Welcher Folgezustand liegt am D-Eingang an?",
+          "context": {
+            "type": "table",
+            "content": "| Aktuell Q₀Q₁Q₂ | start | Folge D₀D₁D₂ |\n|---|---:|---|\n| 100 (Warten) | 0 | 100 |\n| 100 (Warten) | 1 | 010 |\n| 010 (Arbeiten) | X | abhängig von done |\n| 001 (Fertig) | X | 100 |",
+            "caption": "Relevante Übergänge der One-Hot-Kodierung"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "000"
+            },
+            {
+              "id": "b",
+              "text": "001"
+            },
+            {
+              "id": "c",
+              "text": "100"
+            },
+            {
+              "id": "d",
+              "text": "010"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei Warten und `start = 1` führt der Übergang nach Arbeiten. Davor steht am D-Eingang 010; bis zur Flanke bleibt am Q-Ausgang noch 100 gespeichert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "One-Hot-Kodierung"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "One-Hot-Kodierung",
+            "Taktflanke"
+          ]
+        },
+        {
+          "id": "era-25-l2-q09-r1",
+          "type": "truefalse",
+          "prompt": "Bewerte die Aussage für `lw x5, 12(x6)`: In `S1 Decode` verwendet die ALU `A` als `SrcA` und addiert `ImmExt`. Damit berechnet sie in diesem Zustand bereits die effektive Datenadresse.",
+          "context": {
+            "type": "table",
+            "content": "| Zustand | `SrcA` | `SrcB` | Werte für `lw x5, 12(x6)` |\n|---|---|---|---|\n| `S1 Decode` | `OldPC` | `ImmExt` | `OldPC = 100`, `ImmExt = 12`, `A = 200` |\n| `S2 MemAddr` | `A` | `ImmExt` | `A = 200`, `ImmExt = 12` |",
+            "caption": "ALU-Quellen in den beiden Zuständen"
+          },
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "In `S1 Decode` wählt `SrcA` den Wert aus `OldPC`; die ALU berechnet `OldPC + ImmExt`. `A + ImmExt`, also Basisregisterwert plus Offset für die effektive Datenadresse, wird erst in `S2 MemAddr` berechnet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "S1 · Decode"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multi-Cycle-Datenpfad",
+            "ALU-Eingangsauswahl",
+            "S1 Decode und S2 MemAddr"
+          ]
+        },
+        {
+          "id": "era-25-l2-q10",
+          "type": "single",
+          "prompt": "Wie viele Takte benötigt `lw` im beschriebenen Multi-Cycle-Ablauf?",
+          "context": {
+            "type": "table",
+            "content": "| Folge eines lw | Zustand |\n|---:|---|\n| 1 | S0 Fetch |\n| 2 | S1 Decode |\n| 3 | S2 MemAddr |\n| 4 | S3 MemRead |\n| 5 | S4 MemWB |",
+            "caption": "Zustandsfolge für lw"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Drei Takte"
+            },
+            {
+              "id": "b",
+              "text": "Fünf Takte"
+            },
+            {
+              "id": "c",
+              "text": "Vier Takte"
+            },
+            {
+              "id": "d",
+              "text": "Sechs Takte"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`lw` durchläuft S0 Fetch, S1 Decode, S2 MemAddr, S3 MemRead und S4 MemWB. Das sind fünf Takte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "S0 · Fetch"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multi-Cycle-Instruktionsabläufe",
+            "Main FSM"
+          ]
+        },
+        {
+          "id": "era-25-l2-q11",
+          "type": "single",
+          "prompt": "Ein Multiplexer steuert die Schreibadresse `A3`. Was wählt `A3Src = 1` bei `lwpreinc`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Adresse `PC + 4` als Schreibziel."
+            },
+            {
+              "id": "b",
+              "text": "Das Feld `rs2` als Schreibziel."
+            },
+            {
+              "id": "c",
+              "text": "Das Feld `rd` als Schreibziel."
+            },
+            {
+              "id": "d",
+              "text": "Das Feld `rs1` als Schreibziel."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der zusätzliche MUX vor A3 wählt bei `A3Src = 1` Instr[19:15], also `rs1`. Damit kann der Befehl die aktualisierte Basisadresse ins Basisregister zurückschreiben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": null
+          },
+          "difficulty": 2,
+          "concepts": [
+            "lwpreinc",
+            "Instruktionsformate"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-25-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "era-25-l3-q01",
+          "type": "multi",
+          "prompt": "Ein `lwpreinc rd, imm(rs1)` soll bei `rd ≠ rs1` wie `lw rd, imm(rs1)` gefolgt von `addi rs1, rs1, imm` wirken. Es gilt: Adresse = alter Wert von `rs1` + vorzeichenerweitertes `imm`; das Wort an der Adresse geht nach `rd`, die Adresse selbst nach `rs1`. Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die berechnete Adresse wird nach `rs1` geschrieben."
+            },
+            {
+              "id": "b",
+              "text": "Das Wort an der Ladeadresse wird nach `rd` geschrieben."
+            },
+            {
+              "id": "c",
+              "text": "Die Ladeadresse wird aus dem alten Wert von `rs1` plus dem vorzeichenerweiterten Immediate gebildet."
+            },
+            {
+              "id": "d",
+              "text": "Die Ladeadresse wird aus dem neuen Wert von `rs1` plus dem Immediate gebildet."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Zuerst wird aus der alten Basis und dem sign-erweiterten Offset die Adresse gebildet. Das Speicherwort geht nach `rd`, während dieselbe Adresse zur aktualisierten Basis in `rs1` wird.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Altklausur Retake 22/23 ·"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "lwpreinc",
+            "Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-25-l3-q02",
+          "type": "calc",
+          "prompt": "Für `lwpreinc rd, -12(rs1)` gilt: Der alte Wert von `rs1` ist 200 und `Mem[188] = 77`. Der Befehl setzt `rs1` auf alte Basis plus Offset und lädt das Wort von dieser Adresse nach `rd`. Welche Werte stehen danach in `rs1` und `rd`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`rs1 = 212`, `rd = 77`"
+            },
+            {
+              "id": "b",
+              "text": "`rs1 = 188`, `rd = 77`"
+            },
+            {
+              "id": "c",
+              "text": "`rs1 = 188`, `rd = 188`"
+            },
+            {
+              "id": "d",
+              "text": "`rs1 = 200`, `rd = 77`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Adresse ist 200 + (−12) = 188. Das Wort 77 wird nach `rd` geladen und die Adresse 188 wird zum neuen Wert von `rs1`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Teil b · Datenpfad und Automat"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "lwpreinc",
+            "Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-25-l3-q03",
+          "type": "truefalse",
+          "prompt": "In der optimierten `lwpreinc`-Variante kann S11 gleichzeitig den Speicher lesen und `rs1` aktualisieren.",
+          "context": {
+            "type": "table",
+            "content": "| S11-Steuersignal | Wert | Wirkung |\n|---|---|---|\n| ResultSrc | 00 | Result = ALUOut (berechnete Adresse) |\n| AdrSrc | 1 | Result wird Speicheradresse |\n| RegWrite | 1 | Registerdatei schreibt |\n| A3Src | 1 | Schreibziel ist rs1 |\n| MemWrite | 0 | Speicher liest statt zu schreiben |",
+            "caption": "S11 der optimierten lwpreinc-Ausführung"
+          },
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "S11 legt die berechnete Adresse über `Result` an den Speicher und zugleich an den Schreibdateneingang der Registerbank. `MemWrite = 0` macht den Speicherzugriff zum Lesezugriff.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Optimierte Lösung · fünf Takte"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "lwpreinc",
+            "Multi-Cycle-Prozessor"
+          ]
+        },
+        {
+          "id": "era-25-l3-q04",
+          "type": "single",
+          "prompt": "Bei der Binärkodierung ist Zustand `11` ungenutzt. Was macht der Automat in diesem Zustand?",
+          "context": {
+            "type": "table",
+            "content": "| Aktueller Code | Folgezustand | busy | ready |\n|---|---|---:|---:|\n| 11 | 00, unabhängig von start und done | 0 | 0 |",
+            "caption": "Verhalten des ungenutzten Binärcodes"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Er wechselt unabhängig von den Eingängen nach `00`; busy und ready sind 0."
+            },
+            {
+              "id": "b",
+              "text": "Er bleibt in `11` und setzt busy auf 1."
+            },
+            {
+              "id": "c",
+              "text": "Er wechselt nur bei `done = 1` nach `10`."
+            },
+            {
+              "id": "d",
+              "text": "Er wechselt nur bei `start = 1` nach `01`."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die zusätzliche Kombination 11 ist als Rückkehr nach 00 definiert, unabhängig von den Eingängen. Für diesen Zustand sind busy und ready beide 0.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Binärkodierung"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Binärkodierung",
+            "Moore-Automat"
+          ]
+        },
+        {
+          "id": "era-25-l3-q05",
+          "type": "calc",
+          "prompt": "Bei der Binärkodierung gilt: Warten = `00`, Arbeiten = `01`, Fertig = `10`. Der aktuelle Zustand ist `01` und `done = 1`. Welcher Folgezustand liegt an?",
+          "options": [
+            {
+              "id": "a",
+              "text": "10"
+            },
+            {
+              "id": "b",
+              "text": "00"
+            },
+            {
+              "id": "c",
+              "text": "01"
+            },
+            {
+              "id": "d",
+              "text": "11"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Im Zustand Arbeiten führt `done = 1` nach Fertig. Der Binärcode von Fertig ist 10.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Binärkodierung"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Binärkodierung",
+            "Endlicher Automat"
+          ]
+        },
+        {
+          "id": "era-25-l3-q06",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen zu `ALUResult` und `ALUOut` während eines Takts.",
+          "context": {
+            "type": "table",
+            "content": "| Signal | Bedeutung |\n|---|---|\n| ALUResult | aktueller kombinatorischer ALU-Ausgang, Eingang D von ALUOut |\n| ALUOut | gespeicherter Wert am Q-Ausgang; aktualisiert an der Taktflanke |",
+            "caption": "ALU-Ausgang und Zwischenregister"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Vor der Flanke kann `ALUOut` noch den Wert des vorherigen Takts zeigen."
+            },
+            {
+              "id": "b",
+              "text": "`ALUResult` ist der aktuelle kombinatorische Ausgang der ALU."
+            },
+            {
+              "id": "c",
+              "text": "`ALUOut` ändert sich bei jeder Änderung eines ALU-Eingangs sofort."
+            },
+            {
+              "id": "d",
+              "text": "`ALUOut` ist der gespeicherte Wert am Q-Ausgang des Zwischenregisters."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "`ALUResult` berechnet den aktuellen Wert kombinatorisch; `ALUOut` hält einen zuvor an der Flanke übernommenen Wert. Darum können die beiden vor einer Flanke verschieden sein.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Zwischenregister und Taktflanke"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Zwischenregister",
+            "Taktflanke",
+            "Gemeinsame ALU"
+          ]
+        },
+        {
+          "id": "era-25-l3-q07",
+          "type": "diagram",
+          "prompt": "Der Automat steht in S1 und `done = 0`. Welcher Zustand und welche Moore-Ausgaben gelten nach dem Übergang?",
+          "context": {
+            "type": "mermaid",
+            "content": "stateDiagram-v2\n    state \"S0 · Warten · 00\" as S0\n    state \"S1 · Arbeiten · 10\" as S1\n    state \"S2 · Fertig · 01\" as S2\n    [*] --> S0: Reset\n    S0 --> S0: start = 0\n    S0 --> S1: start = 1\n    S1 --> S1: done = 0\n    S1 --> S2: done = 1\n    S2 --> S0: immer",
+            "caption": "Moore-Automat mit Ausgaben (busy, ready)"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "S0; busy = 0 und ready = 0"
+            },
+            {
+              "id": "b",
+              "text": "S1; busy = 1 und ready = 0"
+            },
+            {
+              "id": "c",
+              "text": "S2; busy = 1 und ready = 0"
+            },
+            {
+              "id": "d",
+              "text": "S2; busy = 0 und ready = 1"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Bei `done = 0` bleibt der Automat in S1. Die Ausgabe des Zustands S1 lautet busy = 1, ready = 0.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Moore-Beispiel · Warten, Arbeiten, Fertig"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Moore-Automat",
+            "Endlicher Automat"
+          ]
+        },
+        {
+          "id": "era-25-l3-q08-r1",
+          "type": "truefalse",
+          "prompt": "Bei der `lwpreinc`-Erweiterung steuert `A3Src` die Schreibadresse der Registerbank: `0` wählt `rd`, `1` wählt `rs1`. Bewerte die Aussage: In jedem der bisherigen Zustände `S0` bis `S10` ist `A3Src = 1`.",
+          "context": {
+            "type": "table",
+            "content": "| Zustand | `A3Src` |\n|---|---:|\n| `S0` bis `S10` (jeder dieser Zustände) | `0` |\n| `S11` (Schreiben nach `rs1`) | `1` |\n\n`A3Src = 0` wählt `rd`; `A3Src = 1` wählt `rs1`.",
+            "caption": "Auswahl der Schreibadresse bei `lwpreinc`"
+          },
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Für alle bisherigen Zustände `S0` bis `S10` ist `A3Src = 0`. `A3Src = 1` wird erst im neuen Zustand `S11` verwendet, wenn nach `rs1` geschrieben wird.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Teil b · Datenpfad und Automat"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Steuersignale",
+            "Register-Schreibadresse",
+            "lwpreinc"
+          ]
+        },
+        {
+          "id": "era-25-l3-q09",
+          "type": "single",
+          "prompt": "Warum benötigt die optimierte `lwpreinc`-Variante weniger Takte als die direkte Variante?",
+          "context": {
+            "type": "table",
+            "content": "| Variante | Zustandsfolge | Takte |\n|---|---|---:|\n| direkt | S0, S1, S2, S3, S4, S8, S11 | 7 |\n| optimiert | S0, S1, S2, S11, S4 | 5 |\n| optimiertes S11 | Speicher lesen und rs1 schreiben gleichzeitig | — |",
+            "caption": "Taktfolgen der beiden Varianten"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Befehl überspringt den Fetch- und Decode-Takt."
+            },
+            {
+              "id": "b",
+              "text": "Die direkte Variante benötigt einen zusätzlichen Instruktionsspeicher."
+            },
+            {
+              "id": "c",
+              "text": "Der Speicher liefert das Wort bereits während S2."
+            },
+            {
+              "id": "d",
+              "text": "S11 liest das Speicherwort und schreibt die berechnete Adresse gleichzeitig nach `rs1`."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die optimierte Variante nutzt den Schreibport der Registerbank während des Speicherlesens in S11. Dadurch entfällt ein separater Schritt zum Schreiben der aktualisierten Basisadresse.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Optimierte Lösung · fünf Takte"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "lwpreinc",
+            "Multi-Cycle-Prozessor"
+          ]
+        },
+        {
+          "id": "era-25-l3-q10-r1",
+          "type": "cloze",
+          "prompt": "Für `lw x5, 12(x6)` gilt in `S1 Decode`: Die ALU verwendet `OldPC` als `SrcA` und `ImmExt` als `SrcB`. Sie berechnet zunächst ___ + `ImmExt`; an der Taktflanke wird das Ergebnis in `ALUOut` übernommen.",
+          "context": {
+            "type": "table",
+            "content": "| Wert | Inhalt für `lw x5, 12(x6)` |\n|---|---:|\n| `OldPC` | `100` |\n| `A` (Basiswert aus `x6`) | `200` |\n| `ImmExt` | `12` |\n| `SrcA` in `S1 Decode` | `OldPC` |\n| `SrcB` in `S1 Decode` | `ImmExt` |",
+            "caption": "Werte und ALU-Quellen in `S1 Decode`"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`A`"
+            },
+            {
+              "id": "b",
+              "text": "`WriteData`"
+            },
+            {
+              "id": "c",
+              "text": "`OldPC`"
+            },
+            {
+              "id": "d",
+              "text": "`PC + 4`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "In `S1 Decode` berechnet die ALU `OldPC + ImmExt`. Der Basiswert aus dem Register `rs1`, der in `A` liegt, wird erst in `S2 MemAddr` mit `ImmExt` addiert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "S1 · Decode"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multi-Cycle-Datenpfad",
+            "ALU-Eingangsauswahl",
+            "Zwischenregister ALUOut"
+          ]
+        },
+        {
+          "id": "era-25-l3-q11",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen zur direkten `lwpreinc`-Variante. Sie führt die Zustände S0, S1, S2, S3, S4, S8 und S11 aus; S2 berechnet die Ladeadresse, S3 liest den Speicher, S4 schreibt das gelesene Wort nach `rd`, S8 berechnet die Basisaktualisierung und S11 schreibt sie nach `rs1`.",
+          "options": [
+            {
+              "id": "a",
+              "text": "S3 schreibt die aktualisierte Basis direkt nach `rs1`."
+            },
+            {
+              "id": "b",
+              "text": "S2 berechnet die effektive Adresse und speichert sie in `ALUOut`."
+            },
+            {
+              "id": "c",
+              "text": "S8 berechnet Basis plus Offset erneut."
+            },
+            {
+              "id": "d",
+              "text": "S4 schreibt das gelesene Speicherwort nach `rd`."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Die direkte Variante berechnet die Adresse in S2, liest den Speicher in S3 und schreibt das Wort in S4 nach `rd`. Danach wird in S8 die Basisaktualisierung vorbereitet und in S11 nach `rs1` geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Direkte Lösung · sieben Takte"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "lwpreinc",
+            "Main FSM"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-25-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-25-l4-q01",
+          "type": "calc",
+          "prompt": "Die optimierte `lwpreinc`-Variante durchläuft `S0 → S1 → S2 → S11 → S4 → S0`. Wie viele Takte benötigt der Befehl vom ersten bis zum letzten Zustand einschließlich?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sechs Takte"
+            },
+            {
+              "id": "b",
+              "text": "Fünf Takte"
+            },
+            {
+              "id": "c",
+              "text": "Vier Takte"
+            },
+            {
+              "id": "d",
+              "text": "Sieben Takte"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Der erste S0-Zustand ist der Fetch-Takt. Die Rückkehr nach S0 beendet den Befehl und startet den nächsten; ausgeführt werden S0, S1, S2, S11 und S4, also fünf Takte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Optimierte Lösung · fünf Takte"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "lwpreinc",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l4-q02",
+          "type": "multi",
+          "prompt": "In S11 der optimierten `lwpreinc`-Variante sollen Speicherwort und aktualisierte Basis an der Flanke übernommen werden. Wähle alle passenden Steuersignale.",
+          "context": {
+            "type": "table",
+            "content": "| Signal in S11 | Wert | Wirkung |\n|---|---|---|\n| ResultSrc | 00 | Result = ALUOut (Adresse) |\n| AdrSrc | 1 | Speicheradresse = Result |\n| RegWrite | 1 | Registerdatei schreibt |\n| A3Src | 1 | Schreibziel = rs1 |\n| MemWrite | 0 | Speicher liest |\n| Registerdatei übernimmt | an der Flanke | rs1 erhält Result; Data erhält ReadData |",
+            "caption": "Steuersignale für optimiertes S11"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`RegWrite = 1` und `A3Src = 1`"
+            },
+            {
+              "id": "b",
+              "text": "`ResultSrc = 01`"
+            },
+            {
+              "id": "c",
+              "text": "`AdrSrc = 1`"
+            },
+            {
+              "id": "d",
+              "text": "`ResultSrc = 00`"
+            },
+            {
+              "id": "e",
+              "text": "`MemWrite = 1`"
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "`ResultSrc = 00` legt die berechnete Adresse aus `ALUOut` auf `Result`; `AdrSrc = 1` verwendet sie für den Speicherzugriff. `RegWrite = 1` und `A3Src = 1` schreiben dieselbe Adresse nach `rs1`, während `MemWrite = 0` bleibt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Optimierte Lösung · fünf Takte"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "lwpreinc",
+            "Zwischenregister",
+            "Main FSM"
+          ]
+        },
+        {
+          "id": "era-25-l4-q03",
+          "type": "calc",
+          "prompt": "In S2 gilt `A = 200` und `ImmExt = 12`. Vor der Flanke ist `ALUOut = 112`; am ALU-Ausgang liegt `ALUResult = 212`. Welcher Wert steht nach der Flanke in `ALUOut`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "200"
+            },
+            {
+              "id": "b",
+              "text": "224"
+            },
+            {
+              "id": "c",
+              "text": "212"
+            },
+            {
+              "id": "d",
+              "text": "112"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "An der Flanke übernimmt `ALUOut` den an seinem D-Eingang liegenden `ALUResult`. Die aktuelle Rechnung ist 200 + 12 = 212; 112 war der vorher gespeicherte Wert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Zwischenregister und Taktflanke"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Zwischenregister",
+            "Taktflanke",
+            "Gemeinsame ALU"
+          ]
+        },
+        {
+          "id": "era-25-l4-q04",
+          "type": "multi",
+          "prompt": "Ein Single-Cycle-Prozessor hat getrennten Instruktions- und Datenspeicher. Ein Multi-Cycle-Prozessor verwendet einen gemeinsamen Speicher und eine gemeinsame ALU zu verschiedenen Zeitpunkten. Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Im Single-Cycle-`lw` können Instruktions- und Datenzugriff im selben Takt stattfinden."
+            },
+            {
+              "id": "b",
+              "text": "Im beschriebenen Multi-Cycle-Modell liegen Fetch und Datenzugriff in verschiedenen Takten."
+            },
+            {
+              "id": "c",
+              "text": "Die Multi-Cycle-Ausführung kann Speicher und ALU über mehrere Takte gemeinsam nutzen."
+            },
+            {
+              "id": "d",
+              "text": "Der gemeinsame Speicher liest im Multi-Cycle-Modell Instruktion und Datenwort gleichzeitig über denselben Port."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Getrennte Speicher erlauben beim Single-Cycle-`lw` beide Zugriffe gleichzeitig. Bei Multi-Cycle liegen die Zugriffe in unterschiedlichen Takten, sodass Speicher und ALU zeitlich wiederverwendet werden können.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Multi-Cycle · Gemeinsame Nutzung von Speicher und ALU"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Single-Cycle-Datenpfad",
+            "Multi-Cycle-Prozessor",
+            "Gemeinsame ALU"
+          ]
+        },
+        {
+          "id": "era-25-l4-q05",
+          "type": "truefalse",
+          "prompt": "Für die Multicycle-Steuerung gilt `PCWrite = PCUpdate ∨ (Branch ∧ Zero)`.",
+          "context": {
+            "type": "table",
+            "content": "| Signal | Bedeutung |\n|---|---|\n| PCUpdate | unbedingte Freigabe zur PC-Aktualisierung |\n| Branch | Branch-Steuersignal |\n| Zero | ALU meldet Ergebnis gleich null |\n| PCWrite | PCUpdate ∨ (Branch ∧ Zero) |",
+            "caption": "Logik der PC-Schreibfreigabe"
+          },
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Der PC wird aktualisiert, wenn `PCUpdate` aktiv ist oder wenn ein Branch aktiv ist und die ALU `Zero = 1` meldet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Main FSM",
+            "Multi-Cycle-Prozessor"
+          ]
+        },
+        {
+          "id": "era-25-l4-q06",
+          "type": "calc",
+          "prompt": "Ein mikroprogrammiertes Steuerwerk hat $q = 2$ Zustandsbits, $m = 4$ Statusbits und $n = 2$ Steuerbits. Wie groß ist das ROM nach $2^{q+m}(q+n)$?",
+          "context": {
+            "type": "table",
+            "content": "| Eingabe | Wert |\n|---|---:|\n| Zustandsbits q | 2 |\n| Statusbits m | 4 |\n| Steuerbits n | 2 |\n| ROM-Speicherbedarf | 2^(q+m) × (q+n) Bit |",
+            "caption": "Formel für den ROM-Speicherbedarf"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "256 Bit"
+            },
+            {
+              "id": "b",
+              "text": "64 Bit"
+            },
+            {
+              "id": "c",
+              "text": "128 Bit"
+            },
+            {
+              "id": "d",
+              "text": "512 Bit"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Es gibt $2^{2+4} = 64$ ROM-Adressen mit jeweils $2+2 = 4$ Bit. Insgesamt sind das 64 × 4 = 256 Bit.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "ROM-Steuerwerk",
+            "Binärkodierung"
+          ]
+        },
+        {
+          "id": "era-25-l4-q07",
+          "type": "single",
+          "prompt": "Beim `jal`-Pfad zeigt die Main FSM von S1 nach S9 und von S9 nach S7. In welchem Zustand liegt der Automat direkt nach S9?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n    S1[\"S1 · Decode\"] -->|jal| S9[\"S9 · JAL\"]\n    S9 --> S7[\"S7 · ALUWB\"]\n    S7 --> S0[\"S0 · Fetch\"]",
+            "caption": "JAL-Pfad durch die Main FSM"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "S4 · MemWB"
+            },
+            {
+              "id": "b",
+              "text": "S7 · ALUWB"
+            },
+            {
+              "id": "c",
+              "text": "S10 · BEQ"
+            },
+            {
+              "id": "d",
+              "text": "S0 · Fetch"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Im dargestellten Ablauf führt S9 JAL nach S7 ALUWB. Dort wird der gepufferte Linkwert ins Zielregister geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Main FSM · Zustände und Steuersignale"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Main FSM",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l4-q08",
+          "type": "calc",
+          "prompt": "Für `lwpreinc rd, 12(rs1)` gilt: Der alte Wert von `rs1` ist 200 und `Mem[212] = 42`. Der Befehl setzt `rs1` auf alte Basis plus Offset und lädt das Wort von dieser Adresse nach `rd`. Unter der Annahme `rd ≠ rs1`, welche Werte stehen nach dem Befehl in den Registern?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`rs1 = 212`, `rd = 212`"
+            },
+            {
+              "id": "b",
+              "text": "`rs1 = 212`, `rd = 42`"
+            },
+            {
+              "id": "c",
+              "text": "`rs1 = 42`, `rd = 212`"
+            },
+            {
+              "id": "d",
+              "text": "`rs1 = 200`, `rd = 42`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die effektive Adresse ist 200 + 12 = 212. Das Wort an dieser Adresse, 42, geht nach `rd`; die Adresse 212 wird nach `rs1` geschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Teil b · Datenpfad und Automat"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "lwpreinc",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l4-q09",
+          "type": "truefalse",
+          "prompt": "In einem Multi-Cycle-Prozessor mit gemeinsamem Speicher kann der Fetch-Zugriff und der Datenzugriff eines `lw` denselben Speicherport im selben Takt nutzen.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Der gemeinsame Speicher besitzt einen gemeinsamen Adressport. Fetch und der Datenzugriff eines `lw` finden deshalb in verschiedenen Takten statt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Gemeinsamer Speicher und Ergebnisleitung"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Multi-Cycle-Prozessor",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l4-q10",
+          "type": "single",
+          "prompt": "Beim Multi-Cycle-Prozessor sind PC, Register File und Speicher Architectural State. Welcher der folgenden Werte ist stattdessen Nonarchitectural State?",
+          "context": {
+            "type": "table",
+            "content": "| Architectural State | Nonarchitectural State |\n|---|---|\n| PC, Register File, Speicher | Instr, OldPC, A, B, ALUOut, Data, FSM-Zustand |",
+            "caption": "Zustandselemente im Multi-Cycle-Modell"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Instruktionsregister `Instr`."
+            },
+            {
+              "id": "b",
+              "text": "Der PC."
+            },
+            {
+              "id": "c",
+              "text": "Das Register File."
+            },
+            {
+              "id": "d",
+              "text": "Der Speicher."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`Instr` ist ein Zwischenregister für die Ausführung über mehrere Takte und gehört zum Nonarchitectural State. PC, Register File und Speicher bilden im Modell den Architectural State.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Zwischenregister",
+            "Multi-Cycle-Prozessor"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-25-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Vom Alltag zum Takt",
+      "questions": [
+        {
+          "id": "era-25-l5-q01",
+          "type": "single",
+          "prompt": "Du entwirfst eine Ampelsteuerung. Die Lampen hängen nur davon ab, ob gerade Rot, Rot-Gelb oder Grün als Zustand gespeichert ist; Fahrzeugdetektoren beeinflussen nur den nächsten Zustand. Welches Konzept beschreibt diese Ausgänge?",
+          "options": [
+            {
+              "id": "a",
+              "text": "ROM-Steuerwerk"
+            },
+            {
+              "id": "b",
+              "text": "Mealy-Automat"
+            },
+            {
+              "id": "c",
+              "text": "Moore-Automat"
+            },
+            {
+              "id": "d",
+              "text": "One-Hot-Kodierung"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Beim Moore-Automaten hängen die Ausgänge nur vom aktuellen Zustand ab. Die Detektoren dürfen den Folgezustand beeinflussen, ohne die Lampenausgabe direkt zu ändern.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Moore und Mealy · Reaktion auf"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Moore-Automat",
+            "Endlicher Automat"
+          ]
+        },
+        {
+          "id": "era-25-l5-q02",
+          "type": "single",
+          "prompt": "An einer Zugangstür bleibt der Automat im Zustand „Warten“, bis zur nächsten Taktflanke. Sobald der Kartenleser einen gültigen Impuls liefert, schaltet der Summer schon vorher ein. Welcher Automatentyp passt dazu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Moore-Automat"
+            },
+            {
+              "id": "b",
+              "text": "One-Hot-Kodierung"
+            },
+            {
+              "id": "c",
+              "text": "Binärkodierung"
+            },
+            {
+              "id": "d",
+              "text": "Mealy-Automat"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Beim Mealy-Automaten kann ein Ausgang direkt vom aktuellen Eingang abhängen. Darum kann der gültige Kartenimpuls den Summer einschalten, obwohl der gespeicherte Zustand noch „Warten“ ist.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Moore und Mealy · Reaktion auf"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Mealy-Automat",
+            "Taktflanke"
+          ]
+        },
+        {
+          "id": "era-25-l5-q03",
+          "type": "estimate",
+          "prompt": "Ein vereinfachter Single-Cycle-Datenpfad braucht für seinen längsten Befehlspfad nacheinander: Fetch 1 ns, Decode 2 ns, ALU 2 ns, Speicher 4 ns und Writeback 1 ns. Andere Pfade sind kürzer; Setup- und Taktaufwand ignorierst du. Welche maximale Taktfrequenz passt?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 50,
+            "max": 160,
+            "step": 1,
+            "answer": 100,
+            "tolerance": 0,
+            "unit": "MHz",
+            "scale": "linear"
+          },
+          "explanation": "Die Verzögerungen des längsten Pfads summieren sich zu $1+2+2+4+1=10$ ns. Eine Periode von 10 ns entspricht $1/(10\\,\\mathrm{ns})=100$ MHz; beim Single-Cycle-Prozessor muss jeder Befehl in diese Periode passen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Single-Cycle · Ein Takt pro Befehl"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-25-l5-q04",
+          "type": "single",
+          "prompt": "Ein kompakter Sensor-Knoten hat nur eine ALU und einen Speicher. Der Speicher holt erst einen Befehl und liest in einem späteren Takt dessen Daten; die ALU berechnet in verschiedenen Takten erst $PC+4$, dann eine Datenadresse. Welches Prozessorkonzept ermöglicht diese zeitliche Wiederverwendung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Mealy-Automat"
+            },
+            {
+              "id": "b",
+              "text": "Multi-Cycle-Prozessor"
+            },
+            {
+              "id": "c",
+              "text": "Single-Cycle-Prozessor"
+            },
+            {
+              "id": "d",
+              "text": "One-Hot-Kodierung"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Ein Multi-Cycle-Prozessor verteilt die Arbeit auf mehrere Takte. Dadurch können derselbe Speicher und dieselbe ALU zu unterschiedlichen Zeitpunkten verschiedene Aufgaben übernehmen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Multi-Cycle · Gemeinsame Nutzung von Speicher und ALU"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Multi-Cycle-Prozessor",
+            "Single-Cycle-Datenpfad"
+          ]
+        },
+        {
+          "id": "era-25-l5-q05",
+          "type": "single",
+          "prompt": "Ein Fahrkartenautomat hat Zustände wie „Warten“, „bezahlt“ und „Ticket ausgeben“. Seine Schaltung nutzt den aktuellen Zustand und die Tasten- oder Münzsignale als Adresse eines ROMs; das gelesene Wort enthält Folgezustand und Steuersignale. Welche Realisierung steckt dahinter?",
+          "options": [
+            {
+              "id": "a",
+              "text": "ROM-Steuerwerk für einen endlichen Automaten"
+            },
+            {
+              "id": "b",
+              "text": "Zwischenregister für Speicherwerte"
+            },
+            {
+              "id": "c",
+              "text": "Single-Cycle-Datenpfad"
+            },
+            {
+              "id": "d",
+              "text": "One-Hot-Kodierung ohne Übergangslogik"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Beim ROM-Steuerwerk bilden Zustand und Eingänge die Adresse. Das ROM liefert dazu Folgezustand und Ausgaben, genau wie im beschriebenen Automaten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "ROM-Realisierung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "ROM-Steuerwerk",
+            "Endlicher Automat"
+          ]
+        },
+        {
+          "id": "era-25-l5-q06",
+          "type": "estimate",
+          "prompt": "Ein I-Format-Instruktionsfeld enthält ein 12-Bit-Immediate. Wie viele verschiedene Bitmuster kann es codieren? Auch bei vorzeichenbehafteter Interpretation zählt jedes Bitmuster einmal.",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 512,
+            "max": 6656,
+            "step": 16,
+            "answer": 4096,
+            "tolerance": 0,
+            "unit": "Muster",
+            "scale": "linear"
+          },
+          "explanation": "Jedes der 12 Bits kann 0 oder 1 sein, also gibt es $2^{12}=4096$ verschiedene Bitmuster. Eine Vorzeicheninterpretation ändert nicht die Anzahl der Muster.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Belegung der Instruktionsbits"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Instruktionsformate"
+          ]
+        },
+        {
+          "id": "era-25-l5-q07-r1",
+          "type": "single",
+          "prompt": "Ein synchrones Zustandsregister übernimmt den Wert an `D` nur an der steigenden Taktflanke. Außerhalb dieser Flanke bleibt der gespeicherte Wert an `Q` erhalten. Gerade liegt `Q = 00` und `D = 01` an; die nächste steigende Taktflanke hat noch nicht stattgefunden. Was liegt unmittelbar vor dieser Flanke an `Q` an?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Registerausgang zeigt `01`."
+            },
+            {
+              "id": "b",
+              "text": "Der Registerausgang zeigt `00`."
+            },
+            {
+              "id": "c",
+              "text": "Das Register folgt `D` sofort, also `01`."
+            },
+            {
+              "id": "d",
+              "text": "Der Registerausgang zeigt `11`."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Vor der steigenden Taktflanke hält das Zustandsregister den bisherigen Zustand `Q = 00`. Erst an der Flanke übernimmt es den vorbereiteten Folgezustand `D = 01`.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Binärkodierung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Endliche Automaten",
+            "Zustand und Folgezustand",
+            "Taktflanke"
+          ]
+        },
+        {
+          "id": "era-25-l5-q08",
+          "type": "estimate",
+          "prompt": "Ein Programm führt `lw rd, imm(rs1)` mit 5 Takten aus und danach `addi rs1, rs1, imm` mit 4 Takten. Ein spezialisierter `lwpreinc` erreicht dieselbe Wirkung in 5 Takten. Wie viele Takte spart die optimierte Variante?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 10,
+            "step": 1,
+            "answer": 4,
+            "tolerance": 0,
+            "unit": "Takte",
+            "scale": "linear"
+          },
+          "explanation": "Die zwei Befehle brauchen zusammen $5+4=9$ Takte. `lwpreinc` braucht 5, also spart die optimierte Multi-Cycle-Variante $9-5=4$ Takte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Optimierte Lösung · fünf Takte"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "lwpreinc",
+            "Multi-Cycle-Instruktionsabläufe"
+          ]
+        },
+        {
+          "id": "era-25-l5-q09",
+          "type": "single",
+          "prompt": "Eine Aufzugsteuerung hat vier Etagen. Im Zustandsregister stehen vier Bits; genau eines davon ist immer 1 und markiert die aktuelle Etage. Wie heißt diese Zustandskodierung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "ROM-Kodierung"
+            },
+            {
+              "id": "b",
+              "text": "Binärkodierung"
+            },
+            {
+              "id": "c",
+              "text": "Mealy-Kodierung"
+            },
+            {
+              "id": "d",
+              "text": "One-Hot-Kodierung"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei One-Hot hat jeder Zustand ein eigenes Bit, und im gültigen Zustand ist genau eines davon 1. Hier steht also je ein Bit für eine Etage.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "One-Hot-Kodierung"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "One-Hot-Kodierung",
+            "Binärkodierung"
+          ]
+        },
+        {
+          "id": "era-25-l5-q10",
+          "type": "single",
+          "prompt": "Ein kleiner Prozessor berechnet in einem Takt die Datenadresse für ein Laden. Im nächsten Takt soll genau diese Adresse den Speicher adressieren, während die ALU schon wieder für etwas anderes verfügbar ist. Welches Bauteil kann das ALU-Ergebnis zwischen den Takten halten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Zustandsregister der Main FSM"
+            },
+            {
+              "id": "b",
+              "text": "Der aktuelle ALU-Ausgang `ALUResult` ohne Register"
+            },
+            {
+              "id": "c",
+              "text": "Der Programmzähler `PC`"
+            },
+            {
+              "id": "d",
+              "text": "Das Zwischenregister `ALUOut`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`ALUOut` speichert das ALU-Ergebnis an der Taktflanke und stellt es im folgenden Takt bereit. So bleibt die berechnete Adresse erhalten, auch wenn die ALU weiterarbeitet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO25.md",
+            "heading": "Zwischenregister und Taktflanke"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Zwischenregister",
+            "Multi-Cycle-Prozessor"
+          ]
+        }
+      ]
+    }
+  ]
+}
