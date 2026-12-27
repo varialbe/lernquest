@@ -1,0 +1,1961 @@
+{
+  "schemaVersion": 1,
+  "id": "era-28",
+  "module": "ERA",
+  "number": 28,
+  "slug": "ein-ausgabe-und-speicheranbindung",
+  "title": "Ein-/Ausgabe und Speicheranbindung",
+  "summary": "Die Unit zeigt, wie das E/A-Werk Rechner und Peripherie verbindet und wie Geräte über Busse, Chipsätze und Netzwerke angebunden werden. Sie vergleicht Polling, Interrupts und DMA sowie Festplatten, RAID, Magnetband und Flash-Speicher. Außerdem geht es um Beschleuniger, HPC-Netze und die Rolle von Standards bei der Anbindung.",
+  "concepts": [
+    "E/A-Werk im Von-Neumann-Modell",
+    "Geräteanschlüsse und Standardisierung",
+    "Interne Busse, Chipsatz und Bridges",
+    "PCI Express und Lanes",
+    "Spezialisierte Hardware und Beschleunigeranbindung",
+    "WAN, LAN und SAN",
+    "Ethernet und InfiniBand",
+    "Netzwerktopologien und HPC-Cluster",
+    "Ported I/O und Memory Mapped I/O",
+    "E/A-Programmierung: Polling, Interrupts und DMA",
+    "Hintergrundspeicher und Festplatten",
+    "RAID",
+    "Magnetband-Backup",
+    "NV-RAM und Flash",
+    "SSDs, NAND und Wear-Leveling"
+  ],
+  "keyFacts": [
+    "Das E/A-Werk tauscht Daten mit dem Rechenwerk und mit E/A-Geräten aus.",
+    "Ported I/O verwendet einen eigenen E/A-Adressraum und spezielle E/A-Befehle; Memory Mapped I/O verwendet den gemeinsamen Adressraum und normale Lese- und Schreibzugriffe.",
+    "PCIe verwendet mehrere parallele Lanes; ×16 bezeichnet eine Anbindung mit 16 Lanes.",
+    "WAN verbindet über weite Entfernungen, LAN typischerweise innerhalb einer Organisation und SAN Speicher oder Clusterknoten.",
+    "Ein geschaltetes Ethernet-Netz verbindet Geräte meist einzeln mit einem zentralen Switch; die physische Topologie ist ein Stern.",
+    "InfiniBand ist ein Switched Network für Speicher- und Rechennetze; Offloading kann die CPU entlasten und macht den Netzwerkadapter komplexer.",
+    "Bei Polling prüft der Prozessor wiederholt ein Statusbit; das kann schnell sein, beansprucht während des Wartens aber Prozessorressourcen.",
+    "Bei interrupt-gesteuerter E/A arbeitet der Prozessor während der Geräteoperation weiter und wird bei Abschluss benachrichtigt.",
+    "Ein DMA-Deskriptor enthält Operation, Geräteadresse, Startadresse und Transferlänge; die DMA-Engine kann Daten direkt zwischen Speicherbereichen übertragen.",
+    "Bei magnetischer Aufzeichnung erzeugt nur ein Wechsel der Magnetisierungsrichtung beim Lesen ein Signal; Codierungen sorgen für genügend Wechsel.",
+    "Ein Zylinder ist die Menge der Spuren gleichen Radius auf den Plattenoberflächen einer Festplatte.",
+    "RAID 0 verteilt Daten ohne Redundanz, RAID 1 spiegelt Daten, RAID 3 nutzt eine separate Paritätsplatte und RAID 5 verteilt die Parität.",
+    "Wear-Leveling verteilt Löschvorgänge über NAND-Blöcke und kann dadurch die Lebensdauer einer SSD erhöhen.",
+    "NAND-Flash wird laut Mitschrift blockweise gelesen und gelöscht; NOR-Flash ermöglicht Einzelzugriff und wird etwa für BIOS und Bootmedien eingesetzt.",
+    "Im HPC-Cluster arbeiten Knoten in einer Shared-Nothing-Architektur und tauschen Daten explizit über Nachrichten aus, häufig mit MPI."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+    "sha256": "5cea9c3b5b6278dea334d6b5fc061a1b50996d0aa18f09b0d27cde1ab7ac7515",
+    "commit": "b21ec969935504e988f00422c6e757c0e78669cf"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-27T05:05:25.483Z",
+    "review": {
+      "checked": 43,
+      "fixed": 4,
+      "removed": 0,
+      "notes": "43 Fragen geprüft. DMA-Diagramm auf direkten Speichertransfer korrigiert; ON-CHIP-Schema um Grenzbeschreibung ergänzt. Bossfragen zu Beschleunigeranbindung und MPI selbsttragend formuliert. Quellen für frühere Units auf zulässige Überschriften bzw. null gesetzt."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-28-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "era-28-l1-q01",
+          "type": "diagram",
+          "prompt": "Welche Aussage beschreibt die gezeigte Verbindung zwischen Rechnerteilen und Peripherie am besten?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  HS[\"Hauptspeicher\"]\n  subgraph CPU[\"CPU\"]\n    LW[\"Leitwerk\"] -->|Steuerung| RW[\"Rechenwerk\"]\n  end\n  HS --> LW\n  HS <--> RW\n  RW <--> EA[\"E/A-Werk\"]\n  EA <--> P[\"E/A-Geräte\"]",
+            "caption": "Vereinfachtes Von-Neumann-Schema"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Das E/A-Werk steuert das Leitwerk und speichert Programme."
+            },
+            {
+              "id": "b",
+              "text": "Das Leitwerk steuert das Rechenwerk; das E/A-Werk tauscht Daten mit Rechenwerk und Geräten aus."
+            },
+            {
+              "id": "c",
+              "text": "Das Rechenwerk verbindet den Hauptspeicher direkt mit den Geräten; das E/A-Werk ist nur ein Speicher."
+            },
+            {
+              "id": "d",
+              "text": "Die E/A-Geräte greifen direkt auf das Instruktionsregister zu."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Das Leitwerk steuert das Rechenwerk. Das E/A-Werk vermittelt den Datenaustausch zwischen Rechenwerk und E/A-Geräten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Das E/A-Werk im Von-Neumann-Modell · Folien 1–2"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "E/A-Werk im Von-Neumann-Modell"
+          ]
+        },
+        {
+          "id": "era-28-l1-q02",
+          "type": "single",
+          "prompt": "Ein Gerät erhält einen eigenen E/A-Adressraum und wird mit speziellen E/A-Befehlen angesprochen. Welche Art der Einbindung ist das?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Memory Mapped I/O"
+            },
+            {
+              "id": "b",
+              "text": "DMA"
+            },
+            {
+              "id": "c",
+              "text": "PCIe ×16"
+            },
+            {
+              "id": "d",
+              "text": "Ported I/O"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ported I/O hat einen separaten E/A-Adressraum und verwendet spezielle Befehle. Memory Mapped I/O nutzt normale Speicherzugriffe.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Einbindung von E/A-Geräten · Folie 37"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Ported I/O und Memory Mapped I/O"
+          ]
+        },
+        {
+          "id": "era-28-l1-q03",
+          "type": "truefalse",
+          "prompt": "Eine serielle Schnittstelle überträgt Bit für Bit.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Bei einer seriellen Schnittstelle werden Bits nacheinander übertragen. Die Mitschrift nennt RS-232 als Beispiel.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "E/A-Aufgaben und Geräteanschlüsse · Folien 10–13"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Geräteanschlüsse und Standardisierung"
+          ]
+        },
+        {
+          "id": "era-28-l1-q04",
+          "type": "cloze",
+          "prompt": "Ein Netz zur Speicheranbindung oder zur Verbindung von Parallelrechnern in einem Cluster heißt ___ (Storage Area Network bzw. System Area Network).",
+          "options": [
+            {
+              "id": "a",
+              "text": "WAN"
+            },
+            {
+              "id": "b",
+              "text": "USB"
+            },
+            {
+              "id": "c",
+              "text": "SAN"
+            },
+            {
+              "id": "d",
+              "text": "LAN"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "SAN steht für Storage Area Network beziehungsweise System Area Network und wird für Speicheranbindungen oder Clusterverbindungen verwendet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "WAN, LAN und SAN · Folien 26–27"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "WAN, LAN und SAN"
+          ]
+        },
+        {
+          "id": "era-28-l1-q05",
+          "type": "multi",
+          "prompt": "Wähle alle richtigen Aussagen zu RAID. Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "RAID 1 spiegelt die Daten auf beiden Platten."
+            },
+            {
+              "id": "b",
+              "text": "RAID 0 verteilt Daten auf mehrere Platten und bietet in der dargestellten Anordnung keine Redundanz."
+            },
+            {
+              "id": "c",
+              "text": "RAID 5 speichert die Parität ausschließlich auf einer separaten Platte."
+            },
+            {
+              "id": "d",
+              "text": "RAID 3 verteilt die Parität über alle Platten."
+            }
+          ],
+          "correct": [
+            "a",
+            "b"
+          ],
+          "explanation": "RAID 0 stripet ohne Redundanz; RAID 1 spiegelt. RAID 3 hat eine separate Paritätsplatte, während RAID 5 die Parität verteilt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "RAID · Folien 48–49"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "RAID"
+          ]
+        },
+        {
+          "id": "era-28-l1-q06",
+          "type": "single",
+          "prompt": "Was bedeutet die Angabe PCIe ×16?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Verbindung besteht aus 16 separaten Hostbridges."
+            },
+            {
+              "id": "b",
+              "text": "Die Verbindung hat 16 Speicherkanäle."
+            },
+            {
+              "id": "c",
+              "text": "Die Verbindung verwendet 16 parallele Lanes."
+            },
+            {
+              "id": "d",
+              "text": "Die Verbindung überträgt 16 Byte pro Takt."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "PCIe bündelt parallele Lanes. Die Angabe ×16 bezeichnet 16 Lanes.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Interne Busse, Chipsatz und Hostbridge · Folien 14–18"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "PCI Express und Lanes"
+          ]
+        },
+        {
+          "id": "era-28-l1-q07",
+          "type": "truefalse",
+          "prompt": "Ein DMA-Deskriptor kann die Transferoperation, Geräteadresse, Startadresse und Länge des Transfers enthalten.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Diese Angaben beschreiben, was übertragen wird, von wo und wie viel. Der Prozessor schreibt den Deskriptor in den DMA-Controller und stößt den Transfer an.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "DMA-Operation · Folie 39"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "E/A-Programmierung: Polling, Interrupts und DMA"
+          ]
+        },
+        {
+          "id": "era-28-l1-q08",
+          "type": "single",
+          "prompt": "Wie heißt bei einer Festplatte die Menge der übereinanderliegenden Spuren mit demselben Radius?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sektor"
+            },
+            {
+              "id": "b",
+              "text": "Cachezeile"
+            },
+            {
+              "id": "c",
+              "text": "Plattenstapel"
+            },
+            {
+              "id": "d",
+              "text": "Zylinder"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein Zylinder fasst die Spuren gleichen Radius über die Plattenoberflächen hinweg zusammen. Ein Sektor ist dagegen ein Abschnitt einer Spur.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Aufbau einer Festplatte · Folien 44–46"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Hintergrundspeicher und Festplatten"
+          ]
+        },
+        {
+          "id": "era-28-l1-q09",
+          "type": "cloze",
+          "prompt": "Bei NAND-SSDs werden laut Beschreibung ganze Blöcke gelesen oder gelöscht. Die SSD benötigt außerdem eine ___ im SSD-Speicher.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Hostbridge"
+            },
+            {
+              "id": "b",
+              "text": "Leitung für jedes einzelne Bit"
+            },
+            {
+              "id": "c",
+              "text": "Paritätsplatte"
+            },
+            {
+              "id": "d",
+              "text": "Seitentabelle"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die beschriebene NAND-SSD führt eine Seitentabelle im SSD-Speicher. Die Mitschrift nennt eine kleine NOR-SSD als Umsetzung.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "NAND-SSDs: Blockzugriff und Verschleiß · Folie 57"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SSDs, NAND und Wear-Leveling"
+          ]
+        },
+        {
+          "id": "era-28-l1-q10",
+          "type": "single",
+          "prompt": "Welche Aufgabe erfüllt ein E/A-Werk im Rechner?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es übernimmt allein die Dekodierung aller Befehle."
+            },
+            {
+              "id": "b",
+              "text": "Es speichert ausschließlich die Maschinenbefehle."
+            },
+            {
+              "id": "c",
+              "text": "Es ersetzt den Hauptspeicher bei jedem Speicherzugriff."
+            },
+            {
+              "id": "d",
+              "text": "Es verbindet den Rechner mit E/A-Geräten und tauscht Daten mit ihnen aus."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Das E/A-Werk bildet die Verbindung zu Geräten und Peripherie und tauscht Daten mit dem Rechenwerk aus.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Das E/A-Werk im Von-Neumann-Modell · Folien 1–2"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "E/A-Werk im Von-Neumann-Modell"
+          ]
+        },
+        {
+          "id": "era-28-l1-q11",
+          "type": "single",
+          "prompt": "Bei der dargestellten Verbindung: Über welches Bauteil tauscht das Rechenwerk Daten mit externen Geräten aus?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  RW[\"Rechenwerk (AC, Reg)\"] <--> EA[\"E/A-Werk\"]\n  EA <--> P[\"E/A-Geräte und Peripherie\"]",
+            "caption": "Datenaustausch zwischen Rechenwerk, E/A-Werk und Geräten"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Über das Instruktionsregister"
+            },
+            {
+              "id": "b",
+              "text": "Über das E/A-Werk"
+            },
+            {
+              "id": "c",
+              "text": "Über den Zylinder der Festplatte"
+            },
+            {
+              "id": "d",
+              "text": "Über den Hauptspeicher allein"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Das E/A-Werk vermittelt den Austausch zwischen Rechenwerk und E/A-Geräten. In der Skizze ist die Verbindung zum Rechenwerk über den AC beschriftet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Das E/A-Werk im Gesamtschema · Folien 58–59"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "E/A-Werk im Von-Neumann-Modell"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-28-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "era-28-l2-q01",
+          "type": "diagram",
+          "prompt": "Ein Datenpaket soll von der Netzwerkkarte in Richtung Kernsystem gelangen. Welcher Weg ist im Diagramm eingezeichnet?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  subgraph H[\"Hostseite\"]\n    CPU[\"CPU\"] --- C[\"Caches\"] --- RAM[\"Hauptspeicher\"]\n  end\n  H --- HB[\"Hostbridge\"]\n  HB --- P[\"PCI Express\"]\n  P --- NIC[\"NIC\"]\n  P --- G[\"Grafikkarte\"]",
+            "caption": "Vereinfachte Host- und PCIe-Anbindung"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "NIC → Hauptspeicher → PCI Express → CPU"
+            },
+            {
+              "id": "b",
+              "text": "NIC → PCI Express → Hostbridge → Hostseite"
+            },
+            {
+              "id": "c",
+              "text": "NIC → Grafikkarte → Hostbridge → CPU"
+            },
+            {
+              "id": "d",
+              "text": "NIC → Rechenwerk → Caches → PCI Express"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Netzwerkkarte ist über PCI Express mit der Hostbridge verbunden. Die Hostbridge bindet den PCIe-Bereich an die Hostseite an.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Interne Busse, Chipsatz und Hostbridge · Folien 14–18"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Interne Busse, Chipsatz und Bridges",
+            "PCI Express und Lanes"
+          ]
+        },
+        {
+          "id": "era-28-l2-q02",
+          "type": "calc",
+          "prompt": "Eine SSD erreicht mindestens 6.000 zufällige I/O-Operationen pro Sekunde, eine HDD höchstens 400. Wie groß ist das Verhältnis der genannten SSD-Mindestzahl zur HDD-Höchstzahl?",
+          "options": [
+            {
+              "id": "a",
+              "text": "15"
+            },
+            {
+              "id": "b",
+              "text": "20"
+            },
+            {
+              "id": "c",
+              "text": "24"
+            },
+            {
+              "id": "d",
+              "text": "10"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Das Verhältnis ist $6000/400=15$. Die Angabe vergleicht die SSD-Mindestleistung mit der HDD-Höchstleistung.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "SSD und HDD im Vergleich · Folie 55"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SSDs, NAND und Wear-Leveling"
+          ]
+        },
+        {
+          "id": "era-28-l2-q03",
+          "type": "calc",
+          "prompt": "Bei einer Bitfolge erzeugt jeder Wechsel der Magnetisierungsrichtung einen Lesesignal-Impuls. Wie viele Übergänge gibt es in `11010`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "5"
+            },
+            {
+              "id": "b",
+              "text": "2"
+            },
+            {
+              "id": "c",
+              "text": "3"
+            },
+            {
+              "id": "d",
+              "text": "4"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Zwischen den fünf Bits liegen vier Nachbarübergänge: 1→1, 1→0, 0→1 und 1→0. Drei davon wechseln den Wert und erzeugen daher ein Signal.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Magnetische Aufzeichnung · Folien 42–43"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Hintergrundspeicher und Festplatten"
+          ]
+        },
+        {
+          "id": "era-28-l2-q04",
+          "type": "single",
+          "prompt": "Ein Gerät wird über bestimmte physikalische Adressen angesprochen, und die Software verwendet dafür normale Lese- und Schreibzugriffe. Welche Einbindung ist das?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Memory Mapped I/O"
+            },
+            {
+              "id": "b",
+              "text": "Offloading"
+            },
+            {
+              "id": "c",
+              "text": "Shared Medium"
+            },
+            {
+              "id": "d",
+              "text": "Ported I/O"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Bei Memory Mapped I/O liegen Geräteadressen im gemeinsamen Adressraum. Zugriffe erfolgen mit normalen Lese- und Schreiboperationen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Einbindung von E/A-Geräten · Folie 37"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Ported I/O und Memory Mapped I/O"
+          ]
+        },
+        {
+          "id": "era-28-l2-q05",
+          "type": "single",
+          "prompt": "Ein Prozessor prüft während eines Gerätezugriffs immer wieder ein Statusbit, bis das Gerät den Abschluss meldet. Welche Folge hat dieses Polling?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Prozessor muss den Transfer über eine Paritätsplatte leiten."
+            },
+            {
+              "id": "b",
+              "text": "Das Warten beansprucht Prozessorressourcen."
+            },
+            {
+              "id": "c",
+              "text": "Das Statusbit wird nur beim Systemstart geprüft."
+            },
+            {
+              "id": "d",
+              "text": "Das Gerät kann den Prozessor nicht mehr erreichen."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Polling kann schnell reagieren, aber die wiederholten Prüfungen beanspruchen Prozessorressourcen, solange auf den Abschluss gewartet wird.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Kommunikation und Synchronisation · Folie 38"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "E/A-Programmierung: Polling, Interrupts und DMA"
+          ]
+        },
+        {
+          "id": "era-28-l2-q06",
+          "type": "single",
+          "prompt": "Ein Gerät führt eine E/A-Operation selbstständig aus und meldet den Abschluss per Interrupt. Was kann der Prozessor während der Operation tun?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Weiterarbeiten, bis der Interrupt eintrifft"
+            },
+            {
+              "id": "b",
+              "text": "Die E/A-Operation ohne Gerät ausführen"
+            },
+            {
+              "id": "c",
+              "text": "Nur das Statusbit in einer engen Schleife prüfen"
+            },
+            {
+              "id": "d",
+              "text": "Den Hauptspeicher für Zugriffe sperren"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Bei interrupt-gesteuerter E/A arbeitet das Gerät selbstständig. Der Prozessor kann bis zur Abschlussmeldung andere Arbeit erledigen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Kommunikation und Synchronisation · Folie 38"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "E/A-Programmierung: Polling, Interrupts und DMA"
+          ]
+        },
+        {
+          "id": "era-28-l2-q07",
+          "type": "diagram",
+          "prompt": "Welche Aussage zum Datenweg bei diesem DMA-Transfer ist richtig?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  Core[\"Core\"] -->|Deskriptor| DMA[\"DMA-Engine\"]\n  DMA -.->|steuert| Mem2[\"Mem 2\"]\n  Mem2 -->|Daten| Mem1[\"Mem 1\"]\n  DMA -.->|steuert| Mem1",
+            "caption": "Die DMA-Engine steuert einen Transfer zwischen Speicherbereichen"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Core kopiert jedes Datenwort von Mem 2 nach Mem 1."
+            },
+            {
+              "id": "b",
+              "text": "Die DMA-Engine sendet zuerst alle Daten an das Instruktionsregister."
+            },
+            {
+              "id": "c",
+              "text": "Mem 1 schreibt den Deskriptor in den Core und startet den Transfer."
+            },
+            {
+              "id": "d",
+              "text": "Der Core übergibt einen Deskriptor; die DMA-Engine steuert den direkten Transfer von Mem 2 nach Mem 1."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Core übergibt den Deskriptor und stößt den Transfer an. Danach steuert die DMA-Engine die Übertragung direkt zwischen den Speicherbereichen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "DMA-Operation · Folie 39"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "E/A-Programmierung: Polling, Interrupts und DMA"
+          ]
+        },
+        {
+          "id": "era-28-l2-q08",
+          "type": "single",
+          "prompt": "Ein RAID-System soll die Parität über mehrere Platten verteilen, statt eine separate Paritätsplatte zu verwenden. Welcher RAID-Level passt dazu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "RAID 3"
+            },
+            {
+              "id": "b",
+              "text": "RAID 5"
+            },
+            {
+              "id": "c",
+              "text": "RAID 1"
+            },
+            {
+              "id": "d",
+              "text": "RAID 0"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "RAID 5 verteilt Daten und Parität auf dieselben Platten. RAID 3 verwendet eine separate Paritätsplatte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "RAID · Folien 48–49"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "RAID"
+          ]
+        },
+        {
+          "id": "era-28-l2-q09",
+          "type": "calc",
+          "prompt": "Die Flughöhe eines Festplattenkopfes beträgt $0{,}0038\\,\\mu\\mathrm{m}$; ein Staubpartikel ist $10\\,\\mu\\mathrm{m}$ groß. Wie oft passt die Flughöhe ungefähr in die Partikelgröße?",
+          "options": [
+            {
+              "id": "a",
+              "text": "263-mal"
+            },
+            {
+              "id": "b",
+              "text": "26.316-mal"
+            },
+            {
+              "id": "c",
+              "text": "2.632-mal"
+            },
+            {
+              "id": "d",
+              "text": "3,8-mal"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Das Verhältnis beträgt ungefähr $10/0{,}0038\\approx2632$. Die Größenordnung zeigt, wie klein die Flughöhe des Kopfes ist.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Aufbau einer Festplatte · Folien 44–46"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hintergrundspeicher und Festplatten"
+          ]
+        },
+        {
+          "id": "era-28-l2-q10",
+          "type": "single",
+          "prompt": "Ein Cluster-Netzwerk ist als mehrstufiger Baum mit zusätzlichen parallelen Leitungen in Richtung der oberen Ebenen aufgebaut. Welche Topologie ist beschrieben?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Torus"
+            },
+            {
+              "id": "b",
+              "text": "Fat-Tree"
+            },
+            {
+              "id": "c",
+              "text": "Dragonfly"
+            },
+            {
+              "id": "d",
+              "text": "Hypercube"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Beim Fat-Tree hängen Endknoten unten an einem mehrstufigen Baum; in höheren Ebenen sind mehr parallele Verbindungen eingezeichnet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Netzwerktopologien · Folie 32"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Netzwerktopologien und HPC-Cluster"
+          ]
+        },
+        {
+          "id": "era-28-l2-q11",
+          "type": "calc",
+          "prompt": "Für einen Backup-Vergleich wird eine HDD-Dauer von 24 Stunden und eine SSD-Dauer von 6 Stunden angesetzt. Wie oft so lang dauert das HDD-Backup?",
+          "options": [
+            {
+              "id": "a",
+              "text": "6-mal"
+            },
+            {
+              "id": "b",
+              "text": "3-mal"
+            },
+            {
+              "id": "c",
+              "text": "4-mal"
+            },
+            {
+              "id": "d",
+              "text": "5-mal"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Quotient ist $24/6=4$. Bei den angesetzten Zeiten dauert das HDD-Backup viermal so lang.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "SSD und HDD im Vergleich · Folie 55"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SSDs, NAND und Wear-Leveling"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-28-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "era-28-l3-q01",
+          "type": "multi",
+          "prompt": "Warum verwendet magnetische Aufzeichnung spezielle Codierungen? Wähle alle richtigen Aussagen. Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Codierung kann unabhängig von den Nutzdaten für genügend Richtungswechsel sorgen."
+            },
+            {
+              "id": "b",
+              "text": "Lange Folgen gleicher Bits können Übergänge zur Erkennung von Bitgrenzen vermissen lassen."
+            },
+            {
+              "id": "c",
+              "text": "Die Codierung macht Prüfbits zur Fehlererkennung überflüssig."
+            },
+            {
+              "id": "d",
+              "text": "Beim Lesen entsteht nur bei einem Wechsel der Magnetisierungsrichtung ein Signal."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "Ein Lesesignal entsteht an Magnetisierungswechseln. Codierungen sorgen bei langen Folgen gleicher Bits für genügend Übergänge; Prüfbits dienen weiterhin der Fehlererkennung.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Magnetische Aufzeichnung · Folien 42–43"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Hintergrundspeicher und Festplatten"
+          ]
+        },
+        {
+          "id": "era-28-l3-q02",
+          "type": "truefalse",
+          "prompt": "RAID 0 bietet Redundanz, weil Daten auf mehrere Festplatten verteilt werden.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "RAID 0 stripet Daten, enthält in der beschriebenen Anordnung aber keine Redundanz. Das Verteilen allein stellt keine Kopie oder Parität bereit.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "RAID · Folien 48–49"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "RAID"
+          ]
+        },
+        {
+          "id": "era-28-l3-q03",
+          "type": "single",
+          "prompt": "Ein Gerät liegt im gemeinsamen Speicheradressraum an bestimmten physikalischen Adressen. Welche Eigenschaft von Memory Mapped I/O ist damit ebenfalls möglich?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Gerät muss seine Daten als RAID-Parität ablegen."
+            },
+            {
+              "id": "b",
+              "text": "Die virtuelle Speicherverwaltung kann die Zugriffe kontrollieren."
+            },
+            {
+              "id": "c",
+              "text": "Das Gerät braucht einen separaten E/A-Bus und spezielle E/A-Befehle."
+            },
+            {
+              "id": "d",
+              "text": "Der Zugriff kann nur über eine serielle Schnittstelle erfolgen."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Memory Mapped I/O verwendet Adressen im gemeinsamen Adressraum. Die virtuelle Speicherverwaltung kann solche Zugriffe kontrollieren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Einbindung von E/A-Geräten · Folie 37"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Ported I/O und Memory Mapped I/O"
+          ]
+        },
+        {
+          "id": "era-28-l3-q04",
+          "type": "diagram",
+          "prompt": "Welche Aussage gibt die dargestellten möglichen Anbindungen korrekt wieder?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n  subgraph K[\"Kernsystem\"]\n    CPU[\"CPU\"] --- Cache[\"Caches\"] --- RAM[\"Hauptspeicher\"]\n    ACC1[\"ACC an der CPU\"] --- CPU\n  end\n  K --- Bridge[\"Hostbridge\"]\n  Bridge --- PCIe[\"PCI Express\"]\n  PCIe --- NIC[\"NIC\"]\n  NIC --- Netz[\"Netzwerk\"]\n  RAM --- ACC2[\"ACC am Speicher\"]",
+            "caption": "Mögliche CPU-nahe und PCIe-Anbindungen"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Die NIC gelangt über PCI Express und Hostbridge ins Kernsystem; ein ACC kann CPU-nah an der CPU oder am Speicher sitzen."
+            },
+            {
+              "id": "b",
+              "text": "CPU-nahe Beschleuniger sind im Diagramm ausgeschlossen."
+            },
+            {
+              "id": "c",
+              "text": "Der ACC muss über PCI Express und Hostbridge angebunden werden; die NIC hängt direkt am Cache."
+            },
+            {
+              "id": "d",
+              "text": "Die NIC ist direkt am Hauptspeicher angeschlossen; ACC kann nur am Netzwerk sitzen."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Das Schema zeigt zwei CPU-nahe Positionen für den Beschleuniger. Die NIC ist dagegen über PCI Express und die Hostbridge mit dem Kernsystem verbunden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "CPU-nahe Verbindungen · Folie 25"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Spezialisierte Hardware und Beschleunigeranbindung",
+            "Interne Busse, Chipsatz und Bridges"
+          ]
+        },
+        {
+          "id": "era-28-l3-q05",
+          "type": "multi",
+          "prompt": "Ein aktiver Netzwerkadapter übernimmt einen Teil der Netzwerkverarbeitung. Wähle alle Folgen, die dazu passen. Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Netzwerkadapter wird komplexer."
+            },
+            {
+              "id": "b",
+              "text": "Der Adapter muss dadurch ein passiver Switch werden."
+            },
+            {
+              "id": "c",
+              "text": "Die Rechenarbeit wird vollständig aus dem System entfernt."
+            },
+            {
+              "id": "d",
+              "text": "Die CPU kann entlastet werden."
+            }
+          ],
+          "correct": [
+            "a",
+            "d"
+          ],
+          "explanation": "Beim Offloading übernimmt ein aktiver Adapter einen Teil der Arbeit. Das entlastet die CPU, erhöht aber die Komplexität des Adapters.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "InfiniBand · Folie 30"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Ethernet und InfiniBand"
+          ]
+        },
+        {
+          "id": "era-28-l3-q06",
+          "type": "single",
+          "prompt": "Warum hilft Wear-Leveling einer NAND-SSD, deren Lebensdauer zu erhöhen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es verhindert, dass Daten in Blöcken gelesen werden."
+            },
+            {
+              "id": "b",
+              "text": "Es spiegelt jeden Block auf eine separate HDD."
+            },
+            {
+              "id": "c",
+              "text": "Es verteilt Löschvorgänge möglichst breit über die Blöcke."
+            },
+            {
+              "id": "d",
+              "text": "Es wandelt NAND-Flash in flüchtigen SRAM um."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "NAND-Blöcke können nur begrenzt oft gelöscht werden. Werden Löschvorgänge verteilt, erreicht nicht ein einzelner Block früh seine Löschgrenze.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "NAND-SSDs: Blockzugriff und Verschleiß · Folie 57"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "SSDs, NAND und Wear-Leveling"
+          ]
+        },
+        {
+          "id": "era-28-l3-q07",
+          "type": "cloze",
+          "prompt": "Der SuperMUC-NG nutzt einen Pruned Fat-Tree mit einem ___-Netzwerk.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Omni-Path"
+            },
+            {
+              "id": "b",
+              "text": "SATA"
+            },
+            {
+              "id": "c",
+              "text": "USB"
+            },
+            {
+              "id": "d",
+              "text": "Ethernet"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die beschriebene Netzwerktopologie des SuperMUC-NG ist ein Pruned Fat-Tree mit Omni-Path.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "SuperMUC-NG am LRZ · Folie 33"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Netzwerktopologien und HPC-Cluster"
+          ]
+        },
+        {
+          "id": "era-28-l3-q08",
+          "type": "single",
+          "prompt": "Ein 2D-Torus verbindet Gitterknoten mit Nachbarn und zusätzlich gegenüberliegende Ränder. Was bewirken die zusätzlichen Kanten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Jede Gruppe wird mit genau einer anderen Gruppe verbunden."
+            },
+            {
+              "id": "b",
+              "text": "Jede Zeile und Spalte schließt sich zu einem Ring."
+            },
+            {
+              "id": "c",
+              "text": "Die Knoten bilden einen Baum ohne Rückkanten."
+            },
+            {
+              "id": "d",
+              "text": "Alle Knoten werden direkt mit einem zentralen Switch verbunden."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Im 2D-Torus schließen Rückführungen gegenüberliegender Ränder jede Gitterzeile und -spalte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Netzwerktopologien · Folie 32"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Netzwerktopologien und HPC-Cluster"
+          ]
+        },
+        {
+          "id": "era-28-l3-q09",
+          "type": "truefalse",
+          "prompt": "Bei geschaltetem Ethernet hat jedes Gerät meist eine eigene Verbindung zum zentralen Switch; die physische Topologie ist ein Stern.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Im heutigen üblichen switched network ist jedes Gerät Punkt-zu-Punkt mit dem zentralen Switch verbunden, wodurch die physische Topologie ein Stern ist.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Ethernet · Folien 28–29"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Ethernet und InfiniBand"
+          ]
+        },
+        {
+          "id": "era-28-l3-q10",
+          "type": "multi",
+          "prompt": "Welche Aussagen unterscheiden Polling, Interrupts und DMA korrekt? Wähle alle richtigen Aussagen. Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Polling prüft wiederholt ein Statusbit und kann Prozessorressourcen beanspruchen."
+            },
+            {
+              "id": "b",
+              "text": "Polling überträgt Daten ohne Prüfung oder Beteiligung des Prozessors."
+            },
+            {
+              "id": "c",
+              "text": "DMA kann einen direkten Datentransfer zwischen Speicherbereichen steuern."
+            },
+            {
+              "id": "d",
+              "text": "Bei interrupt-gesteuerter E/A kann der Prozessor während der Geräteoperation weiterarbeiten."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Polling bindet den Prozessor durch Statusprüfungen, Interrupts melden den Abschluss später, und DMA kann den Datentransfer eigenständig steuern.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Kommunikation und Synchronisation · Folie 38"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "E/A-Programmierung: Polling, Interrupts und DMA"
+          ]
+        },
+        {
+          "id": "era-28-l3-q11",
+          "type": "single",
+          "prompt": "Eine Netzwerkarchitektur hat kurze Verbindungen innerhalb von Gruppen und lange Verbindungen zwischen Gruppen. Welche Topologie passt dazu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Dragonfly"
+            },
+            {
+              "id": "b",
+              "text": "Hypercube"
+            },
+            {
+              "id": "c",
+              "text": "Torus"
+            },
+            {
+              "id": "d",
+              "text": "Fat-Tree"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Bei Dragonfly sind die Gruppen ringförmig angeordnet. Kurze Kanten verbinden Elemente innerhalb der Gruppen, lange Kanten verbinden Gruppen miteinander.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Netzwerktopologien · Folie 32"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Netzwerktopologien und HPC-Cluster"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-28-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-28-l4-q01",
+          "type": "diagram",
+          "prompt": "Welche Beschreibung passt zum Schema mit der roten ON-CHIP-Grenze?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n  subgraph CHIP[\"ON CHIP\"]\n    CM[\"Caches und MMU\"]\n    LW[\"Leitwerk\"]\n    RW[\"Rechenwerk\"]\n    CM --- LW\n    LW --- RW\n  end\n  HS[\"Hauptspeicher\"]\n  EA[\"E/A-Werk\"]\n  P[\"E/A-Geräte\"]\n  RW <--> HS\n  RW <--> EA\n  EA <--> P\n  EA --- B[\"Externe Busse\"]",
+            "caption": "Vereinfachtes Gesamtschema mit ON-CHIP-Bereich; die Grenze schneidet das Gehäuse des E/A-Werks"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Netzwerkkarte ist innerhalb der CPU direkt mit dem Instruktionsregister verbunden."
+            },
+            {
+              "id": "b",
+              "text": "Hauptspeicher, Geräte und Busse liegen vollständig innerhalb der Grenze; CPU und E/A-Werk liegen außerhalb."
+            },
+            {
+              "id": "c",
+              "text": "Das E/A-Werk ersetzt die Verbindung zwischen Rechenwerk und Geräten."
+            },
+            {
+              "id": "d",
+              "text": "Caches, MMU, Leitwerk und Rechenwerk liegen innerhalb; das E/A-Werk liegt an der Grenze und verbindet das Rechenwerk mit Geräten."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die ON-CHIP-Grenze umfasst Caches und MMU sowie Leit- und Rechenwerke und schneidet den Kasten des E/A-Werks. Geräte, Speicher und Busse liegen außerhalb.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Das E/A-Werk im Gesamtschema · Folien 58–59"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "E/A-Werk im Von-Neumann-Modell",
+            "Interne Busse, Chipsatz und Bridges"
+          ]
+        },
+        {
+          "id": "era-28-l4-q02",
+          "type": "single",
+          "prompt": "Ein Gerät ist über Memory Mapped I/O an bestimmten physikalischen Adressen eingebunden. Die Software greift über virtuelle Adressen darauf zu. Welche Aussage kombiniert die Geräteanbindung mit der Speicherverwaltung korrekt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die MMU kann virtuelle in physikalische Adressen übersetzen und so den Zugriff auf die Geräteadresse kontrollieren."
+            },
+            {
+              "id": "b",
+              "text": "Die MMU wandelt Memory Mapped I/O in einen separaten E/A-Adressraum mit Spezialbefehlen um."
+            },
+            {
+              "id": "c",
+              "text": "Memory Mapped I/O kann nur mit einem Interrupt angesprochen werden."
+            },
+            {
+              "id": "d",
+              "text": "Eine virtuelle Adresse wird bei jedem Zugriff direkt zur Geräteadresse, ohne Übersetzung."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Memory Mapped I/O verwendet Geräteadressen im gemeinsamen Adressraum. Die MMU übersetzt virtuelle in physikalische Adressen und kann Zugriffe kontrollieren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO12.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Ported I/O und Memory Mapped I/O",
+            "E/A-Werk im Von-Neumann-Modell"
+          ]
+        },
+        {
+          "id": "era-28-l4-q03",
+          "type": "multi",
+          "prompt": "Ein HPC-System setzt GPUs ein, die viele Threads nach dem SIMT-Modell ausführen. Für die Anbindung gilt: PCI-Karten liegen im Datenpfad vergleichsweise weit von der CPU entfernt und haben Nachteile bei Kohärenz und Datentransferkosten. CPU-nahe Ansätze können diese Nachteile verringern, sind aber teuer und bringen Portabilitätsprobleme mit sich. Welche Aussagen passen dazu? Wähle alle richtigen Aussagen.",
+          "options": [
+            {
+              "id": "a",
+              "text": "CPU-nahe Verbindungen können Nachteile beim Datentransfer verringern, sind aber mit Kosten und Portabilitätsproblemen verbunden."
+            },
+            {
+              "id": "b",
+              "text": "Eine PCIe-Karte garantiert automatisch kohärenten Speicher mit der CPU."
+            },
+            {
+              "id": "c",
+              "text": "Eine GPU steht für besonders ausgeprägte Parallelität."
+            },
+            {
+              "id": "d",
+              "text": "Eine PCI-Karte liegt im Datenpfad vergleichsweise weit von der CPU entfernt."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "GPUs bieten ausgeprägte Parallelität. PCI-Karten sind weiter von der CPU entfernt und haben laut Mitschrift Nachteile bei Kohärenz und Transferkosten; CPU-nahe Ansätze bringen eigene Kosten und Portabilitätsprobleme.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Spezialisierte Hardware und ihre Anbindung · Folien 21–25"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Spezialisierte Hardware und Beschleunigeranbindung"
+          ]
+        },
+        {
+          "id": "era-28-l4-q04",
+          "type": "single",
+          "prompt": "In einem HPC-Cluster hat jeder Knoten eine eigene Betriebssysteminstanz und keine gemeinsam genutzten Ressourcen. Die Programme tauschen Daten explizit über Nachrichten aus. Welche Schnittstelle wird dafür häufig verwendet?",
+          "options": [
+            {
+              "id": "a",
+              "text": "MPI mit Send- und Recv-Operationen"
+            },
+            {
+              "id": "b",
+              "text": "Gemeinsame Register in der CPU"
+            },
+            {
+              "id": "c",
+              "text": "Direkter Zugriff auf denselben Hauptspeicher"
+            },
+            {
+              "id": "d",
+              "text": "Ausschließlich Polling eines gemeinsamen E/A-Statusbits"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "In einer Shared-Nothing-Architektur sind die Knoten unabhängig. Programme tauschen Daten explizit über Nachrichten aus; MPI bietet dafür unter anderem Send und Recv.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Paralleles Programmieren in HPC-Clustern · Folie 34"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Netzwerktopologien und HPC-Cluster"
+          ]
+        },
+        {
+          "id": "era-28-l4-q05",
+          "type": "single",
+          "prompt": "Ein Rechner soll einen großen Speichertransfer ausführen, während der Prozessor weiterarbeitet. Welche Kombination passt am besten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Den Prozessor jedes Byte per Polling abfragen lassen"
+            },
+            {
+              "id": "b",
+              "text": "Den Transfer in ein Instruktionsregister schreiben und dort belassen"
+            },
+            {
+              "id": "c",
+              "text": "DMA-Deskriptor an den Controller übergeben und den Transfer von der DMA-Engine steuern lassen"
+            },
+            {
+              "id": "d",
+              "text": "Eine Paritätsplatte als Zwischenregister verwenden"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Prozessor kann einen DMA-Deskriptor einrichten und den Transfer starten. Danach arbeiten Prozessor und DMA-Controller unabhängig weiter.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "DMA-Operation · Folie 39"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "E/A-Programmierung: Polling, Interrupts und DMA"
+          ]
+        },
+        {
+          "id": "era-28-l4-q06",
+          "type": "multi",
+          "prompt": "Welche Aussagen unterscheiden Wear-Leveling und RAID korrekt? Wähle alle richtigen Aussagen. Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Wear-Leveling verteilt Löschvorgänge auf NAND-Blöcke."
+            },
+            {
+              "id": "b",
+              "text": "Wear-Leveling ersetzt die Parität eines RAID-Systems."
+            },
+            {
+              "id": "c",
+              "text": "RAID 0 bietet durch Striping automatisch Redundanz."
+            },
+            {
+              "id": "d",
+              "text": "RAID 1 spiegelt Daten auf mehreren Platten."
+            }
+          ],
+          "correct": [
+            "a",
+            "d"
+          ],
+          "explanation": "Wear-Leveling verteilt Löschvorgänge, um NAND-Blöcke gleichmäßiger zu beanspruchen. RAID 1 stellt durch Spiegelung Redundanz bereit; RAID 0 tut das nicht.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "NAND-SSDs: Blockzugriff und Verschleiß · Folie 57"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "SSDs, NAND und Wear-Leveling",
+            "RAID"
+          ]
+        },
+        {
+          "id": "era-28-l4-q07",
+          "type": "single",
+          "prompt": "In einem Zweiprozessorsystem besitzt jede CPU eigene DDR4-Kanäle und eine eigene PCIe-Anbindung. Die CPUs sind über QPI verbunden; der C612-Chipsatz ist direkt nur an CPU 1 eingezeichnet. Welche Aussage folgt daraus?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Jede CPU hat ihre eigene Speicher- und PCIe-Anbindung; die direkte DMI-Verbindung zum C612 ist bei CPU 1 dargestellt."
+            },
+            {
+              "id": "b",
+              "text": "Nur CPU 2 besitzt Speicherkanäle; beide CPUs sind direkt über SATA verbunden."
+            },
+            {
+              "id": "c",
+              "text": "Die beiden CPUs sind über USB verbunden; PCIe kommt nur vom Chipsatz."
+            },
+            {
+              "id": "d",
+              "text": "Der C612 ersetzt die beiden CPUs und stellt den gesamten Hauptspeicher bereit."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Im dargestellten System hat jede Xeon-CPU vier eigene DDR4-Kanäle und eine eigene PCIe-3.0-Anbindung. Die CPUs sind über QPI verbunden; DMI zum C612 ist nur an CPU 1 eingezeichnet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Zwei CPU-Sockel mit Intel Xeon und C612 · Folie 20"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Interne Busse, Chipsatz und Bridges",
+            "PCI Express und Lanes"
+          ]
+        },
+        {
+          "id": "era-28-l4-q08",
+          "type": "multi",
+          "prompt": "Welche Aussagen über eine Festplatte mit mehreren Plattenoberflächen passen zum beschriebenen Aufbau? Wähle alle richtigen Aussagen. Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein Sektor ist die Menge aller gleichradialen Spuren im Plattenstapel."
+            },
+            {
+              "id": "b",
+              "text": "Ein Arm bewegt die Köpfe gemeinsam auf einen anderen Radius."
+            },
+            {
+              "id": "c",
+              "text": "Ein Sektor ist ein Abschnitt einer Spur."
+            },
+            {
+              "id": "d",
+              "text": "Ein Zylinder umfasst Spuren gleichen Radius auf verschiedenen Oberflächen."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Die Köpfe bewegen sich gemeinsam, ein Zylinder bündelt Spuren gleichen Radius, und eine Spur ist in Sektoren unterteilt. Antwort d vertauscht Sektor und Zylinder.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Aufbau einer Festplatte · Folien 44–46"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Hintergrundspeicher und Festplatten"
+          ]
+        },
+        {
+          "id": "era-28-l4-q09",
+          "type": "multi",
+          "prompt": "Ein Rechenzentrum vergleicht Ethernet und InfiniBand für Clusterverbindungen. Welche Aussagen passen zu den beschriebenen Eigenschaften? Wähle alle richtigen Aussagen. Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "InfiniBand benötigt im beschriebenen Modell zwingend einen gemeinsamen Bus für alle Geräte."
+            },
+            {
+              "id": "b",
+              "text": "InfiniBand ist ein Switched Network für Speicher- und Rechennetze."
+            },
+            {
+              "id": "c",
+              "text": "Ethernet ist breit verfügbar und wird üblicherweise mit TCP/IP verwendet."
+            },
+            {
+              "id": "d",
+              "text": "Die Verarbeitung im Ethernet-Softwarestack kann aufwendig sein."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Ethernet ist weit verbreitet und kompatibel, doch die Verarbeitung im Softwarestack kann aufwendig sein. InfiniBand ist als Switched Network für Speicher- und Rechennetze beschrieben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Ethernet · Folien 28–29"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Ethernet und InfiniBand",
+            "Netzwerktopologien und HPC-Cluster"
+          ]
+        },
+        {
+          "id": "era-28-l4-q10",
+          "type": "single",
+          "prompt": "Ein Team möchte häufige zufällige Zugriffe und eine kürzere Backup-Dauer. Im Vergleich erreicht die SSD mindestens 6.000 zufällige I/O-Operationen pro Sekunde und benötigt etwa 6 Stunden für das Backup; die HDD erreicht bis zu 400 Operationen pro Sekunde und benötigt bis zu 20–24 Stunden. Welche Auswahl passt zu diesen Zielen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Beide sind für diese Ziele laut Zahlen gleich schnell"
+            },
+            {
+              "id": "b",
+              "text": "HDD, weil ihre Zugriffszeit laut Vergleich kleiner ist"
+            },
+            {
+              "id": "c",
+              "text": "HDD, weil sie mindestens 6.000 zufällige Operationen pro Sekunde erreicht"
+            },
+            {
+              "id": "d",
+              "text": "SSD, weil die angegebenen Zufallszugriffe höher und die Backup-Zeit kürzer sind"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die angegebenen Werte sprechen für die SSD: mindestens 6.000 statt höchstens 400 zufällige Operationen pro Sekunde und etwa 6 statt bis zu 20–24 Stunden Backup-Dauer.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "SSD und HDD im Vergleich · Folie 55"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "SSDs, NAND und Wear-Leveling",
+            "Hintergrundspeicher und Festplatten"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-28-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Technik, die dich umgibt",
+      "questions": [
+        {
+          "id": "era-28-l5-q01",
+          "type": "single",
+          "prompt": "Eine Netzwerkkarte wird gesteuert, indem der Treiber mit normalen Lese- und Schreibbefehlen auf bestimmte Adressen zugreift. Diese Adressen liegen im selben Adressraum wie der Arbeitsspeicher. Welches Konzept steckt dahinter?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ported I/O"
+            },
+            {
+              "id": "b",
+              "text": "DMA"
+            },
+            {
+              "id": "c",
+              "text": "Polling"
+            },
+            {
+              "id": "d",
+              "text": "Memory Mapped I/O"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei Memory Mapped I/O liegen Geräteadressen im gemeinsamen Adressraum, und der Treiber nutzt normale Lese- und Schreibzugriffe. Ported I/O hätte einen eigenen E/A-Adressraum und spezielle Befehle.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Einbindung von E/A-Geräten · Folie 37"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Memory Mapped I/O",
+            "Ported I/O"
+          ]
+        },
+        {
+          "id": "era-28-l5-q02",
+          "type": "single",
+          "prompt": "Du schickst ein Dokument an einen Drucker. Während der Drucker arbeitet, rechnet dein Prozessor an einer anderen Aufgabe weiter. Sobald der Drucker fertig ist, meldet er sich beim Prozessor. Welches E/A-Verfahren beschreibt das?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Polling"
+            },
+            {
+              "id": "b",
+              "text": "RAID 1"
+            },
+            {
+              "id": "c",
+              "text": "Interrupt-gesteuerte E/A"
+            },
+            {
+              "id": "d",
+              "text": "Ported I/O"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Bei interrupt-gesteuerter E/A arbeitet der Prozessor während der Geräteoperation weiter und wird bei deren Abschluss benachrichtigt. Beim Polling würde er wiederholt ein Statusbit prüfen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Kommunikation und Synchronisation · Folie 38"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Interrupts",
+            "Polling"
+          ]
+        },
+        {
+          "id": "era-28-l5-q03",
+          "type": "estimate",
+          "prompt": "Ein Magnetband-Laufwerk überträgt in diesem Rechenbeispiel konstant $120\\,\\text{MB/s}$. Wie viele Sekunden braucht es für ein Backup mit $600\\,000\\,\\text{MB}$?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 2000,
+            "max": 9000,
+            "step": 20,
+            "answer": 5000,
+            "tolerance": 0,
+            "unit": "s",
+            "scale": "linear"
+          },
+          "explanation": "Die Zeit ist Datenmenge geteilt durch Transferrate: $600\\,000\\,\\text{MB} / 120\\,\\text{MB/s} = 5\\,000\\,\\text{s}$. Das ist die Dauer des angenommenen sequenziellen Transfers.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Magnetband-Backup · Folien 51–52"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Magnetband-Backup",
+            "Transferrate"
+          ]
+        },
+        {
+          "id": "era-28-l5-q04",
+          "type": "single",
+          "prompt": "Eine Kamera-Karte soll Videodaten direkt in einen RAM-Bereich übertragen. Der Prozessor gibt dem Übertragungsgerät Startadresse und Länge mit und rechnet während des Kopierens weiter. Welches Konzept passt dazu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Memory Mapped I/O"
+            },
+            {
+              "id": "b",
+              "text": "Polling"
+            },
+            {
+              "id": "c",
+              "text": "DMA"
+            },
+            {
+              "id": "d",
+              "text": "RAID 0"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "DMA lässt eine DMA-Engine Daten direkt zwischen Gerät und Speicher übertragen, nachdem der Prozessor den Transfer angestoßen hat. So muss der Prozessor nicht jedes Datenstück selbst kopieren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "DMA-Operation · Folie 39"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "DMA",
+            "E/A-Programmierung"
+          ]
+        },
+        {
+          "id": "era-28-l5-q05",
+          "type": "single",
+          "prompt": "In deinem WG-Netzwerk steckt jeder Laptop und jeder Fernseher mit einem eigenen Kabel an einem zentralen Ethernet-Switch. Welche physische Topologie entsteht?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Stern"
+            },
+            {
+              "id": "b",
+              "text": "Torus"
+            },
+            {
+              "id": "c",
+              "text": "Ring"
+            },
+            {
+              "id": "d",
+              "text": "Bus"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Bei geschaltetem Ethernet hat jedes Gerät eine eigene Verbindung zum zentralen Switch. Diese physische Anordnung ist ein Stern.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Ethernet · Folien 28–29"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Ethernet",
+            "Netzwerktopologien"
+          ]
+        },
+        {
+          "id": "era-28-l5-q06",
+          "type": "estimate",
+          "prompt": "Ein hypothetischer Supercomputer hat $18$ Thin Islands mit je $516$ Knoten. Wie viele Thin Nodes sind das zusammen?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 9000,
+            "max": 9400,
+            "step": 1,
+            "answer": 9288,
+            "tolerance": 0,
+            "unit": "Knoten",
+            "scale": "linear"
+          },
+          "explanation": "Pro Insel sind es $516$ Knoten. Multipliziert mit $18$ Inseln ergibt das $18 \\times 516 = 9\\,288$ Thin Nodes.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "InfiniBand im SuperMUC am LRZ · Folie 31"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "HPC-Cluster",
+            "Netzwerktopologien"
+          ]
+        },
+        {
+          "id": "era-28-l5-q07",
+          "type": "single",
+          "prompt": "Ein kleines NAS hat zwei Festplatten. Auf beiden liegt jeweils eine vollständige, identische Kopie aller Daten. Welches RAID-Level beschreibt diese Spiegelung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "RAID 3"
+            },
+            {
+              "id": "b",
+              "text": "RAID 5"
+            },
+            {
+              "id": "c",
+              "text": "RAID 0"
+            },
+            {
+              "id": "d",
+              "text": "RAID 1"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "RAID 1 spiegelt die Daten: Beide Platten enthalten dieselben Blöcke. RAID 0 verteilt Daten ohne Redundanz; RAID 3 und RAID 5 verwenden Parität.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "RAID · Folien 48–49"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "RAID",
+            "Redundanz"
+          ]
+        },
+        {
+          "id": "era-28-l5-q08",
+          "type": "estimate",
+          "prompt": "In einem vereinfachten Modell beträgt der Abstand zwischen einem Festplattenkopf und der Oberfläche $0{,}0038\\,\\mu\\text{m}$. Ein betrachtetes Staubpartikel ist $10\\,\\mu\\text{m}$ groß. Wie oft größer ist das Partikel ungefähr als der Abstand?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 100,
+            "max": 10000,
+            "step": 1,
+            "answer": 2632,
+            "tolerance": 300,
+            "unit": "×",
+            "scale": "log"
+          },
+          "explanation": "Teile die Partikelgröße durch den Abstand: $10 / 0{,}0038 \\approx 2\\,632$. In diesem Modell ist das Partikel also ungefähr 2.600-mal größer als der Abstand.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "Aufbau einer Festplatte · Folien 44–46"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Festplatte",
+            "Magnetische Aufzeichnung"
+          ]
+        },
+        {
+          "id": "era-28-l5-q09",
+          "type": "single",
+          "prompt": "Ein Smartphone speichert häufig geänderte Daten auf einer SSD. Der Controller verteilt Löschvorgänge über viele Flash-Blöcke, damit nicht immer dieselben Blöcke zuerst verschleißen. Wie heißt diese Technik?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Offloading"
+            },
+            {
+              "id": "b",
+              "text": "Striping"
+            },
+            {
+              "id": "c",
+              "text": "Wear-Leveling"
+            },
+            {
+              "id": "d",
+              "text": "Polling"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Wear-Leveling verteilt Löschvorgänge über NAND-Blöcke und kann so die Lebensdauer einer SSD erhöhen. Es ist eine Controllertechnik für den Verschleiß von Flash-Speicher.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "NAND-SSDs: Blockzugriff und Verschleiß · Folie 57"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Wear-Leveling",
+            "NAND-Flash",
+            "SSDs"
+          ]
+        },
+        {
+          "id": "era-28-l5-q10",
+          "type": "single",
+          "prompt": "In einem HPC-Rechenzentrum übernimmt ein InfiniBand-Netzwerkadapter einen Teil der Kommunikationsarbeit selbst. Die CPU wird dadurch entlastet, der Adapter aber komplexer. Wie nennt man diese Verlagerung von Arbeit?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Offloading"
+            },
+            {
+              "id": "b",
+              "text": "Wear-Leveling"
+            },
+            {
+              "id": "c",
+              "text": "Mirroring"
+            },
+            {
+              "id": "d",
+              "text": "Polling"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Beim Offloading übernimmt der aktive Netzwerkadapter einen Teil der Arbeit, die sonst die CPU erledigen müsste. Das Unit-Konzept verbindet hier InfiniBand-Netze mit spezialisierter Hardware.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO28.md",
+            "heading": "InfiniBand · Folie 30"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "InfiniBand",
+            "Offloading",
+            "Spezialisierte Hardware"
+          ]
+        }
+      ]
+    }
+  ]
+}
