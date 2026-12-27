@@ -1,0 +1,605 @@
+{
+  "schemaVersion": 1,
+  "unitId": "eip-18",
+  "module": "EIP",
+  "unitNumber": 18,
+  "unitTitle": "Input and Output in Java",
+  "sourceSha": "62e402fef7ff5e50823f246678a712444973abdb5f240872363ba4281dc05c46",
+  "overview": "This unit covers byte streams (Byte-Streams), character streams, file access, and conversion between bytes and characters. Byte streams carry bytes; readers and writers work with text and use a character encoding (Zeichenkodierung) when working with byte sources or destinations. Buffering reduces access to the underlying source or destination, while resource management ensures that open files are closed. For file access, the unit introduces streams as well as the more convenient Path and Files APIs.",
+  "entries": [
+    {
+      "id": "eip-18-k01",
+      "term": "Input and Output as a Pipeline (Ein- und Ausgabe als Pipeline)",
+      "kind": "concept",
+      "short": "A program reads input from a source, processes it, and writes results to a destination.",
+      "explanation": "Input and output can be viewed as the ends of a processing pipeline: data enters the program step by step and is then written out. A Reader can decode input bytes as text and provide text values, for example, to a Java stream pipeline.",
+      "example": "A text file can be the source; the program filters its lines and prints matching lines to the terminal.",
+      "pitfalls": [
+        "An I/O stream is not the same as a Stream<T> from java.util.stream."
+      ],
+      "related": [
+        "Java Streams"
+      ],
+      "heading": "Von der Eingabe zur Ausgabe"
+    },
+    {
+      "id": "eip-18-k02",
+      "term": "I/O Streams and Their Direction (I/O-Streams und ihre Richtung)",
+      "kind": "definition",
+      "short": "An I/O stream transports data in one direction: reading from a source or writing to a destination.",
+      "explanation": "InputStream reads bytes, and OutputStream writes bytes. Reader reads text, and Writer writes text. These four abstract classes provide common operations, so the same processing code can work with, for example, a file or the terminal.",
+      "example": null,
+      "pitfalls": [
+        "Reading advances through an input sequence; it does not reset the data that has been read.",
+        "A stream is intended for input or output, not both at once."
+      ],
+      "related": [
+        "Java Streams"
+      ],
+      "heading": "I/O-Streams und ihre Richtung"
+    },
+    {
+      "id": "eip-18-k03",
+      "term": "InputStream.read()",
+      "kind": "method",
+      "short": "read() returns the next byte as a value from 0 to 255, or -1 at the end of the input.",
+      "explanation": "The return type is int so that all 256 byte values and the end marker -1 can be represented. If no input is available yet, the call may wait; on an I/O error, it may throw an IOException. Check for -1 to detect the end of the input.",
+      "example": "int next = input.read(); if (next == -1) { /* Eingabeende */ }",
+      "pitfalls": [
+        "A byte value of 0 is a valid byte, not the end of the input.",
+        "available() is not a reliable EOF test: it can return 0 even though more input will arrive later."
+      ],
+      "related": [
+        "available()",
+        "Byte-by-Byte File Copying (Byteweise Dateikopie)"
+      ],
+      "heading": "Einzelne Bytes lesen und schreiben"
+    },
+    {
+      "id": "eip-18-k04",
+      "term": "OutputStream.write(int)",
+      "kind": "method",
+      "short": "write(int) writes one byte and uses only the lowest eight bits of the argument.",
+      "explanation": "The method writes exactly one byte. A value from 0 to 255 returned by InputStream.read() can be passed on directly. For larger arguments, the upper bits are discarded.",
+      "example": "output.write(0x012A) writes the byte 0x2A.",
+      "pitfalls": [
+        "write(42) writes a single byte with the value 42, not the decimal text \"42\"."
+      ],
+      "related": [
+        "InputStream.read()",
+        "PrintStream and Text Encoding (PrintStream und Textkodierung)"
+      ],
+      "heading": "Einzelne Bytes lesen und schreiben"
+    },
+    {
+      "id": "eip-18-k05",
+      "term": "available()",
+      "kind": "method",
+      "short": "available() estimates how many bytes can be read immediately without waiting.",
+      "explanation": "The return value does not indicate how many bytes remain in total. It can be 0 while more data is pending or may arrive later. Use read() and check for -1 to detect the end of the input.",
+      "example": "For terminal input, available() can return 0 even though more text will be entered later.",
+      "pitfalls": [
+        "available() == 0 does not automatically mean EOF."
+      ],
+      "related": [
+        "InputStream.read()"
+      ],
+      "heading": "Einzelne Bytes lesen und schreiben"
+    },
+    {
+      "id": "eip-18-k06",
+      "term": "Wrappers and Filter Streams (Wrapper und Filter-Streams)",
+      "kind": "concept",
+      "short": "A wrapper encloses a stream and forwards or extends its operations.",
+      "explanation": "An input wrapper is itself an InputStream; an output wrapper is itself an OutputStream. FilterInputStream stores a wrapped stream in in and can forward read() calls to it. FilterOutputStream stores the destination stream in out and forwards write operations; subclasses can add methods or override operations.",
+      "example": "new BufferedInputStream(input) wraps an existing InputStream.",
+      "pitfalls": [
+        "A wrapper can continue to use the original stream internally."
+      ],
+      "related": [
+        "Buffering with BufferedInputStream (Pufferung mit BufferedInputStream)",
+        "Byte Stream Class Hierarchy (Klassenhierarchie der Byte-Streams)"
+      ],
+      "heading": "Wrapping und Pufferung"
+    },
+    {
+      "id": "eip-18-k07",
+      "term": "Buffering with BufferedInputStream (Pufferung mit BufferedInputStream)",
+      "kind": "concept",
+      "short": "BufferedInputStream can read ahead several bytes and serve later read calls from a memory buffer.",
+      "explanation": "When the buffer is empty, the wrapper requests several bytes from the wrapped stream and stores them in an array. The program continues to call read() for individual bytes; multiple such calls can be served from the same buffer. This reduces the number of accesses to the original source.",
+      "example": "After the first read call, the buffer may already contain the bytes for 2 and the line break, so the next call returns immediately.",
+      "pitfalls": [
+        "With buffering, one read() call by the program does not necessarily mean that exactly one byte is requested from the original source."
+      ],
+      "related": [
+        "Wrappers and Filter Streams (Wrapper und Filter-Streams)",
+        "InputStream.read()"
+      ],
+      "heading": "Wrapping und Pufferung"
+    },
+    {
+      "id": "eip-18-k08",
+      "term": "Byte Stream Class Hierarchy (Klassenhierarchie der Byte-Streams)",
+      "kind": "concept",
+      "short": "File and filter streams are subclasses of the abstract byte stream classes.",
+      "explanation": "FileInputStream and FilterInputStream inherit from InputStream. DataInputStream and BufferedInputStream are subclasses of FilterInputStream. On the output side, FileOutputStream and FilterOutputStream inherit from OutputStream; DataOutputStream and PrintStream are subclasses of FilterOutputStream.",
+      "example": "DataOutputStream can wrap a FileOutputStream to write primitive values to a file.",
+      "pitfalls": [
+        "The arrows in an inheritance diagram point from a subclass to its superclass."
+      ],
+      "related": [
+        "Wrappers and Filter Streams (Wrapper und Filter-Streams)",
+        "Data Streams (Datenströme)"
+      ],
+      "heading": "Klassenhierarchie der Byte-Streams"
+    },
+    {
+      "id": "eip-18-k09",
+      "term": "Standard Streams (Standardstreams)",
+      "kind": "definition",
+      "short": "System.in, System.out, and System.err are input and output streams that are open when the program starts.",
+      "explanation": "System.in has the declared type InputStream and supplies input bytes. System.out and System.err are PrintStream objects for regular output and diagnostic output, respectively. The runtime environment can connect these streams to a terminal, a file, or another program.",
+      "example": "System.in.read() reads one byte from standard input.",
+      "pitfalls": [
+        "Standard streams should remain open for the rest of the program."
+      ],
+      "related": [
+        "PrintStream and Text Encoding (PrintStream und Textkodierung)"
+      ],
+      "heading": "Standardstreams"
+    },
+    {
+      "id": "eip-18-k10",
+      "term": "File Streams and Opening Modes (Dateistreams und Öffnungsmodi)",
+      "kind": "concept",
+      "short": "FileInputStream reads bytes from a file, and FileOutputStream writes bytes to a file.",
+      "explanation": "new FileInputStream(source) opens a file for reading. new FileOutputStream(target) creates a missing file and truncates an existing file when it is opened; the constructor with false has the same effect. With new FileOutputStream(target, true), existing bytes are preserved and new bytes are appended.",
+      "example": "try (InputStream input = new FileInputStream(source); OutputStream output = new FileOutputStream(target)) { /* Datei bearbeiten */ }",
+      "pitfalls": [
+        "The default behavior of FileOutputStream overwrites the existing file contents."
+      ],
+      "related": [
+        "Try-with-Resources (try mit Ressourcen)",
+        "Byte-by-Byte File Copying (Byteweise Dateikopie)"
+      ],
+      "heading": "Dateien öffnen und schließen"
+    },
+    {
+      "id": "eip-18-k11",
+      "term": "Try-with-Resources (try mit Ressourcen)",
+      "kind": "method",
+      "short": "Resources in the parentheses after try are closed automatically when the block is exited.",
+      "explanation": "Declare file streams, readers, or writers directly after try (. Java automatically calls close() when the block is exited, even if an IOException occurs in the block. A method can pass such an error to its caller with throws IOException.",
+      "example": "try (InputStream input = new FileInputStream(path)) { int first = input.read(); }",
+      "pitfalls": [
+        "Automatic closing applies to resources declared in the resource list."
+      ],
+      "related": [
+        "File Streams and Opening Modes (Dateistreams und Öffnungsmodi)",
+        "Reading Files: lines, readAllLines, and readString (Files lesen: lines, readAllLines und readString)"
+      ],
+      "heading": "Dateien öffnen und schließen"
+    },
+    {
+      "id": "eip-18-k12",
+      "term": "Byte-by-Byte File Copying (Byteweise Dateikopie)",
+      "kind": "method",
+      "short": "A byte copy reads until -1 and writes each byte read to the destination unchanged.",
+      "explanation": "Open the source and destination, read the first byte, and write every result from 0 to 255 to the destination. Then read the next byte; the loop ends at -1. Try-with-resources closes both file streams when the block is exited.",
+      "example": "for (int next = input.read(); next != -1; next = input.read()) { output.write(next); }",
+      "pitfalls": [
+        "The loop must read the next byte before or during each iteration so that it advances."
+      ],
+      "related": [
+        "InputStream.read()",
+        "OutputStream.write(int)",
+        "Try-with-Resources (try mit Ressourcen)"
+      ],
+      "heading": "Eine Datei Byte für Byte kopieren"
+    },
+    {
+      "id": "eip-18-k13",
+      "term": "Data Streams (Datenströme)",
+      "kind": "definition",
+      "short": "DataInputStream and DataOutputStream read and write primitive values through byte streams.",
+      "explanation": "DataInputStream adds methods for reading complete primitive values to input streams. DataOutputStream adds corresponding write methods to output streams. Values are represented in binary and can occupy different numbers of bytes depending on their type.",
+      "example": "DataOutputStream can wrap a FileOutputStream and write integers to a file with writeInt.",
+      "pitfalls": [
+        "Data streams do not produce a human-readable decimal representation of a value."
+      ],
+      "related": [
+        "Byte Stream Class Hierarchy (Klassenhierarchie der Byte-Streams)",
+        "Binary int and Decimal Text (Binärer int und Dezimaltext)"
+      ],
+      "heading": "Datenströme für binäre Werte"
+    },
+    {
+      "id": "eip-18-k14",
+      "term": "Binary int and Decimal Text (Binärer int und Dezimaltext)",
+      "kind": "concept",
+      "short": "A binary int and its human-readable decimal representation are different byte sequences.",
+      "explanation": "The binary value 42 takes four bytes: 00 00 00 2A. As decimal text, it consists of the characters 4 and 2, which in UTF-8 are the bytes 34 32. An int can take up to eleven bytes as decimal text, including a possible minus sign.",
+      "example": "The bytes 00 00 00 2A are not the same format as the text bytes 34 32.",
+      "pitfalls": [
+        "A program that reads binary values cannot interpret decimal text as an int without the appropriate text conversion."
+      ],
+      "related": [
+        "Data Streams (Datenströme)",
+        "PrintStream and Text Encoding (PrintStream und Textkodierung)"
+      ],
+      "heading": "Datenströme für binäre Werte"
+    },
+    {
+      "id": "eip-18-k15",
+      "term": "Type and Order in Data Streams (Typ und Reihenfolge bei Data Streams)",
+      "kind": "concept",
+      "short": "When reading, the types and their order must match the write calls.",
+      "explanation": "writeByte, writeChar, writeInt, and writeDouble each write 1, 2, 4, and 8 bytes, respectively. The corresponding read methods are readByte, readChar, readInt, and readDouble. The data format is determined by the sequence of these calls; the same sequence must be used when reading.",
+      "example": "After writeInt(42), readInt() must be called to read the corresponding value.",
+      "pitfalls": [
+        "Reading four bytes written with writeInt as two readChar() values interprets the data differently."
+      ],
+      "related": [
+        "Data Streams (Datenströme)"
+      ],
+      "heading": "Datenströme für binäre Werte"
+    },
+    {
+      "id": "eip-18-k16",
+      "term": "Writing the First n Integers (Die ersten n Ganzzahlen schreiben)",
+      "kind": "method",
+      "short": "A loop from 0 to n - 1 writes exactly n binary integers using writeInt.",
+      "explanation": "Create a DataOutputStream, start with i = 0, and write i while i < n. Increment i after each iteration. Since each int occupies four bytes, the storage required is $4 \\cdot n$ bytes.",
+      "example": "For $n = 3$, 0, 1, and 2 are written and occupy 12 bytes in total.",
+      "pitfalls": [
+        "The upper bound n is excluded."
+      ],
+      "related": [
+        "Data Streams (Datenströme)",
+        "Type and Order in Data Streams (Typ und Reihenfolge bei Data Streams)"
+      ],
+      "heading": "Datenströme für binäre Werte"
+    },
+    {
+      "id": "eip-18-k17",
+      "term": "PrintStream and Text Encoding (PrintStream und Textkodierung)",
+      "kind": "concept",
+      "short": "PrintStream converts text to bytes using a character encoding when writing.",
+      "explanation": "A PrintStream wraps an OutputStream; an encoding such as UTF-8 can be selected when it is created. print(42) converts the numeric value to the decimal string \"42\", and println adds a line separator. By contrast, write(int) writes the lowest eight bits directly as a byte.",
+      "example": "With UTF-8, \"Aé\" is output as 41 C3 A9; write(0x00E9) writes the single byte E9 directly.",
+      "pitfalls": [
+        "print(42) writes text, while write(42) writes a byte with the value 42."
+      ],
+      "related": [
+        "OutputStream.write(int)",
+        "Unicode Code Point (Unicode-Codepoint)",
+        "UTF-8"
+      ],
+      "heading": "Textkodierung mit"
+    },
+    {
+      "id": "eip-18-k18",
+      "term": "Unicode Code Point (Unicode-Codepoint)",
+      "kind": "definition",
+      "short": "A Unicode code point is a numbered position in the Unicode character set.",
+      "explanation": "A code point is written as U+ followed by hexadecimal digits, for example U+0041 for A and U+4EAC for 京. Unicode code points range up to U+10FFFF; not every code point is represented by exactly one char in Java. ASCII and Latin-1 are smaller character ranges whose code points lie within Unicode.",
+      "example": "é has the code point U+00E9.",
+      "pitfalls": [
+        "A code point is not the same as a byte or a UTF-16 code unit."
+      ],
+      "related": [
+        "UTF-8",
+        "UTF-16 Code Unit and Surrogate Pair (UTF-16-Code-Unit und Surrogatpaar)",
+        "char"
+      ],
+      "heading": "Unicode, UTF-8 und UTF-16"
+    },
+    {
+      "id": "eip-18-k19",
+      "term": "UTF-8",
+      "kind": "definition",
+      "short": "UTF-8 encodes each Unicode code point using one to four bytes.",
+      "explanation": "The prefix of the first byte indicates how many continuation bytes follow; each continuation byte begins with 10. The remaining bits contain the bits of the code point. ASCII characters require one byte, while larger code points require several bytes.",
+      "example": "A is encoded as 41, é as C3 A9, and 😀 as F0 9F 98 80.",
+      "pitfalls": [
+        "The number of UTF-8 bytes is not generally equal to the number of Java char values."
+      ],
+      "related": [
+        "Unicode Code Point (Unicode-Codepoint)",
+        "UTF-16 Code Unit and Surrogate Pair (UTF-16-Code-Unit und Surrogatpaar)",
+        "InputStreamReader and FileReader"
+      ],
+      "heading": "UTF-8 – Das erste Byte gibt die Länge an"
+    },
+    {
+      "id": "eip-18-k20",
+      "term": "UTF-16 Code Unit and Surrogate Pair (UTF-16-Code-Unit und Surrogatpaar)",
+      "kind": "definition",
+      "short": "A UTF-16 code unit is 16 bits wide, and a supplementary code point is represented by two code units.",
+      "explanation": "A Java char contains exactly one UTF-16 code unit. Code points up to U+FFFF are represented by one code unit unless they are surrogate values; supplementary code points require two code units. For 😀 (U+1F600), the surrogate pair is D83D DE00, so a Java string containing only this emoji has length() equal to 2.",
+      "example": "The code point U+1F600 occupies the two char values D83D and DE00 in a Java string.",
+      "pitfalls": [
+        "String.length() counts UTF-16 code units, not Unicode code points in general."
+      ],
+      "related": [
+        "Unicode Code Point (Unicode-Codepoint)",
+        "UTF-8",
+        "char"
+      ],
+      "heading": "UTF-16 – Eine oder zwei Code Units pro Codepoint"
+    },
+    {
+      "id": "eip-18-k21",
+      "term": "Binary char Values and UTF-8 Text (Binäre char-Werte und UTF-8-Text)",
+      "kind": "concept",
+      "short": "A char written in binary and the same letter as UTF-8 text can occupy different bytes.",
+      "explanation": "DataOutputStream.writeChar(ch) writes a char as two bytes. A UTF-8 PrintStream instead encodes the character value as UTF-8. For A, these are 00 41 in binary and 41 as UTF-8 text; for é, they are 00 E9 and C3 A9.",
+      "example": "A DataInputStream needs two calls to readChar() for 00 41 00 E9.",
+      "pitfalls": [
+        "Binary char values read with readChar() are not UTF-8 text."
+      ],
+      "related": [
+        "Data Streams (Datenströme)",
+        "UTF-8",
+        "UTF-16 Code Unit and Surrogate Pair (UTF-16-Code-Unit und Surrogatpaar)"
+      ],
+      "heading": "als binäre       -Werte oder als UTF-8-Text"
+    },
+    {
+      "id": "eip-18-k22",
+      "term": "Reader and Writer (Reader und Writer)",
+      "kind": "definition",
+      "short": "Reader reads text and Writer writes text; with byte streams, they perform decoding and encoding, respectively.",
+      "explanation": "A Reader supplies text in pieces as the program requests it. A Writer accepts text through successive write calls. When they wrap byte streams, a character encoding converts bytes and text in both directions.",
+      "example": "A UTF-8 Reader decodes the bytes 41 C3 A9 into the characters A and é.",
+      "pitfalls": [
+        "A Reader supplies Java text as UTF-16 code units, even when the input bytes are UTF-8 encoded."
+      ],
+      "related": [
+        "InputStreamReader and FileReader",
+        "Writer Subclasses (Writer-Unterklassen)",
+        "UTF-8"
+      ],
+      "heading": "Textströme mit          und"
+    },
+    {
+      "id": "eip-18-k23",
+      "term": "Reader.read()",
+      "kind": "method",
+      "short": "read() returns the next UTF-16 code unit as an int, or -1 at the end of the input.",
+      "explanation": "When reading from a byte stream, the bytes are first decoded using the specified input encoding. The return value of read() then corresponds to a Java char code unit; at the end, the method returns -1. ready() indicates whether a read can proceed without waiting.",
+      "example": "When reading \"Aé\", a suitably configured Reader returns 0x0041 and then 0x00E9.",
+      "pitfalls": [
+        "A read() call does not necessarily return a complete Unicode code point; a supplementary code point requires two code units."
+      ],
+      "related": [
+        "Reader and Writer (Reader und Writer)",
+        "UTF-16 Code Unit and Surrogate Pair (UTF-16-Code-Unit und Surrogatpaar)"
+      ],
+      "heading": "liefert die nächste Code Unit"
+    },
+    {
+      "id": "eip-18-k24",
+      "term": "Writer.write()",
+      "kind": "method",
+      "short": "write(int) writes the lowest 16 bits as a char, while the String and array variants write their characters.",
+      "explanation": "Writer.write(65) writes the char value A, not the decimal text \"65\". write(characters) writes the values of a char[] array; write(\"42\") writes the two digits in the string. To write a number as decimal text, first pass a string.",
+      "example": "writer.write(\"65\") writes the two characters 6 and 5; writer.write(65) writes A.",
+      "pitfalls": [
+        "Do not confuse this with PrintStream.print(65): print outputs the decimal text \"65\"."
+      ],
+      "related": [
+        "Reader and Writer (Reader und Writer)",
+        "PrintStream and Text Encoding (PrintStream und Textkodierung)"
+      ],
+      "heading": "nimmt       -Werte und Strings entgegen"
+    },
+    {
+      "id": "eip-18-k25",
+      "term": "InputStreamReader and FileReader",
+      "kind": "definition",
+      "short": "InputStreamReader decodes a byte stream, while FileReader opens a file and decodes its text.",
+      "explanation": "InputStreamReader connects an InputStream to a Reader by converting bytes to text using a Charset. FileReader is a specialized Reader class that opens a file and handles decoding. A Charset can be specified explicitly when the reader is created.",
+      "example": "new InputStreamReader(System.in, charset) decodes standard input using the specified Charset.",
+      "pitfalls": [
+        "If a different Charset is used for reading than for writing, text may be decoded incorrectly."
+      ],
+      "related": [
+        "Reader and Writer (Reader und Writer)",
+        "UTF-8",
+        "BufferedReader.readLine()"
+      ],
+      "heading": "Unterklassen von"
+    },
+    {
+      "id": "eip-18-k26",
+      "term": "BufferedReader.readLine()",
+      "kind": "method",
+      "short": "readLine() returns a line's contents without its line separator, \"\" for an empty line, and null at EOF.",
+      "explanation": "BufferedReader can wrap a Reader, read ahead, and provide complete lines. Every line read, including an empty one, returns a non-null value; null signals the end of the input. A loop with readLine() != null can therefore count or process lines.",
+      "example": "int count = 0; while (input.readLine() != null) { count++; }",
+      "pitfalls": [
+        "An empty line yields \"\", not null.",
+        "The line separator is not included in the returned String."
+      ],
+      "related": [
+        "InputStreamReader and FileReader",
+        "Try-with-Resources (try mit Ressourcen)"
+      ],
+      "heading": "Standardeingabe zeilenweise lesen"
+    },
+    {
+      "id": "eip-18-k27",
+      "term": "IO and MiniJava (IO und MiniJava)",
+      "kind": "concept",
+      "short": "IO provides static line-based input and output methods that MiniJava uses as simple helper methods.",
+      "explanation": "IO.readln() reads the next line through a buffered Reader, and IO.println(...) outputs a value with a line separator. MiniJava.readString() returns the line that was read; readInt() removes surrounding whitespace with trim() and converts the line to an int with Integer.parseInt. The overloaded write methods output Strings, int values, and double values one line at a time.",
+      "example": "Given the input line \"42\", MiniJava.readInt() returns the numeric value 42.",
+      "pitfalls": [
+        "readInt() reads a line as text and then parses it; it does not read a binary int from a DataInputStream."
+      ],
+      "related": [
+        "InputStream.read()",
+        "PrintStream and Text Encoding (PrintStream und Textkodierung)"
+      ],
+      "heading": "liest und druckt Zeilen"
+    },
+    {
+      "id": "eip-18-k28",
+      "term": "BufferedReader.lines() and Line-by-Line Processing (BufferedReader.lines() und zeilenweise Verarbeitung)",
+      "kind": "method",
+      "short": "lines() provides a Reader's lines as a demand-driven Stream<String>.",
+      "explanation": "The stream can be processed with intermediate operations such as filter; a terminal operation consumes the lines. forEachOrdered performs output in input order. The Reader remains open during processing and should be closed afterward.",
+      "example": "input.lines().filter(line -> line.startsWith(\"#\")).forEachOrdered(MiniJava::write);",
+      "pitfalls": [
+        "startsWith(\"#\") does not match a line that has a space before #."
+      ],
+      "related": [
+        "Java Streams",
+        "Reader and Writer (Reader und Writer)",
+        "Try-with-Resources (try mit Ressourcen)"
+      ],
+      "heading": "Nur Kommentarzeilen ausgeben"
+    },
+    {
+      "id": "eip-18-k29",
+      "term": "Writer Subclasses (Writer-Unterklassen)",
+      "kind": "concept",
+      "short": "OutputStreamWriter, FileWriter, and PrintWriter extend text output in different ways.",
+      "explanation": "OutputStreamWriter encodes text as bytes. FileWriter opens a file and handles this encoding; PrintWriter can wrap a Writer or OutputStream and output values in formatted form. With PrintWriter, print(42) writes the two decimal digits 4 and 2.",
+      "example": "new FileWriter(target, UTF_8) writes text to a file and encodes it using UTF-8.",
+      "pitfalls": [
+        "Writer.write(42) writes the char value 42; PrintWriter.print(42) writes the decimal text \"42\"."
+      ],
+      "related": [
+        "Reader and Writer (Reader und Writer)",
+        "Writer.write()",
+        "PrintStream and Text Encoding (PrintStream und Textkodierung)"
+      ],
+      "heading": "Unterklassen von"
+    },
+    {
+      "id": "eip-18-k30",
+      "term": "flush() and close()",
+      "kind": "concept",
+      "short": "flush() passes on buffered output, and close() closes the resource.",
+      "explanation": "Writers and output streams can initially collect write operations in a buffer. flush() ensures that the buffered output is passed on but leaves the stream open for further writes. For a PrintWriter with Auto-Flush, println, printf, and format trigger output to be passed on automatically.",
+      "example": "Call flush() when a recipient should receive the response written so far before the stream is closed.",
+      "pitfalls": [
+        "flush() does not close the stream."
+      ],
+      "related": [
+        "Writer Subclasses (Writer-Unterklassen)",
+        "Try-with-Resources (try mit Ressourcen)"
+      ],
+      "heading": "Gepufferte Ausgabe mit           weitergeben"
+    },
+    {
+      "id": "eip-18-k31",
+      "term": "Copying Text One Code Unit at a Time (Text Codeeinheit für Codeeinheit kopieren)",
+      "kind": "method",
+      "short": "A Reader decodes the source, and a Writer encodes each code unit read for the destination.",
+      "explanation": "Open a Reader and Writer with the desired encoding. Read code units until Reader.read() returns -1, and pass each code unit read to Writer.write(). With UTF-8 on both sides, the text is decoded and encoded again as UTF-8; the output can be written using a different destination encoding.",
+      "example": "for (int unit = input.read(); unit != -1; unit = input.read()) { output.write(unit); }",
+      "pitfalls": [
+        "The loop copies text values after decoding and re-encoding, not necessarily the original bytes."
+      ],
+      "related": [
+        "Reader.read()",
+        "Writer.write()",
+        "Try-with-Resources (try mit Ressourcen)"
+      ],
+      "heading": "Text Codeeinheit für Codeeinheit kopieren"
+    },
+    {
+      "id": "eip-18-k32",
+      "term": "Path",
+      "kind": "definition",
+      "short": "Path describes the location of a file or directory.",
+      "explanation": "Path.of(...) creates a path from one or more parts. Relative paths are resolved against the working directory; .. denotes its parent directory. Path describes the location but does not open the file itself.",
+      "example": "Path.of(\"data\", \"notes.txt\") describes notes.txt in the data subdirectory of the working directory.",
+      "pitfalls": [
+        "A relative path is resolved against the program's working directory, not automatically against the location of the Java source file."
+      ],
+      "related": [
+        "Reading Files: lines, readAllLines, and readString (Files lesen: lines, readAllLines und readString)",
+        "Writing Files: writeString and write (Files schreiben: writeString und write)"
+      ],
+      "heading": "Dateizugriff mit        und"
+    },
+    {
+      "id": "eip-18-k33",
+      "term": "Reading Files: lines, readAllLines, and readString (Files lesen: lines, readAllLines und readString)",
+      "kind": "method",
+      "short": "Files can read file text as a stream, list, or String.",
+      "explanation": "Files.lines(path) provides lines on demand as a Stream<String>; this stream keeps the file open during processing and must be closed. Files.readAllLines(path) returns a List<String>, while Files.readString(path) returns the text, including any existing line breaks, as a String. readAllLines and readString close the file before returning; Files.lines is suitable, for example, for counting comment lines with filter and count().",
+      "example": "try (Stream<String> lines = Files.lines(path)) { long comments = lines.filter(line -> line.startsWith(\"#\")).count(); }",
+      "pitfalls": [
+        "A stream from Files.lines must not be used after leaving its resource block."
+      ],
+      "related": [
+        "Path",
+        "Java Streams",
+        "Try-with-Resources (try mit Ressourcen)"
+      ],
+      "heading": "Mit         lesen – Stream, Liste oder String"
+    },
+    {
+      "id": "eip-18-k34",
+      "term": "Writing Files: writeString and write (Files schreiben: writeString und write)",
+      "kind": "method",
+      "short": "Files.writeString writes a String, and Files.write writes a sequence of lines with line separators.",
+      "explanation": "Files.writeString(path, text) writes the text exactly as provided. Files.write(path, lines) writes the lines in order and adds a line separator after each one, including the last. Both methods use UTF-8 by default, create a missing file, and replace the contents of an existing file.",
+      "example": "Files.writeString(path, \"Hallo\\n\") writes exactly the String that was passed.",
+      "pitfalls": [
+        "Files.write(path, lines) does not preserve the original line separators as part of the individual Strings."
+      ],
+      "related": [
+        "Path",
+        "APPEND with StandardOpenOption (APPEND mit StandardOpenOption)"
+      ],
+      "heading": "Mit         schreiben – Text oder Zeilenfolge"
+    },
+    {
+      "id": "eip-18-k35",
+      "term": "APPEND with StandardOpenOption (APPEND mit StandardOpenOption)",
+      "kind": "method",
+      "short": "StandardOpenOption.APPEND appends new bytes to the existing file contents.",
+      "explanation": "StandardOpenOption is an enum that implements OpenOption. Pass CREATE to create a missing file, and APPEND to add text to the end of an existing file. writeString does not add a line break itself; if the appended text should begin on a new line, the line break must already be present or be included in the text.",
+      "example": "Files.writeString(path, text, StandardOpenOption.CREATE, StandardOpenOption.APPEND);",
+      "pitfalls": [
+        "The text does not automatically begin on a new line."
+      ],
+      "related": [
+        "Writing Files: writeString and write (Files schreiben: writeString und write)",
+        "Path"
+      ],
+      "heading": "Text am Dateiende anhängen"
+    },
+    {
+      "id": "eip-18-k36",
+      "term": "Copying Lines with Files.write and Iterable (Zeilen kopieren mit Files.write und Iterable)",
+      "kind": "method",
+      "short": "A stream can be passed to Files.write as an Iterable through lines::iterator.",
+      "explanation": "Files.lines(source) provides the source lines on demand. lines::iterator exposes the stream's iterator as an Iterable<String> for one pass, which Files.write accepts. When writing, each line gets a line separator, even if the last source line did not have one; the stream is then closed.",
+      "example": "try (Stream<String> lines = Files.lines(source)) { Iterable<String> input = lines::iterator; Files.write(target, input); }",
+      "pitfalls": [
+        "The line separators in the destination file may differ from those in the source."
+      ],
+      "related": [
+        "Reading Files: lines, readAllLines, and readString (Files lesen: lines, readAllLines und readString)",
+        "Writing Files: writeString and write (Files schreiben: writeString und write)",
+        "Try-with-Resources (try mit Ressourcen)",
+        "Java Streams"
+      ],
+      "heading": "Zeilen kopieren mit               und"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-27T03:24:59.366Z"
+  }
+}
