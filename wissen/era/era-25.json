@@ -1,0 +1,499 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-25",
+  "module": "ERA",
+  "unitNumber": 25,
+  "unitTitle": "Automaten und Multi-Cycle",
+  "sourceSha": "e982680aa95efa16b94b0869fa9c554ae6ec585007549c1c67b03cc1bc83032b",
+  "overview": "Diese Unit vergleicht Single-Cycle- und Multi-Cycle-Prozessoren und zeigt, wie ein endlicher Automat ihre Steuersignale taktabhängig erzeugt. Im Multi-Cycle-Datenpfad teilen sich Speicher und ALU mehrere Aufgaben; Zwischenregister bewahren Ergebnisse zwischen Takten auf. Der `lw`-Ablauf veranschaulicht Zustände, Datenpfade und Taktflanken. Die Erweiterung `lwpreinc` zeigt, wie die gemeinsame Nutzung des Registerschreibports den Ablauf von sieben auf fünf Takte verkürzen kann.",
+  "entries": [
+    {
+      "id": "era-25-k01",
+      "term": "Single-Cycle-Prozessor",
+      "kind": "definition",
+      "short": "Ein Single-Cycle-Prozessor führt alle Arbeitsschritte eines Befehls innerhalb einer Taktperiode aus.",
+      "explanation": "Fetch, Decode, Execute, Memory und Writeback laufen für jeden Befehl innerhalb desselben Takts ab. Der Datenpfad muss alle für den jeweiligen Befehl nötigen Operationen in dieser Periode ausführen können. Auch Befehle ohne Speicherzugriff benötigen eine vollständige Taktperiode.",
+      "example": "Bei `addi x6, x6, 12` berechnet die ALU den Wert und der Prozessor schreibt ihn noch in derselben Taktperiode nach `x6`.",
+      "pitfalls": [
+        "Nicht mit einem Multi-Cycle-Prozessor verwechseln, der einen Befehl auf mehrere Takte verteilt."
+      ],
+      "related": [
+        "Single-Cycle-Datenpfad",
+        "Taktperiode und längster Pfad",
+        "Multi-Cycle-Prozessor"
+      ],
+      "heading": "Single-Cycle · Ein Takt pro Befehl"
+    },
+    {
+      "id": "era-25-k02",
+      "term": "Single-Cycle-Datenpfad",
+      "kind": "concept",
+      "short": "Der Single-Cycle-Datenpfad verbindet Speicher, Registerdatei, ALU und Multiplexer so, dass ein Befehl in einem Takt ausgeführt werden kann.",
+      "explanation": "Der `PC` adressiert den Instruktionsspeicher; die gelesene Instruktion liefert Registeradressen und Felder für die Steuerung. Die Registerdatei stellt Operanden bereit, und die ALU berechnet ein Ergebnis, das auch als Datenspeicheradresse dienen kann. `ResultSrc` wählt am Writeback-Multiplexer zwischen `ALUResult` (`00`), `ReadData` (`01`) und `PCPlus4` (`10`). `PCSrc` wählt zwischen `PCPlus4` und `PCTarget` als nächster PC-Wert.",
+      "example": "Für `lw x5, 12(x6)` liefert die Registerdatei den Basiswert aus `x6`, die ALU berechnet `x6 + 12`, der Speicher liefert das Wort und der Writeback-Multiplexer führt es nach `x5`.",
+      "pitfalls": [
+        "Im Single-Cycle-Datenpfad wählt `ResultSrc = 10` `PCPlus4`; im beschriebenen Multi-Cycle-Datenpfad wählt derselbe Code `ALUResult`."
+      ],
+      "related": [
+        "Single-Cycle-Prozessor",
+        "Taktperiode und längster Pfad",
+        "Instruktionsfelder rs1, rs2 und rd",
+        "Multi-Cycle-Datenpfad"
+      ],
+      "heading": "Datenpfad"
+    },
+    {
+      "id": "era-25-k03",
+      "term": "Taktperiode und längster Pfad",
+      "kind": "concept",
+      "short": "Die Taktperiode eines Single-Cycle-Prozessors muss lang genug sein, damit der längste benötigte Datenpfad abgeschlossen wird.",
+      "explanation": "Ein Befehl durchläuft die kombinatorischen Schaltungen zwischen den Zustandselementen, bevor Ergebnisse an einer Taktflanke gespeichert werden. Der langsamste benötigte Pfad bestimmt die Mindestdauer der gemeinsamen Taktperiode. Kurze Befehle können ihre Ergebnisse früher berechnen, beginnen den nächsten Takt aber nicht vorzeitig.",
+      "example": "Ein `lw` benötigt den Weg von der Instruktionsauswahl über Adressberechnung und Speicherlesen bis zum Register-Writeback; dieser Weg kann länger sein als der von `addi`.",
+      "pitfalls": [
+        "Die Laufzeit einzelner Befehle im Single-Cycle-Prozessor unterscheidet sich nicht durch unterschiedlich viele Takte."
+      ],
+      "related": [
+        "Single-Cycle-Prozessor",
+        "Multi-Cycle-Prozessor",
+        "Taktflanke"
+      ],
+      "heading": "Single-Cycle · Ein Takt pro Befehl"
+    },
+    {
+      "id": "era-25-k04",
+      "term": "Multi-Cycle-Prozessor",
+      "kind": "definition",
+      "short": "Ein Multi-Cycle-Prozessor führt die Arbeit eines Befehls in mehreren Takten aus und speichert Zwischenergebnisse zwischen den Takten.",
+      "explanation": "Die Arbeitsschritte eines Befehls werden auf Zustände wie Fetch, Decode, Adressberechnung, Speicherzugriff und Writeback verteilt. Ein gemeinsamer Speicher und eine gemeinsame ALU können dadurch zu verschiedenen Zeitpunkten unterschiedliche Aufgaben übernehmen. Der Zustandsautomat wählt für jeden Takt die passenden Datenquellen und Steuersignale.",
+      "example": "Beim `lw` wird zuerst die Instruktion geholt, später die Datenadresse berechnet, dann das Speicherwort gelesen und zuletzt ins Zielregister geschrieben.",
+      "pitfalls": [
+        "Ein Befehl benötigt im Multi-Cycle-Prozessor nicht notwendigerweise dieselbe Anzahl von Takten wie ein anderer Befehl."
+      ],
+      "related": [
+        "Single-Cycle-Prozessor",
+        "Gemeinsame Nutzung von ALU und Speicher",
+        "Zwischenregister",
+        "Main FSM"
+      ],
+      "heading": "Multi-Cycle · Gemeinsame Nutzung von Speicher und ALU"
+    },
+    {
+      "id": "era-25-k05",
+      "term": "Endlicher Automat",
+      "kind": "definition",
+      "short": "Ein endlicher Automat speichert einen Zustand und berechnet aus ihm und den aktuellen Eingängen den Folgezustand.",
+      "explanation": "Mit aktuellem Zustand $Z$ und Eingängen $X$ berechnet die Übergangslogik den Folgezustand $Z' = \\delta(Z, X)$. Der Zustand liegt am `Q`-Ausgang des Zustandsregisters; der berechnete Folgezustand liegt am `D`-Eingang. Der Automat kann außerdem Ausgaben $Y$ erzeugen, die von seinem Zustand und je nach Automatentyp auch von den Eingängen abhängen.",
+      "example": "Ein Automat mit den Zuständen Warten, Arbeiten und Fertig kann bei `start = 1` von Warten nach Arbeiten wechseln.",
+      "pitfalls": [
+        "Der vorbereitete Folgezustand am `D`-Eingang ist vor der Taktflanke noch nicht der gespeicherte aktuelle Zustand."
+      ],
+      "related": [
+        "Moore-Automat",
+        "Mealy-Automat",
+        "Taktflanke",
+        "Main FSM"
+      ],
+      "heading": "Endliche Automaten · Zustand, Folgezustand und Ausgabe"
+    },
+    {
+      "id": "era-25-k06",
+      "term": "Moore-Automat",
+      "kind": "definition",
+      "short": "Beim Moore-Automaten hängt die Ausgabe nur vom aktuellen Zustand ab.",
+      "explanation": "Die Ausgabe wird als $Y = \\lambda(Z)$ beschrieben. Ändert sich ein Eingang und dadurch der vorbereitete Folgezustand, bleibt die Ausgabe an den noch gespeicherten Zustand gebunden. Erst wenn die steigende Taktflanke den Folgezustand übernimmt, kann sich die zustandsabhängige Ausgabe ändern.",
+      "example": "Im Zustand Warten ist `busy = 0`; nach dem Zustandswechsel zu Arbeiten wird `busy = 1`.",
+      "pitfalls": [
+        "Eine Eingangsänderung allein ändert bei einem Moore-Automaten die Ausgabe nicht unmittelbar."
+      ],
+      "related": [
+        "Endlicher Automat",
+        "Mealy-Automat",
+        "Moore-Beispiel: Warten, Arbeiten, Fertig",
+        "Taktflanke"
+      ],
+      "heading": "Moore und Mealy · Reaktion auf"
+    },
+    {
+      "id": "era-25-k07",
+      "term": "Mealy-Automat",
+      "kind": "definition",
+      "short": "Beim Mealy-Automaten kann die Ausgabe vom aktuellen Zustand und von den aktuellen Eingängen abhängen.",
+      "explanation": "Die Ausgabe wird als $Y = \\lambda(Z, X)$ beschrieben. Eine Änderung eines Eingangs kann daher über die Ausgabelogik wirken, obwohl das Zustandsregister noch denselben Zustand hält. Beim Übergang von Warten nach Arbeiten kann `busy` bei `start = 1` bereits vor der nächsten Taktflanke aktiv werden.",
+      "example": "In `S0` wird `busy` bei `start = 1` unmittelbar über die Mealy-Ausgabelogik aktiv, während der gespeicherte Zustand noch `S0` ist.",
+      "pitfalls": [
+        "Nicht mit der Moore-Ausgabe verwechseln, die ausschließlich vom gespeicherten Zustand abhängt."
+      ],
+      "related": [
+        "Endlicher Automat",
+        "Moore-Automat",
+        "Taktflanke"
+      ],
+      "heading": "Moore und Mealy · Reaktion auf"
+    },
+    {
+      "id": "era-25-k08",
+      "term": "Moore-Beispiel: Warten, Arbeiten, Fertig",
+      "kind": "example",
+      "short": "Das Moore-Beispiel verwendet die Zustände Warten, Arbeiten und Fertig mit Ausgaben `busy` und `ready`.",
+      "explanation": "Die Ausgabebits stehen in der Reihenfolge (`busy`, `ready`): Warten hat `00`, Arbeiten `10` und Fertig `01`. In Warten führt `start = 1` nach Arbeiten; in Arbeiten führt `done = 1` nach Fertig. Fertig geht unabhängig von den Eingängen zurück nach Warten.",
+      "example": "Bei `start = 1` in Warten wird Arbeiten als Folgezustand vorbereitet; nach der steigenden Taktflanke sind `busy = 1` und `ready = 0`.",
+      "pitfalls": [
+        "Die Ausgabebitreihenfolge ist `busy`, dann `ready`."
+      ],
+      "related": [
+        "Moore-Automat",
+        "One-Hot-Kodierung",
+        "Binärkodierung",
+        "ROM-Steuerwerk"
+      ],
+      "heading": "Moore-Beispiel · Warten, Arbeiten, Fertig"
+    },
+    {
+      "id": "era-25-k09",
+      "term": "One-Hot-Kodierung",
+      "kind": "notation",
+      "short": "Bei der One-Hot-Kodierung hat jeder Zustand ein eigenes Bit, und in jedem gültigen Zustand ist genau eines dieser Bits `1`.",
+      "explanation": "Bei Bitreihenfolge $Q_0Q_1Q_2$ lauten die Codes für Warten, Arbeiten und Fertig `100`, `010` und `001`. Die Ausgänge können direkt an den Zustandsbits abgegriffen werden: `busy = Q1` und `ready = Q2`. Die Folgezustandslogik lautet $D_0 = (Q_0 \\land \\lnot start) \\lor Q_2$, $D_1 = (Q_0 \\land start) \\lor (Q_1 \\land \\lnot done)$ und $D_2 = Q_1 \\land done$.",
+      "example": "Ist der aktuelle Code `010` und `done = 1`, wird der Folgezustand `001` vorbereitet.",
+      "pitfalls": [
+        "Die drei Zustandsbits sind keine Binärzahl, sondern je eines markiert den aktiven Zustand."
+      ],
+      "related": [
+        "Moore-Beispiel: Warten, Arbeiten, Fertig",
+        "Binärkodierung",
+        "Endlicher Automat"
+      ],
+      "heading": "One-Hot-Kodierung"
+    },
+    {
+      "id": "era-25-k10",
+      "term": "Binärkodierung",
+      "kind": "notation",
+      "short": "Bei der Binärkodierung wird jeder Zustand durch ein kompaktes Bitmuster codiert.",
+      "explanation": "Bei Bitreihenfolge $Z_1Z_0$ sind die Codes für Warten, Arbeiten und Fertig `00`, `01` und `10`. Die zusätzliche Kombination `11` ist ungenutzt und führt hier unabhängig von den Eingängen nach `00`; ihre Ausgaben sind `busy = 0` und `ready = 0`. Anders als bei One-Hot-Kodierung werden Ausgaben und Folgezustandsbits aus den gespeicherten Zustandsbits dekodiert.",
+      "example": "Bei Zustand `01` und `done = 1` wird `10` als Folgezustand vorbereitet.",
+      "pitfalls": [
+        "Der Code `11` ist kein vierter benannter Zustand des Beispiels."
+      ],
+      "related": [
+        "One-Hot-Kodierung",
+        "Moore-Beispiel: Warten, Arbeiten, Fertig",
+        "ROM-Steuerwerk"
+      ],
+      "heading": "Binärkodierung"
+    },
+    {
+      "id": "era-25-k11",
+      "term": "ROM-Steuerwerk",
+      "kind": "concept",
+      "short": "Ein ROM-Steuerwerk speichert die Folgezustands- und Ausgabefunktionen als Tabelle im Speicher.",
+      "explanation": "Die ROM-Adresse besteht aus den aktuellen Zustandsbits und den Eingängen; das ROM-Wort enthält zuerst die Folgezustandsbits und danach die Ausgabebits. Im Beispiel lautet die Adresse $Z_1 Z_0 start done$ und das Wort $Z_1' Z_0' busy ready$. Die Folgezustandsbits gehen zum `D`-Eingang des Zustandsregisters, während die Ausgabebits zu `busy` und `ready` führen.",
+      "example": "Für Zustand `00`, `start = 1` und `done = 0` liefert das ROM Folgezustand `01` und Ausgaben `00`.",
+      "pitfalls": [
+        "Die ROM-Ausgabe enthält sowohl den vorbereiteten Folgezustand als auch die Ausgabebits."
+      ],
+      "related": [
+        "Endlicher Automat",
+        "Moore-Automat",
+        "Binärkodierung",
+        "Taktflanke"
+      ],
+      "heading": "ROM-Realisierung"
+    },
+    {
+      "id": "era-25-k12",
+      "term": "Multi-Cycle-Datenpfad",
+      "kind": "concept",
+      "short": "Der Multi-Cycle-Datenpfad leitet gemeinsame Ressourcen und gespeicherte Zwischenwerte je nach Zustand zu den benötigten Einheiten.",
+      "explanation": "Multiplexer wählen für den aktuellen Arbeitsschritt die Adressen, Operanden und Ergebnisquellen aus. Ein gemeinsamer Speicher verwendet `AdrSrc`, um zwischen `PC` und `Result` zu wählen; ein Ergebnis-Multiplexer setzt `Result` aus `ALUOut`, `Data` oder dem aktuellen `ALUResult` zusammen. `Result` kann zum `PCNext`, zum Speicheradressport oder zum Registerschreibport führen.",
+      "example": "Beim Fetch wählt `AdrSrc = 0` den `PC`; beim Lesen von `Mem[212]` wählt `AdrSrc = 1` die Adresse in `Result`.",
+      "pitfalls": [
+        "Die Bedeutung eines Multiplexer-Auswahlcodes muss für den konkreten Datenpfad geprüft werden."
+      ],
+      "related": [
+        "Gemeinsame Nutzung von ALU und Speicher",
+        "Multi-Cycle-Steuersignale",
+        "Zwischenregister",
+        "Instruktionsfelder rs1, rs2 und rd"
+      ],
+      "heading": "Gemeinsamer Speicher und Ergebnisleitung"
+    },
+    {
+      "id": "era-25-k13",
+      "term": "Gemeinsame Nutzung von ALU und Speicher",
+      "kind": "concept",
+      "short": "Ein Multi-Cycle-Prozessor kann dieselbe ALU und denselben Speicher in verschiedenen Takten für unterschiedliche Aufgaben verwenden.",
+      "explanation": "Der gemeinsame Speicher liest beim Fetch eine Instruktion und in einem späteren Takt Daten. Die gemeinsame ALU berechnet zunächst die Folgeadresse und kann später die effektive Datenadresse berechnen. Da die Aufgaben zeitlich getrennt sind, braucht der Datenpfad nicht für jede Aufgabe eine eigene ALU oder einen eigenen Speicherport.",
+      "example": "Bei `lw` berechnet die ALU zuerst `PC + 4 = 104` und später `A + 12 = 212`.",
+      "pitfalls": [
+        "Ein gemeinsam genutztes Bauteil kann nicht gleichzeitig zwei voneinander unabhängige Operationen ausführen."
+      ],
+      "related": [
+        "Multi-Cycle-Prozessor",
+        "Multi-Cycle-Datenpfad",
+        "Zwischenregister",
+        "Ressourcenkonflikte und Pipelining"
+      ],
+      "heading": "Multi-Cycle · Gemeinsame Nutzung von Speicher und ALU"
+    },
+    {
+      "id": "era-25-k14",
+      "term": "Zwischenregister",
+      "kind": "definition",
+      "short": "Zwischenregister speichern Werte, die ein Multi-Cycle-Prozessor in einem späteren Takt weiterverwendet.",
+      "explanation": "Zum Datenpfad gehören unter anderem `OldPC`, `Instr`, `Data`, `A`, `B` und `ALUOut`. `A` und `B` halten gelesene Registerwerte, `Data` hält ein gelesenes Speicherwort und `ALUOut` hält ein ALU-Ergebnis. Der gespeicherte Wert erscheint nach der Taktflanke am `Q`-Ausgang und bleibt dort verfügbar, bis das Register erneut beschrieben wird.",
+      "example": "Die in `S2` berechnete Datenadresse `212` wird in `ALUOut` gespeichert und im Folgetakt für den Speicherzugriff verwendet.",
+      "pitfalls": [
+        "`ALUResult` ist der aktuelle ALU-Ausgang; `ALUOut` ist der gespeicherte Wert des Zwischenregisters."
+      ],
+      "related": [
+        "Taktflanke",
+        "Multi-Cycle-Datenpfad",
+        "Gemeinsame Nutzung von ALU und Speicher",
+        "Nonarchitectural State"
+      ],
+      "heading": "Zwischenregister und Taktflanke"
+    },
+    {
+      "id": "era-25-k15",
+      "term": "Taktflanke",
+      "kind": "definition",
+      "short": "An der steigenden Taktflanke übernehmen freigegebene Register ihre Eingangswerte.",
+      "explanation": "Vor der Flanke kann die kombinatorische Logik bereits einen neuen Wert am `D`-Eingang eines Registers berechnen. An der steigenden Flanke wird dieser Wert gespeichert und steht danach am `Q`-Ausgang zur Verfügung. Beim Automaten wird auf diese Weise der Folgezustand zum aktuellen Zustand.",
+      "example": "Wenn vor der Flanke `ALUResult = 212` und `ALUOut = 112` gilt, enthält `ALUOut` nach der Flanke `212`.",
+      "pitfalls": [
+        "Ein neuer Wert am `D`-Eingang bedeutet nicht, dass der `Q`-Ausgang schon vor der Flanke diesen Wert führt."
+      ],
+      "related": [
+        "Endlicher Automat",
+        "Zwischenregister",
+        "D-Flipflop"
+      ],
+      "heading": "Zwischenregister und Taktflanke"
+    },
+    {
+      "id": "era-25-k16",
+      "term": "Multi-Cycle-Steuersignale",
+      "kind": "concept",
+      "short": "Multi-Cycle-Steuersignale wählen Datenpfade und erlauben Schreibzugriffe für den jeweils aktiven Zustand.",
+      "explanation": "`ALUSrcA` wählt `PC`, `OldPC` oder `A`; `ALUSrcB` wählt `WriteData` aus `B`, `ImmExt` oder die Konstante `4`. `AdrSrc` wählt `PC` oder `Result`, und `ResultSrc` wählt für `Result` zwischen `ALUOut` (`00`), `Data` (`01`) und `ALUResult` (`10`). Freigaben wie `IRWrite`, `PCUpdate`, `RegWrite` und `MemWrite` steuern, welche Register oder Speicherzugriffe an der Taktflanke wirksam werden.",
+      "example": "Für die Folgeadresse wählt `ALUSrcA/B = 00/10` `PC` und `4`; `ResultSrc = 10` leitet das aktuelle `ALUResult` zu `PCNext`.",
+      "pitfalls": [
+        "`ALUSrcA/B = 10/01` bedeutet `ALUSrcA = 10` und `ALUSrcB = 01`.",
+        "Die Tabelle nennt `PCUpdate`, während der Datenpfad das PC-Enable als `PCWrite` bezeichnet; die genaue Verknüpfung ist nicht festgelegt."
+      ],
+      "related": [
+        "Multi-Cycle-Datenpfad",
+        "Main FSM",
+        "Zwischenregister"
+      ],
+      "heading": "Main FSM · Zustände und Steuersignale"
+    },
+    {
+      "id": "era-25-k17",
+      "term": "Instruktionsfelder rs1, rs2 und rd",
+      "kind": "notation",
+      "short": "Die RISC-V-Instruktionsfelder `rs1`, `rs2` und `rd` benennen Register zum Lesen und Schreiben.",
+      "explanation": "Im hier verwendeten Instruktionswort liegt `rs1` in `Instr[19:15]`, `rs2` in `Instr[24:20]` und `rd` in `Instr[11:7]`. `rs1` und `rs2` werden zu Leseadressen der Registerbank; `rd` wird zur Schreibadresse. Das jeweilige Feld enthält eine Registernummer und nicht den Registerwert selbst.",
+      "example": "Bei `lw x5, 12(x6)` benennt `x6` das Basisregister (`rs1`) und `x5` das Zielregister (`rd`).",
+      "pitfalls": [
+        "Die Bitfelder `rs1` und `rd` bezeichnen unterschiedliche Registerrollen, auch wenn ein Befehl beide Felder enthalten kann."
+      ],
+      "related": [
+        "Instruktionsformate",
+        "I-Format",
+        "Register",
+        "Multi-Cycle-Datenpfad"
+      ],
+      "heading": "Instruktionsfelder und Anschlüsse"
+    },
+    {
+      "id": "era-25-k18",
+      "term": "Multi-Cycle-Instruktionsabläufe",
+      "kind": "concept",
+      "short": "Ein Multi-Cycle-Instruktionsablauf ist die Folge von Main-FSM-Zuständen, die ein Befehl durchläuft.",
+      "explanation": "Die Zustandsfolge bestimmt, welche Teiloperation in jedem Takt ausgeführt wird. `lw` durchläuft `S0 → S1 → S2 → S3 → S4`, während `addi` nach Decode über `S8 ExecuteI` und `S7 ALUWB` zurück nach Fetch geht. Der Opcode bestimmt nach einem gemeinsamen Zustand wie Decode oft, welcher Folgezustand gewählt wird.",
+      "example": "`addi`: `S0 Fetch → S1 Decode → S8 ExecuteI → S7 ALUWB → S0 Fetch`.",
+      "pitfalls": [
+        "Ein Zustand bezeichnet einen Arbeitsschritt, nicht unbedingt einen eigenen Befehl."
+      ],
+      "related": [
+        "Main FSM",
+        "lw-Ablauf in fünf Takten",
+        "Multi-Cycle-Prozessor"
+      ],
+      "heading": "Main FSM · Zustände und Steuersignale"
+    },
+    {
+      "id": "era-25-k19",
+      "term": "lw-Ablauf in fünf Takten",
+      "kind": "example",
+      "short": "Beim Multi-Cycle-`lw` werden Fetch, Decode, Adressberechnung, Speicherlesen und Writeback auf fünf Zustände verteilt.",
+      "explanation": "In `S0 Fetch` wird die Instruktion geholt, `OldPC` gespeichert und `PC` auf `PC + 4` gesetzt. In `S1 Decode` werden Registerwerte und das Immediate bereitgestellt; die ALU berechnet zusätzlich `OldPC + ImmExt`. In `S2 MemAddr` berechnet sie die effektive Adresse `A + ImmExt`, in `S3 MemRead` liest der Speicher das Wort in `Data` und in `S4 MemWB` wird `Data` nach `rd` geschrieben.",
+      "example": "Für `lw x5, 12(x6)` mit `x6 = 200`, `OldPC = 100` und `Mem[212] = 42` gilt: `S1` berechnet `100 + 12 = 112`, `S2` berechnet `200 + 12 = 212`, und `S4` schreibt `42` nach `x5`.",
+      "pitfalls": [
+        "Die Rechnung `OldPC + ImmExt` in `S1` ist nicht die effektive Datenadresse; diese wird in `S2` aus `A + ImmExt` gebildet."
+      ],
+      "related": [
+        "Multi-Cycle-Instruktionsabläufe",
+        "Main FSM",
+        "Zwischenregister",
+        "Multi-Cycle-Steuersignale"
+      ],
+      "heading": "über fünf Takte"
+    },
+    {
+      "id": "era-25-k20",
+      "term": "Main FSM",
+      "kind": "definition",
+      "short": "Die Main FSM steuert den Multi-Cycle-Prozessor, indem sie Zustände und zustandsabhängige Steuersignale vorgibt.",
+      "explanation": "Die Main FSM gibt für jeden Zustand Auswahlcodes und Freigaben wie `ALUSrcA/B`, `AdrSrc`, `ResultSrc`, `RegWrite` oder `MemWrite` aus. Der aktuelle Zustand bestimmt diese Ausgaben; Zustand und Instruktionsopcode bestimmen den Folgezustand. So kann `S2 MemAddr` für `lw` und `sw` dieselbe Adressrechnung verwenden und danach je nach Opcode zu `S3 MemRead` oder `S5 MemWrite` wechseln.",
+      "example": "Für `lw` ist der Weg `S0 Fetch → S1 Decode → S2 MemAddr → S3 MemRead → S4 MemWB → S0 Fetch`.",
+      "pitfalls": [
+        "Die Tabelle weist `Branch` aus, aber die genaue Logik, die `Branch` und `Zero` mit `PCWrite` verbindet, ist nicht angegeben."
+      ],
+      "related": [
+        "Endlicher Automat",
+        "Multi-Cycle-Steuersignale",
+        "Multi-Cycle-Instruktionsabläufe",
+        "lw-Ablauf in fünf Takten"
+      ],
+      "heading": "Main FSM · Zustände und Steuersignale"
+    },
+    {
+      "id": "era-25-k21",
+      "term": "Instruktionsformate",
+      "kind": "concept",
+      "short": "RISC-V-Instruktionsformate legen fest, welche Felder und Immediate-Bits an welchen Stellen des 32-Bit-Instruktionsworts stehen.",
+      "explanation": "Die Formate R, I, S, B, U und J ordnen Felder wie `op`, `rd`, `rs1`, `rs2`, `funct3` und Immediate-Bits unterschiedlich an; R4 enthält außerdem `fs1`, `fs2`, `fs3`, `fd` und `funct2`. Beim I-Format bilden `Instr[31:20]` das Feld `imm[11:0]`, während S- und B-Immediate-Bits auf getrennte Instruktionsbereiche verteilt sind. Der Instruktionsdecoder und `Extend` verwenden das Format, um die richtigen Felder beziehungsweise Immediate-Bits auszuwerten.",
+      "example": "Ein `lw` ist ein I-Typ-Befehl: `rs1` liegt in `Instr[19:15]`, `rd` in `Instr[11:7]` und das Immediate in `Instr[31:20]`.",
+      "pitfalls": [
+        "Nicht für jedes Format liegen die Immediate-Bits in einem zusammenhängenden Bereich."
+      ],
+      "related": [
+        "Instruktionsfelder rs1, rs2 und rd",
+        "I-Format",
+        "Maschinenbefehlsformat"
+      ],
+      "heading": "Anhang · Instruktionsformate und Notation"
+    },
+    {
+      "id": "era-25-k22",
+      "term": "I-Format",
+      "kind": "notation",
+      "short": "Das I-Format enthält ein Zielregister, ein Quellregister und ein vorzeichenbehaftetes 12-Bit-Immediate.",
+      "explanation": "Die Felder sind `imm[11:0]` in `Instr[31:20]`, `rs1` in `Instr[19:15]`, `funct3` in `Instr[14:12]`, `rd` in `Instr[11:7]` und `op` in `Instr[6:0]`. Der Immediate-Generator sign-erweitert den Wert für die Verwendung als 32-Bit-Operand. Ladebefehle und Immediate-ALU-Befehle verwenden dieses Format.",
+      "example": "Bei `lw x5, 12(x6)` enthält `rs1` die Nummer von `x6`, `rd` die Nummer von `x5` und `imm[11:0]` den Offset `12`.",
+      "pitfalls": [
+        "Beim S-Format sind die Immediate-Bits auf zwei Instruktionsbereiche verteilt; es ist nicht dasselbe Feldlayout wie beim I-Format."
+      ],
+      "related": [
+        "Instruktionsformate",
+        "Instruktionsfelder rs1, rs2 und rd",
+        "Sign Extension"
+      ],
+      "heading": "Teil a · I-Format"
+    },
+    {
+      "id": "era-25-k23",
+      "term": "lwpreinc",
+      "kind": "definition",
+      "short": "`lwpreinc rd, imm(rs1)` lädt ein Wort an der Adresse aus dem alten Basiswert plus sign-erweitertem Offset und aktualisiert `rs1` auf diese Adresse.",
+      "explanation": "Mit $a = R[rs1]_{alt} + \\operatorname{SignExt}(imm_{11:0})$ gilt danach $R[rd] \\gets M[a]$ und $R[rs1] \\gets a$. Die effektive Adresse wird aus dem alten Wert von `rs1` gebildet und sowohl als Ladeadresse als auch als neuer Basiswert verwendet. Die beschriebene Erweiterung setzt $rd \\ne rs1$ voraus.",
+      "example": "Wenn `rs1` den Wert `200` und `imm` den Wert `12` enthält, wird an Adresse `212` gelesen; `rd` erhält das gelesene Wort und `rs1` erhält `212`.",
+      "pitfalls": [
+        "Die Adresse muss mit dem alten Basiswert berechnet werden.",
+        "Der beschriebene Befehl ist eine Erweiterung für die Aufgabe und gehört nicht zu den üblichen standardisierten RISC-V-Basisbefehlen."
+      ],
+      "related": [
+        "I-Format",
+        "A3Src-Multiplexer",
+        "Direkte lwpreinc-Lösung",
+        "Optimierte lwpreinc-Lösung",
+        "Sign Extension"
+      ],
+      "heading": "Altklausur Retake 22/23 ·"
+    },
+    {
+      "id": "era-25-k24",
+      "term": "A3Src-Multiplexer",
+      "kind": "concept",
+      "short": "Der `A3Src`-Multiplexer wählt aus, ob der Registerschreibport `rd` oder `rs1` als Schreibziel erhält.",
+      "explanation": "Ein 2:1-Multiplexer liegt vor dem Schreibadressport `A3` der Registerbank. Bei `A3Src = 0` wählt er `Instr[11:7]` und damit `rd`; bei `A3Src = 1` wählt er `Instr[19:15]` und damit `rs1`. Die Auswahl wirkt nur dann als Registeränderung, wenn `RegWrite = 1` ist.",
+      "example": "In `lwpreinc` kann `A3Src = 1` den Wert der berechneten Adresse nach `rs1` schreiben.",
+      "pitfalls": [
+        "Der Multiplexer wählt die Schreibadresse; `Result` liefert weiterhin das Schreibdatum."
+      ],
+      "related": [
+        "lwpreinc",
+        "Instruktionsfelder rs1, rs2 und rd",
+        "Optimierte lwpreinc-Lösung",
+        "Direkte lwpreinc-Lösung"
+      ],
+      "heading": null
+    },
+    {
+      "id": "era-25-k25",
+      "term": "Direkte lwpreinc-Lösung",
+      "kind": "method",
+      "short": "Die direkte Lösung führt den Lade- und Basisaktualisierungsteil nacheinander aus und benötigt sieben Takte.",
+      "explanation": "Der Ablauf lautet `S0 → S1 → S2 → S3 → S4 → S8 → S11 → S0`. Zuerst wird die Adresse berechnet, das Wort gelesen und nach `rd` geschrieben. Danach berechnet `S8 ExecuteI` die Summe aus Basis und Immediate erneut; `S11 Update rs1` schreibt sie mit `A3Src = 1` nach `rs1`.",
+      "example": "Bei `lwpreinc x5, 12(x6)` wird das Wort zuerst in `x5` geschrieben; im späteren `S11` wird die Adresse `x6 + 12` nach `x6` geschrieben.",
+      "pitfalls": [
+        "Die Basisaktualisierung erfolgt hier nach dem Writeback des geladenen Wortes."
+      ],
+      "related": [
+        "lwpreinc",
+        "A3Src-Multiplexer",
+        "Main FSM",
+        "Optimierte lwpreinc-Lösung"
+      ],
+      "heading": "Direkte Lösung · sieben Takte"
+    },
+    {
+      "id": "era-25-k26",
+      "term": "Optimierte lwpreinc-Lösung",
+      "kind": "method",
+      "short": "Die optimierte Lösung aktualisiert `rs1` während des Speicherlesens und benötigt dadurch fünf Takte.",
+      "explanation": "Der Ablauf lautet `S0 → S1 → S2 → S11 → S4 → S0`. `S2` berechnet die effektive Adresse; in `S11 Read + Update` führt `Result` diese Adresse gleichzeitig zum Speicheradressport und zum Registerschreibport. Mit `AdrSrc = 1`, `ResultSrc = 00`, `A3Src = 1` und `RegWrite = 1` wird an der Flanke das Speicherwort in `Data` gelesen und die Adresse nach `rs1` geschrieben. In `S4` wird das gespeicherte Wort mit `A3Src = 0` nach `rd` geschrieben.",
+      "example": "Für Basis `200` und Offset `12` schreibt `S11` die Adresse `212` nach `rs1` und liest `Mem[212]` in `Data`; `S4` schreibt `Data` nach `rd`.",
+      "pitfalls": [
+        "Die Speicheradresse stammt aus `ALUOut` und muss vor `S11` in `S2` berechnet worden sein.",
+        "Die Gleichheit der Ergebnisse mit der direkten Lösung setzt `rd \\ne rs1` voraus."
+      ],
+      "related": [
+        "lwpreinc",
+        "A3Src-Multiplexer",
+        "Direkte lwpreinc-Lösung",
+        "Zwischenregister",
+        "Main FSM"
+      ],
+      "heading": "Optimierte Lösung · fünf Takte"
+    },
+    {
+      "id": "era-25-k27",
+      "term": "Instruktions- und Immediate-Notation",
+      "kind": "notation",
+      "short": "Die Notation beschreibt Register, Immediate-Werte, Speicherinhalte und aus Instruktionen abgeleitete Adressen.",
+      "explanation": "`imm` bezeichnet ein vorzeichenbehaftetes Immediate, `uimm` ein vorzeichenloses 5-Bit-Immediate und `upimm` die oberen 20 Bits eines 32-Bit-Immediate. `Address` ist die effektive Speicheradresse $rs1 + \\operatorname{SignExt}(imm_{11:0})$; `[Address]` bezeichnet den Speicherinhalt dort. `BTA` und `JTA` bezeichnen Branch- und Sprungzieladressen; für beide wird ein Nullbit angehängt, bevor das Immediate sign-erweitert und zum `PC` addiert wird.",
+      "example": "$$\\mathrm{BTA} = PC + \\operatorname{SignExt}(\\{imm_{12:1},0\\})$$",
+      "pitfalls": [
+        "`SignExt` erhält das Vorzeichen, während `ZeroExt` mit Nullen erweitert.",
+        "Geschweifte Klammern in der BTA- und JTA-Formel bezeichnen die Verkettung von Bits."
+      ],
+      "related": [
+        "Instruktionsformate",
+        "I-Format",
+        "Sign Extension",
+        "Immediate Operand"
+      ],
+      "heading": "Anhang · Instruktionsformate und Notation"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-27T03:56:07.133Z"
+  }
+}
