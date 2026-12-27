@@ -1,0 +1,2002 @@
+{
+  "schemaVersion": 1,
+  "id": "era-26",
+  "module": "ERA",
+  "number": 26,
+  "slug": "parallelitaet-gpus-und-multicore",
+  "title": "Parallelität, GPUs und Multicore",
+  "summary": "Die Unit erklärt, wie moderne Prozessoren Parallelität auf Befehls-, Daten- und Thread-Ebene nutzen. Sie behandelt SIMD und GPUs, Multicore-Systeme, Speicherhierarchien und Cachekohärenz sowie die Synchronisation paralleler Programme.",
+  "concepts": [
+    "Pipelining",
+    "Out-of-Order-Ausführung",
+    "Spekulative Ausführung",
+    "VLIW",
+    "SIMD",
+    "GPU und SIMT",
+    "Flynn-Klassifikation",
+    "Multithreading und SMT",
+    "Multicore und NUMA",
+    "Cachekohärenz",
+    "MSI und MESI",
+    "Fork/Join und Scheduling",
+    "Speicherkonsistenz",
+    "Synchronisation und Locks"
+  ],
+  "keyFacts": [
+    "Moore’s Law beschreibt eine ungefähr zweijährliche Verdopplung der Transistorzahl integrierter Chips.",
+    "Exascale entspricht 10¹⁸ Flop/s beziehungsweise 1.000 Pflop/s.",
+    "Pipelining teilt Befehle in Stufen auf; verschiedene Befehle können gleichzeitig unterschiedliche Stufen belegen.",
+    "Out-of-Order-Ausführung kann spätere unabhängige Befehle vor älteren blockierten Befehlen ausführen und bleibt für die Software transparent.",
+    "Spekulative Ausführung führt Arbeit aus, bevor feststeht, ob sie gebraucht wird; bei falscher Annahme wird der sichtbare Zustand zurückgerollt.",
+    "VLIW bündelt mehrere Instruktionen; der Compiler erkennt und kodiert die parallel ausführbaren Instruktionen.",
+    "SIMD wendet einen Instruktionsstrom parallel auf mehrere Datenströme an.",
+    "Bei SIMT plant die GPU Thread-Blocks ein, bildet sie auf Warps ab und führt Threads auf CUDA-Cores aus.",
+    "Ein Hardware-Thread besitzt einen eigenen Befehlszähler und Registersatz; Software-Threads werden verfügbaren Hardware-Threads zugeordnet.",
+    "SMT lässt mehrere Threads gleichzeitig Ressourcen eines Prozessorkerns nutzen.",
+    "NUMA bietet schnelleren Zugriff auf lokalen als auf entfernten Speicher; Datenplatzierung beeinflusst daher die Zugriffslatenz.",
+    "Private Caches können dieselbe Speicheradresse kopieren; Cachekohärenz soll veraltete Kopien verhindern.",
+    "Im MSI-Protokoll stehen M für Modified, S für Shared und I für Invalid; ein entfernter Lesezugriff aus M führt zu S und schreibt den geänderten Wert zurück.",
+    "MESI ergänzt Exclusive für einen unveränderten Block, der nur in einem Cache liegt.",
+    "Fork startet einen Worker; Join wartet bei Bedarf auf dessen Ende, bevor der Master sequenziell fortsetzt.",
+    "Sequential Consistency verlangt eine globale sequenzielle Reihenfolge, die die Programmreihenfolge jedes Prozessors erhält.",
+    "Test-and-Set muss atomar sein, damit mehrere Threads nicht zugleich glauben, ein zuvor freies Lock erworben zu haben."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+    "sha256": "30306d4d07c97f82a0c91cb98fa62717fcbe8fbb84993f5e74466fdf1bf831b2",
+    "commit": "b21ec969935504e988f00422c6e757c0e78669cf"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-27T04:08:54.540Z",
+    "review": {
+      "checked": 41,
+      "fixed": 6,
+      "removed": 0,
+      "notes": "Geprüft: 41 Fragen. Ergänzt fehlenden Kontext zu Pascal-SM sowie MSI, MESI, Directory und Write-back; präzisiert die SIMD-Auswahlfrage, korrigiert die SIMT-Quellenüberschrift und entfernte die unbelegte Bezeichnung „Prozesse“ beim Kontoszenario. Antworten und Rechenprüfungen stimmen."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-26-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "era-26-l1-q01",
+          "type": "diagram",
+          "prompt": "Welche Verbindung transportiert Befehle vom Hauptspeicher zum Prozessor?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    M[\"Hauptspeicher: Programme und Daten\"] -->|Befehle| L[\"Leitwerk\"]\n    L -->|Adressen| M\n    M <-->|Daten| AC[\"Akkumulator\"]\n    AC <-->|Daten| IO[\"E/A-Werk\"]\n    IO <--> P[\"E/A-Geräte\"]",
+            "caption": "Daten- und Befehlswege im Von-Neumann-Rechner"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "E/A-Werk zum Hauptspeicher"
+            },
+            {
+              "id": "b",
+              "text": "Hauptspeicher zum Leitwerk"
+            },
+            {
+              "id": "c",
+              "text": "Leitwerk zum Hauptspeicher"
+            },
+            {
+              "id": "d",
+              "text": "Akkumulator zum Leitwerk"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Das Leitwerk bezieht Befehle aus dem Hauptspeicher. Es liefert außerdem Adressen an den Speicher und steuert das Rechenwerk.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Von-Neumann-Architektur (Folie 2)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Pipelining"
+          ]
+        },
+        {
+          "id": "era-26-l1-q02",
+          "type": "truefalse",
+          "prompt": "Nach Moore’s Law verdoppelt sich ungefähr alle zwei Jahre die Anzahl der Transistoren auf integrierten Chips.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Die empirische Beobachtung beschreibt näherungsweise eine Verdopplung der Transistorzahl in einem Zeitraum von etwa zwei Jahren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Moore’s Law und historische Rechner (Folien 3–4)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Multicore und NUMA"
+          ]
+        },
+        {
+          "id": "era-26-l1-q03",
+          "type": "cloze",
+          "prompt": "Ein Exaflop pro Sekunde entspricht ___ Pflop/s.",
+          "options": [
+            {
+              "id": "a",
+              "text": "1"
+            },
+            {
+              "id": "b",
+              "text": "100"
+            },
+            {
+              "id": "c",
+              "text": "1.000"
+            },
+            {
+              "id": "d",
+              "text": "1.000.000"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Ein Exaflop/s sind $10^{18}$ Flop/s. Da ein Pflop/s $10^{15}$ Flop/s entspricht, sind es 1.000 Pflop/s.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Exascale-Systeme (Folien 5–8)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "SIMD"
+          ]
+        },
+        {
+          "id": "era-26-l1-q04-r1",
+          "type": "multi",
+          "prompt": "Ein Prozessor zerlegt jeden Befehl in die Stufen IF, ID, EX, MA und WB. Er kann höchstens einen neuen Befehl pro Takt starten. Die Implementierung erkennt Hazards und verwendet bei Sprüngen Sprungvorhersage. Welche Aussagen treffen zu? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "In jedem Takt kann insgesamt höchstens ein Befehl in der gesamten Pipeline aktiv sein."
+            },
+            {
+              "id": "b",
+              "text": "Diese Implementierung verwendet Hazard-Erkennung und Sprungvorhersage."
+            },
+            {
+              "id": "c",
+              "text": "Im selben Takt können unterschiedliche Befehle verschiedene Stufen belegen."
+            },
+            {
+              "id": "d",
+              "text": "Ein Befehl kann nacheinander die Stufen IF, ID, EX, MA und WB durchlaufen."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Jeder Befehl durchläuft die fünf Stufen. Die Pipeline überlappt Befehle, sodass in einem Takt verschiedene Befehle in verschiedenen Stufen arbeiten. Die beschriebene Implementierung nutzt außerdem Hazard-Erkennung und Sprungvorhersage.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Pipelining, Out-of-Order und Superskalarität (Folie 12)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Pipelining",
+            "Pipeline-Stufen",
+            "Hazard-Erkennung",
+            "Sprungvorhersage"
+          ]
+        },
+        {
+          "id": "era-26-l1-q05",
+          "type": "single",
+          "prompt": "Was bedeutet spekulative Ausführung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Mehrere Kerne tauschen Registerwerte ohne Speicherzugriffe aus."
+            },
+            {
+              "id": "b",
+              "text": "Der Prozessor führt nur Befehle aus, deren Ergebnisse bereits bestätigt sind."
+            },
+            {
+              "id": "c",
+              "text": "Der Prozessor führt Arbeit aufgrund einer Annahme aus, bevor feststeht, ob sie gebraucht wird."
+            },
+            {
+              "id": "d",
+              "text": "Der Compiler schreibt alle möglichen Ergebnisse dauerhaft in den Hauptspeicher."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Spekulation lässt den Prozessor auf Basis einer Annahme weiterarbeiten. Ist die Annahme falsch, muss der sichtbare Zustand zurückgerollt werden können.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Spekulative Ausführung (Folie 14)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Spekulative Ausführung"
+          ]
+        },
+        {
+          "id": "era-26-l1-q06",
+          "type": "truefalse",
+          "prompt": "Bei VLIW erkennt der Prozessor zur Laufzeit selbst, welche Instruktionen in einem langen Befehlswort parallel ausgeführt werden können.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Der Compiler erkennt die Parallelität und kodiert parallel ausführbare Instruktionen in einem Bündel. Dadurch wird die ISA komplexer und die Ausführung hängt stärker von den Fähigkeiten des Compilers ab.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "VLIW-Prozessoren (Folien 19–20)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "VLIW"
+          ]
+        },
+        {
+          "id": "era-26-l1-q07-r1",
+          "type": "single",
+          "prompt": "Ein Prozessor hat genau einen Instruktionsstrom. Jeder Befehl führt dieselbe Operation gleichzeitig auf vier unterschiedlichen Datenwerten aus. Wie heißt diese Klasse in Flynns Klassifikation?",
+          "options": [
+            {
+              "id": "a",
+              "text": "SISD"
+            },
+            {
+              "id": "b",
+              "text": "MISD"
+            },
+            {
+              "id": "c",
+              "text": "MIMD"
+            },
+            {
+              "id": "d",
+              "text": "SIMD"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "SIMD steht für Single Instruction Multiple Data: Ein Instruktionsstrom wendet dieselbe Operation auf mehrere Datenströme an.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "SIMD und Flynns Klassifikation (Folien 21–24)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Flynn-Klassifikation",
+            "SIMD",
+            "Instruktionsstrom",
+            "Datenstrom"
+          ]
+        },
+        {
+          "id": "era-26-l1-q08",
+          "type": "calc",
+          "prompt": "Zwei Vektoren werden elementweise addiert: $(3, 5, 2, 8)+(4, 1, 7, 2)$. Welcher Ergebnisvektor entsteht?",
+          "options": [
+            {
+              "id": "a",
+              "text": "(7, 5, 7, 8)"
+            },
+            {
+              "id": "b",
+              "text": "(12, 6, 14, 16)"
+            },
+            {
+              "id": "c",
+              "text": "(4, 5, 7, 8)"
+            },
+            {
+              "id": "d",
+              "text": "(7, 6, 9, 10)"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "SIMD addiert Elemente mit gleichem Index: $3+4=7$, $5+1=6$, $2+7=9$ und $8+2=10$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Vektoraddition (Folie 25)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SIMD"
+          ]
+        },
+        {
+          "id": "era-26-l1-q09",
+          "type": "multi",
+          "prompt": "Welche der folgenden Wege können SIMD in einem Programm nutzbar machen? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "OpenMP mit `#pragma omp simd`"
+            },
+            {
+              "id": "b",
+              "text": "Intrinsics"
+            },
+            {
+              "id": "c",
+              "text": "Ein vektorisierender Compiler"
+            },
+            {
+              "id": "d",
+              "text": "Ausschließlich ein Betriebssystem-Scheduler"
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Vektorisierende Compiler, Programmiermodelle wie OpenMP, Funktionsbibliotheken, Intrinsics und Assembler können SIMD nutzen. Ein Scheduler allein schreibt keine Vektoroperationen in den Programmcode.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "SIMD nutzen (Folien 27–31)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SIMD"
+          ]
+        },
+        {
+          "id": "era-26-l1-q10",
+          "type": "cloze",
+          "prompt": "Bei SIMT bildet die GPU Thread-Blocks auf ___ ab.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Cachezeilen"
+            },
+            {
+              "id": "b",
+              "text": "Warps"
+            },
+            {
+              "id": "c",
+              "text": "Instruktionsbündel"
+            },
+            {
+              "id": "d",
+              "text": "NUMA-Bereiche"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Thread-Blocks sind die grundlegende Einheit für das Scheduling. Die Hardware bildet sie auf Warps ab und führt die Threads auf CUDA-Cores aus.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Ampere-SM und SIMT"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "GPU und SIMT"
+          ]
+        },
+        {
+          "id": "era-26-l1-q11",
+          "type": "single",
+          "prompt": "Was gehört laut Definition zu einem Hardware-Thread?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein eigener L2-Cache, der nie geteilt werden kann"
+            },
+            {
+              "id": "b",
+              "text": "Ein eigener Prozessadressraum und ein eigener Hauptspeicher"
+            },
+            {
+              "id": "c",
+              "text": "Ein eigener Compiler und ein eigener Befehlssatz"
+            },
+            {
+              "id": "d",
+              "text": "Ein eigener Befehlszähler und ein eigener Registersatz"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Ein Hardware-Thread besitzt einen eigenen Befehlszähler und Registersatz. Welche weiteren Ressourcen geteilt werden, hängt von der Architektur ab.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Sequenzielle Programmsteuerung und Hardware-Threads"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Multithreading und SMT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-26-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "era-26-l2-q01",
+          "type": "calc",
+          "prompt": "Ein Befehl startet in Takt 1 eine fünfstufige Pipeline und benötigt alle Stufen. Jeder folgende Befehl startet einen Takt später. In welchem Takt ist der fünfte Befehl fertig?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Takt 8"
+            },
+            {
+              "id": "b",
+              "text": "Takt 9"
+            },
+            {
+              "id": "c",
+              "text": "Takt 10"
+            },
+            {
+              "id": "d",
+              "text": "Takt 5"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Der fünfte Befehl beginnt in Takt 5 und durchläuft IF, ID, EX, MA und WB in den Takten 5 bis 9. Daher ist er am Ende von Takt 9 fertig.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Pipelining, Out-of-Order und Superskalarität (Folie 12)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Pipelining"
+          ]
+        },
+        {
+          "id": "era-26-l2-q02",
+          "type": "truefalse",
+          "prompt": "In einem VLIW-Bündel lesen `add r1,r2,r3` und `mov r6,r2` beide `r2`. Allein dadurch hängt die eine Instruktion vom Ergebnis der anderen ab.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Beide Instruktionen lesen nur denselben Quellwert. Keine liest ein Ergebnis, das die andere Instruktion in diesem Bündel erst erzeugt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "VLIW-Prozessoren (Folien 19–20)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "VLIW"
+          ]
+        },
+        {
+          "id": "era-26-l2-q03",
+          "type": "calc",
+          "prompt": "Berechne die elementweise Summe $(10, 4, 6, 1)+(2, 7, 3, 8)$.",
+          "options": [
+            {
+              "id": "a",
+              "text": "(12, 4, 6, 8)"
+            },
+            {
+              "id": "b",
+              "text": "(12, 11, 9, 9)"
+            },
+            {
+              "id": "c",
+              "text": "(20, 28, 18, 8)"
+            },
+            {
+              "id": "d",
+              "text": "(8, 11, 3, 7)"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die Addition erfolgt paarweise nach Position: $10+2=12$, $4+7=11$, $6+3=9$ und $1+8=9$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Vektoraddition (Folie 25)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SIMD"
+          ]
+        },
+        {
+          "id": "era-26-l2-q04",
+          "type": "calc",
+          "prompt": "Ein Vektorregister ist 512 Bit breit und enthält 32-Bit-Ganzzahlen. Wie viele Elemente passen hinein?",
+          "options": [
+            {
+              "id": "a",
+              "text": "16"
+            },
+            {
+              "id": "b",
+              "text": "8"
+            },
+            {
+              "id": "c",
+              "text": "64"
+            },
+            {
+              "id": "d",
+              "text": "32"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die Anzahl ergibt sich aus der Registerbreite geteilt durch die Elementbreite: $512/32=16$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Intel Intrinsics Guide"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SIMD"
+          ]
+        },
+        {
+          "id": "era-26-l2-q05",
+          "type": "calc",
+          "prompt": "Ein Vektor-FMA verarbeitet acht Elemente. Für jedes Element zählt eine Multiplikation und eine Addition als FLOP. Wie viele FLOP umfasst die Operation insgesamt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "10"
+            },
+            {
+              "id": "b",
+              "text": "8"
+            },
+            {
+              "id": "c",
+              "text": "16"
+            },
+            {
+              "id": "d",
+              "text": "64"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Pro Element zählen zwei FLOP. Für acht Elemente gilt $8\\cdot(1+1)=16$ FLOP.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "SIMD in heutigen Architekturen (Folie 26)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SIMD"
+          ]
+        },
+        {
+          "id": "era-26-l2-q06-r1",
+          "type": "code_output",
+          "prompt": "Welche Ausgabe erzeugt dieses C-Programm? Die Schleife berechnet für jeden Index `a[i] + b[i] * c[i]`.",
+          "context": {
+            "type": "code",
+            "content": "#include <stdio.h>\n\nint main(void) {\n    int a[3] = {1, 2, 3};\n    int b[3] = {2, 3, 4};\n    int c[3] = {3, 2, 1};\n\n    for (int i = 0; i < 3; ++i) {\n        a[i] = a[i] + b[i] * c[i];\n    }\n\n    printf(\"%d %d %d\\n\", a[0], a[1], a[2]);\n    return 0;\n}",
+            "language": "c",
+            "caption": "C-Programm mit elementweiser Berechnung"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "7 7 7"
+            },
+            {
+              "id": "b",
+              "text": "7 8 7"
+            },
+            {
+              "id": "c",
+              "text": "5 8 7"
+            },
+            {
+              "id": "d",
+              "text": "7 8 12"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die drei Werte sind $1+2\\cdot3=7$, $2+3\\cdot2=8$ und $3+4\\cdot1=7$. Daher wird `7 8 7` ausgegeben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Schleifenbeispiel mit OpenMP"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "SIMD",
+            "elementweise Berechnung",
+            "C-Schleife",
+            "Operatorrangfolge"
+          ]
+        },
+        {
+          "id": "era-26-l2-q07-r1",
+          "type": "single",
+          "prompt": "Ein GPU-Chip enthält 8 GPCs. Jeder GPC enthält 8 TPCs, und jeder TPC enthält 2 SMs. Wie viele SMs enthält der Chip insgesamt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "128"
+            },
+            {
+              "id": "b",
+              "text": "256"
+            },
+            {
+              "id": "c",
+              "text": "64"
+            },
+            {
+              "id": "d",
+              "text": "96"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Die Hierarchie ergibt $8\\cdot8\\cdot2=128$ SMs.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Ampere-Chip und A100"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "GPU-Hierarchie",
+            "GPC",
+            "TPC",
+            "SM"
+          ]
+        },
+        {
+          "id": "era-26-l2-q08",
+          "type": "multi",
+          "prompt": "Welche Aussagen passen zum beschriebenen Pascal-SM? Mehrere Antworten können richtig sein.",
+          "context": {
+            "type": "table",
+            "content": "| Merkmal des Pascal-SM | Angabe |\n|---|---|\n| FP64-CUDA-Cores | 32 |\n| Shared Memory | 64 KB |\n| Bereiche | Zwei gleich aufgebaute Bereiche, jeder mit einer Registerdatei |\n| Instruktionscache | Ein gemeinsamer Instruktionscache |\n| SMs je TPC | 2 |",
+            "caption": "Angaben zum Pascal-SM"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Er hat 64 KB Shared Memory."
+            },
+            {
+              "id": "b",
+              "text": "Er hat 128 SMs innerhalb jedes TPCs."
+            },
+            {
+              "id": "c",
+              "text": "Er hat zwei gleich aufgebaute Bereiche mit jeweils einer Registerdatei."
+            },
+            {
+              "id": "d",
+              "text": "Er hat 32 FP64-CUDA-Cores."
+            },
+            {
+              "id": "e",
+              "text": "Er hat keinen gemeinsamen Instruktionscache."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Der Pascal-SM enthält 32 FP64-Cores, 64 KB Shared Memory und zwei gleich aufgebaute Bereiche mit Registerdateien. 128 ist die SM-Gesamtzahl des dargestellten Ampere-Chips, nicht die Zahl pro TPC.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Pascal-SM"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "GPU und SIMT"
+          ]
+        },
+        {
+          "id": "era-26-l2-q09",
+          "type": "diagram",
+          "prompt": "Welche Aussage beschreibt den Ablauf zwischen Master und Worker korrekt?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart TD\n    M[\"Master sequenziell\"] --> F[\"Fork\"]\n    F --> MC[\"Master nebenläufig\"]\n    F --> S[\"Worker-Startroutine\"]\n    S --> W[\"Worker läuft\"]\n    MC --> J[\"Join\"]\n    W -->|beendet| J\n    J --> E[\"Master sequenziell\"]",
+            "caption": "Fork/Join mit überlappender Arbeit"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Master kann nach dem Fork nicht weiterarbeiten."
+            },
+            {
+              "id": "b",
+              "text": "Der Master wartet beim Join, falls der Worker noch läuft."
+            },
+            {
+              "id": "c",
+              "text": "Der Worker startet erst, nachdem der Master den Join beendet hat."
+            },
+            {
+              "id": "d",
+              "text": "Der Worker setzt nach seinem Ende die Ausführung des Masters fort."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Nach dem Fork kann der Master weiterarbeiten, während der Worker läuft. Beim Join wartet der Master bei Bedarf, bis der Worker beendet ist.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Fork/Join"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Fork/Join und Scheduling"
+          ]
+        },
+        {
+          "id": "era-26-l2-q10",
+          "type": "single",
+          "prompt": "Welche Aufgabe hat der Scheduler eines Mehrkernsystems?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Er ordnet Software-Threads verfügbaren Hardware-Threads als Ausführungseinheiten zu."
+            },
+            {
+              "id": "b",
+              "text": "Er teilt einem Hardware-Thread den Befehlssatz zur Laufzeit zu."
+            },
+            {
+              "id": "c",
+              "text": "Er sorgt dafür, dass jeder Thread auf einem eigenen physischen Prozessor läuft."
+            },
+            {
+              "id": "d",
+              "text": "Er wandelt jeden Software-Thread in einen eigenen Prozessadressraum um."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der Scheduler verwaltet Software-Threads und weist sie verfügbaren Hardware-Threads zu. Es können mehr Software-Threads als Hardware-Threads existieren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Hardware-Threads, Software-Threads und Scheduling"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Fork/Join und Scheduling"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-26-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "era-26-l3-q01",
+          "type": "truefalse",
+          "prompt": "Eine superskalare In-Order-Pipeline kann mehrere Befehle gleichzeitig ausgeben und trotzdem die Programmreihenfolge ihrer Ausführung beibehalten.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Superskalarität ermöglicht gleichzeitige Bearbeitung mehrerer Befehle. In-Order bedeutet, dass die Ausführung in Programmreihenfolge erfolgt; der Cortex-M7 ist ein Beispiel.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "ARM-Beispiel: Cortex-M7-Pipeline (Folie 13)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Pipelining"
+          ]
+        },
+        {
+          "id": "era-26-l3-q02",
+          "type": "multi",
+          "prompt": "Welche Aussagen zur Out-of-Order-Ausführung treffen zu? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die interne Reihenfolge kann von der Programmreihenfolge abweichen."
+            },
+            {
+              "id": "b",
+              "text": "Eine spätere unabhängige Instruktion kann ausgeführt werden, während eine ältere blockiert ist."
+            },
+            {
+              "id": "c",
+              "text": "Die Umordnung muss für das Programm transparent bleiben."
+            },
+            {
+              "id": "d",
+              "text": "Sie bedeutet, dass der Compiler das Programm zwingend als VLIW-Bündel speichert."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "Dynamisches Scheduling kann unabhängige spätere Arbeit vorziehen. Die Hardware muss die interne Umordnung so handhaben, dass sie für das Programm transparent bleibt.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Pipelining, Out-of-Order und Superskalarität (Folie 12)"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Out-of-Order-Ausführung"
+          ]
+        },
+        {
+          "id": "era-26-l3-q03",
+          "type": "single",
+          "prompt": "Ein spekulativer Load wird nach einer falschen Sprungvorhersage zurückgerollt. Welche Beobachtung kann trotzdem einen Seitenkanal ermöglichen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die ISA wird automatisch um einen neuen Load-Befehl erweitert."
+            },
+            {
+              "id": "b",
+              "text": "Eine geladene Cachezeile kann als messbarer Seiteneffekt verbleiben."
+            },
+            {
+              "id": "c",
+              "text": "Der sichtbare Registerzustand muss dauerhaft den spekulativen Wert behalten."
+            },
+            {
+              "id": "d",
+              "text": "Der Hauptspeicher verliert seine physischen Adressen."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Ein Rollback kann den sichtbaren Programmzustand wiederherstellen, während messbare Seiteneffekte wie eine geladene Cachezeile bestehen bleiben. Diese Seiteneffekte können einen Seitenkanal bilden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Seiteneffekte, Seitenkanäle und Transactional Memory (Folien 16–17)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Spekulative Ausführung",
+            "Cachekohärenz"
+          ]
+        },
+        {
+          "id": "era-26-l3-q04",
+          "type": "multi",
+          "prompt": "Welche Eigenschaften des Transactional Memory sind beschrieben? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die Befehle innerhalb einer Transaktion werden spekulativ ausgeführt."
+            },
+            {
+              "id": "b",
+              "text": "Konflikte werden durch das permanente Abschalten anderer Threads verhindert."
+            },
+            {
+              "id": "c",
+              "text": "Die Hardware erkennt Konflikte und kann eine betroffene Transaktion zurückrollen."
+            },
+            {
+              "id": "d",
+              "text": "Für das Zurückrollen von Speicheränderungen kann Unterstützung im Cache nötig sein."
+            },
+            {
+              "id": "e",
+              "text": "Das Programm legt die Grenzen einer Transaktion fest."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d",
+            "e"
+          ],
+          "explanation": "Eine Transaktion umfasst programmseitig markierte Grenzen. Die Hardware führt sie spekulativ aus, erkennt Konflikte und rollt betroffene Arbeit zurück; dafür ist Unterstützung im Speichersystem nötig.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Seiteneffekte, Seitenkanäle und Transactional Memory (Folien 16–17)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Spekulative Ausführung",
+            "Synchronisation und Locks"
+          ]
+        },
+        {
+          "id": "era-26-l3-q05",
+          "type": "single",
+          "prompt": "Wie kann dieselbe GPU je nach Betrachtungsebene eingeordnet werden?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Innerhalb eines Blocks SIMD, auf Ebene des gesamten Chips MIMD"
+            },
+            {
+              "id": "b",
+              "text": "Innerhalb eines Blocks MIMD, auf Ebene des gesamten Chips SISD"
+            },
+            {
+              "id": "c",
+              "text": "Auf beiden Ebenen ausschließlich SISD"
+            },
+            {
+              "id": "d",
+              "text": "Innerhalb eines Blocks SISD, auf Ebene des gesamten Chips MISD"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Innerhalb eines Blocks arbeiten Recheneinheiten nach dem SIMD-Prinzip. Die GPU als Ganzes kann mehrere SIMD-Blöcke mit unterschiedlichen Instruktionsströmen ausführen und wird dort als MIMD eingeordnet.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Flynn-Klassifikation für mehrere Befehlsströme"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "GPU und SIMT",
+            "Flynn-Klassifikation"
+          ]
+        },
+        {
+          "id": "era-26-l3-q06",
+          "type": "single",
+          "prompt": "Auf einem NUMA-System verarbeitet CPU A überwiegend Daten aus dem Speicherbereich von CPU B. Welche Folge ist laut Modell zu erwarten?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der entfernte Speicher wird automatisch zu einem privaten L1-Cache."
+            },
+            {
+              "id": "b",
+              "text": "Der Zugriff ist immer gleich schnell, weil NUMA eine einheitliche Latenz garantiert."
+            },
+            {
+              "id": "c",
+              "text": "CPU A kann den Speicher von CPU B grundsätzlich nicht erreichen."
+            },
+            {
+              "id": "d",
+              "text": "Der entfernte Zugriff läuft über das Verbindungsnetz und ist langsamer als ein lokaler Zugriff."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei NUMA ist lokaler Speicher schneller erreichbar. Ein Zugriff auf den Speicher einer anderen Recheneinheit läuft über das Verbindungsnetz.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Mehrere Prozessoren oder Sockel: UMA und NUMA"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Multicore und NUMA"
+          ]
+        },
+        {
+          "id": "era-26-l3-q07-r1",
+          "type": "multi",
+          "prompt": "Vier Kerne besitzen jeweils eigene L1-Caches. Vergleiche die folgenden zwei L2-Cache-Anordnungen. Welche Aussagen treffen zu? Mehrere Antworten können richtig sein.",
+          "context": {
+            "type": "table",
+            "content": "| Eigenschaft | Private L2-Caches | Gemeinsamer L2-Cache |\n|---|---|---|\n| Verbindung | Jeder Kern führt zu seinem eigenen L2. | Die L1-Caches aller Kerne führen zu einem gemeinsamen L2. |\n| Latenz | Der eigene L2 ist schneller erreichbar. | Der gemeinsame L2 hat eine höhere L2-Latenz. |\n| Kapazität | Jeder Kern kann nur die Kapazität seines eigenen L2 nutzen. | Die Kerne nutzen die gemeinsame Kapazität je nach Bedarf. |",
+            "caption": "Vergleich zweier L2-Cache-Anordnungen"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein gemeinsamer L2 hat immer eine geringere Latenz als ein privater L2."
+            },
+            {
+              "id": "b",
+              "text": "Bei einem gemeinsamen L2 können die Kerne dessen Kapazität je nach Bedarf gemeinsam nutzen."
+            },
+            {
+              "id": "c",
+              "text": "Bei privaten L2-Caches kann jeder Kern nur die Kapazität seines eigenen L2 nutzen."
+            },
+            {
+              "id": "d",
+              "text": "Ein privater L2 kann für den zugehörigen Kern schneller erreichbar sein."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Ein gemeinsamer L2 teilt seine Kapazität zwischen den Kernen, hat in diesem Vergleich aber eine höhere L2-Latenz. Ein privater L2 ist schneller erreichbar; jeder Kern nutzt dabei nur seinen eigenen L2.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Konsequenz 2: Private und gemeinsame Caches"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "L2-Cache",
+            "privater Cache",
+            "gemeinsamer Cache",
+            "Latenz",
+            "Cachekapazität"
+          ]
+        },
+        {
+          "id": "era-26-l3-q08",
+          "type": "truefalse",
+          "prompt": "Bei Write-through kann ein Kern einen veralteten Wert aus seinem Cache lesen, wenn ein anderer Kern dieselbe Variable geschrieben hat und es keinen Kohärenzmechanismus gibt.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Write-through aktualisiert den Hauptspeicher, invalidiert oder aktualisiert aber nicht automatisch die Kopie in einem anderen Cache. Der andere Kern kann daher einen Cachetreffer auf den alten Wert haben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Write-through: Die Kopie im anderen Cache bleibt alt"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cachekohärenz"
+          ]
+        },
+        {
+          "id": "era-26-l3-q09",
+          "type": "single",
+          "prompt": "Eine Cachezeile befindet sich im MSI-Zustand M. Ein anderer Kern liest denselben Block. In welchen Zustand wechselt die betrachtete Zeile?",
+          "context": {
+            "type": "table",
+            "content": "| MSI-Zustand | Bedeutung |\n|---|---|\n| M | Lokal geändert; der Speicherwert ist nicht aktuell. |\n| S | Kohärente Kopie, möglicherweise in mehreren Caches. |\n| I | Ungültig oder veraltet. |\n\n| Ereignis bei M | Folgezustand der betrachteten Cachezeile | Aktion |\n|---|---|---|\n| Anderer Kern liest denselben Block | S | Geänderten Wert zurückschreiben |",
+            "caption": "Für die Frage benötigte MSI-Regel"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "S; der Block wird ohne Rückschreiben verworfen."
+            },
+            {
+              "id": "b",
+              "text": "I; der Wert wird gelöscht."
+            },
+            {
+              "id": "c",
+              "text": "S; der geänderte Wert wird zurückgeschrieben."
+            },
+            {
+              "id": "d",
+              "text": "M; der Speicher bleibt unverändert."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Beim entfernten Lesen wechselt M nach S und der geänderte Wert wird zurückgeschrieben. Danach ist die Zeile mit dem Speicher kohärent und kann geteilt vorliegen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "MSI-Protokoll (Folien 73–78)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "MSI und MESI",
+            "Cachekohärenz"
+          ]
+        },
+        {
+          "id": "era-26-l3-q10",
+          "type": "single",
+          "prompt": "Kern A liest einen Block, den noch kein Cache hält. Danach liest Kern B denselben Block. Welcher Zustandsablauf passt zu MESI?",
+          "context": {
+            "type": "table",
+            "content": "| MESI-Zustand | Bedeutung |\n|---|---|\n| M | Lokal geändert. |\n| E | Unverändert und in genau einem Cache. |\n| S | Kohärent und in mindestens zwei Caches. |\n| I | Ungültig oder veraltet. |\n\n| Ereignis | Übergang |\n|---|---|\n| A liest einen Block, den kein Cache hält | A: I→E |\n| B liest danach denselben Block | A: E→S; B: I→S |",
+            "caption": "Für die Frage benötigte MESI-Regeln"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "A: I→E, danach A: E→S und B: I→S"
+            },
+            {
+              "id": "b",
+              "text": "A: I→M, danach A: M→I und B: I→M"
+            },
+            {
+              "id": "c",
+              "text": "A: I→E, danach A bleibt E und B wird M"
+            },
+            {
+              "id": "d",
+              "text": "A: I→S, danach A: S→M und B: I→E"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Der erste Leser kann den unveränderten Block exklusiv halten. Beim Lesen durch B wird A von E nach S versetzt und B erhält ebenfalls eine Kopie in S.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "MESI-Protokoll (Folien 79–84)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "MSI und MESI",
+            "Cachekohärenz"
+          ]
+        },
+        {
+          "id": "era-26-l3-q11",
+          "type": "multi",
+          "prompt": "Welche Aussagen vergleichen Snooping und Directory-Protokolle korrekt? Mehrere Antworten können richtig sein.",
+          "context": {
+            "type": "table",
+            "content": "| Verfahren | Arbeitsweise und Folge |\n|---|---|\n| Snooping | Caches hören Busvorgänge mit; ein stark belasteter gemeinsamer Bus kann überlasten. |\n| Directory | Ein Verzeichnis merkt sich, welche Caches Kopien halten, und sendet Invalidierungen gezielt. Das spart Broadcasts, erhöht aber den Hardwareaufwand. |",
+            "caption": "Vergleich der Kohärenzverfahren"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Snooping lässt Caches Busvorgänge mithören."
+            },
+            {
+              "id": "b",
+              "text": "Ein gemeinsamer Bus kann bei Snooping durch viel Verkehr überlastet werden."
+            },
+            {
+              "id": "c",
+              "text": "Ein Directory kann Invalidierungen gezielt an Caches mit Kopien senden."
+            },
+            {
+              "id": "d",
+              "text": "Ein Directory spart Broadcasts, erhöht aber den Hardwareaufwand."
+            },
+            {
+              "id": "e",
+              "text": "Snooping setzt zwingend einen zentralen Speichercontroller ohne Bus voraus."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Snooping nutzt einen gemeinsamen Bus und Broadcasts, was bei viel Verkehr schlecht skaliert. Ein Directory verfolgt Cachekopien und adressiert Invalidierungen gezielt, benötigt dafür zusätzliche Hardware.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Snooping- und Directory-Protokolle (Folie 85)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Cachekohärenz",
+            "MSI und MESI"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-26-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-26-l4-q01",
+          "type": "single",
+          "prompt": "Zwei Kerne haben private Caches. K1 hält einen geänderten Block X im MSI-Zustand M; K2 fordert X an. Welche Aktion verbindet die Write-back-Situation korrekt mit dem MSI-Protokoll?",
+          "context": {
+            "type": "table",
+            "content": "| MSI-Regel | Folge |\n|---|---|\n| Ein Cache hält den geänderten Block in M; ein anderer Kern liest denselben Block | Der erste Cache wechselt nach S und schreibt den geänderten Wert zurück. |\n| Write-back | Änderungen bleiben zunächst im Cache; der Hauptspeicher kann deshalb einen älteren Wert enthalten. |",
+            "caption": "Für die Frage benötigte Write-back- und MSI-Regeln"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "K1 wechselt nach I und verwirft den geänderten Wert ohne Rückschreiben."
+            },
+            {
+              "id": "b",
+              "text": "K1 wechselt nach S und schreibt den geänderten Wert zurück, damit beide Kopien kohärent sind."
+            },
+            {
+              "id": "c",
+              "text": "K2 wechselt nach E, während K1 den geänderten Wert behält."
+            },
+            {
+              "id": "d",
+              "text": "K1 bleibt in M und K2 übernimmt den alten Wert aus dem Hauptspeicher."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Bei Write-back kann der Speicher hinter dem geänderten Cachewert zurückliegen. Im MSI-Protokoll führt ein entfernter Lesezugriff aus M nach S und schreibt den geänderten Wert zurück.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO12.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Cachekohärenz",
+            "MSI und MESI"
+          ]
+        },
+        {
+          "id": "era-26-l4-q02",
+          "type": "single",
+          "prompt": "Ein Single-Cycle-Prozessor erledigt Fetch, Decode, Execute, Memory und Writeback innerhalb einer Taktperiode. Eine fünfstufige Pipeline überlappt diese Arbeit verschiedener Befehle. Was ist der wesentliche Unterschied?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Single-Cycle braucht eine Taktperiode pro Befehl; in der Pipeline können nach dem Füllen Befehle in verschiedenen Stufen überlappen."
+            },
+            {
+              "id": "b",
+              "text": "Die Pipeline erledigt jeden Befehl in einem kürzeren einzelnen Takt, unabhängig von der Stufenzahl."
+            },
+            {
+              "id": "c",
+              "text": "Beide Modelle müssen jede Instruktion auf genau fünf Takte verteilen."
+            },
+            {
+              "id": "d",
+              "text": "Single-Cycle führt mehrere Befehle parallel aus, während die Pipeline nur einen Befehl bearbeitet."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Im Single-Cycle-Modell liegen alle Arbeitsschritte eines Befehls in einer Taktperiode. Eine Pipeline teilt den Pfad in Stufen und überlappt unterschiedliche Befehle, sodass nach dem Füllen idealerweise pro Takt ein Befehl fertig wird.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO20.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Pipelining"
+          ]
+        },
+        {
+          "id": "era-26-l4-q03",
+          "type": "truefalse",
+          "prompt": "Ein inklusiver LLC, der alle Blöcke der kleineren Cacheebenen enthält, ersetzt die Notwendigkeit von Cachekohärenz zwischen privaten Caches automatisch.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "Inklusion beschreibt, welche Cacheblöcke in mehreren Ebenen enthalten sind. Private Caches können dennoch dieselbe Adresse halten und benötigen Kohärenz, damit keine veralteten Kopien verwendet werden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO13.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Cachekohärenz"
+          ]
+        },
+        {
+          "id": "era-26-l4-q04",
+          "type": "calc",
+          "prompt": "Ein System erreicht $1.000$ Pflop/s Rmax bei $1.226{,}28$ Pflop/s Rpeak. Welche Option liegt am nächsten am Verhältnis $Rmax/Rpeak$ in Prozent?",
+          "options": [
+            {
+              "id": "a",
+              "text": "81,5 %"
+            },
+            {
+              "id": "b",
+              "text": "68,5 %"
+            },
+            {
+              "id": "c",
+              "text": "100 %"
+            },
+            {
+              "id": "d",
+              "text": "122,6 %"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Das Verhältnis ist $1000/1226{,}28\\cdot100\\approx81{,}5\\%$. Rmax ist die erreichte und Rpeak die theoretische Spitzenleistung.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Exascale-Systeme (Folien 5–8)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "SIMD",
+            "GPU und SIMT"
+          ]
+        },
+        {
+          "id": "era-26-l4-q05",
+          "type": "multi",
+          "prompt": "Ein NUMA-Rechner hat zwei Speicherbereiche, je lokal zu einer CPU. Eine parallele Aufgabe teilt Eingabedaten zwischen den CPUs auf. Welche Entwurfsentscheidungen passen dazu? Mehrere Antworten können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Bei entfernten Zugriffen mit zusätzlicher Latenz über das Verbindungsnetz rechnen."
+            },
+            {
+              "id": "b",
+              "text": "Daten möglichst dort platzieren, wo die sie verarbeitende CPU lokal zugreifen kann."
+            },
+            {
+              "id": "c",
+              "text": "Annehmen, dass NUMA allen CPUs stets dieselbe Speicherzugriffslatenz bietet."
+            },
+            {
+              "id": "d",
+              "text": "Die Aufteilung der Arbeit und die Datenplatzierung gemeinsam berücksichtigen."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "NUMA macht lokale Zugriffe schneller als entfernte. Deshalb sollten Arbeitsaufteilung und Datenplatzierung zusammen geplant werden; gleiche Latenz für alle Speicherbereiche ist gerade nicht garantiert.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Mehrere Prozessoren oder Sockel: UMA und NUMA"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Multicore und NUMA",
+            "Fork/Join und Scheduling"
+          ]
+        },
+        {
+          "id": "era-26-l4-q06",
+          "type": "single",
+          "prompt": "Zwei Einzahlungen auf dasselbe Konto laufen so ab: Anfangsstand 100. Alice und Bob lesen beide 100. Alice schreibt danach 300; Bob schreibt anschließend 200. Welcher Endstand entsteht?",
+          "options": [
+            {
+              "id": "a",
+              "text": "300"
+            },
+            {
+              "id": "b",
+              "text": "400"
+            },
+            {
+              "id": "c",
+              "text": "200"
+            },
+            {
+              "id": "d",
+              "text": "500"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Bob berechnet seine Einzahlung aus dem veralteten gelesenen Wert 100 und überschreibt Alice’ 300 mit 200. Dadurch geht eine Einzahlung verloren.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Verlorene Einzahlung"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Synchronisation und Locks",
+            "Speicherkonsistenz"
+          ]
+        },
+        {
+          "id": "era-26-l4-q07",
+          "type": "single",
+          "prompt": "Thread 1 führt `A=1` und danach `Flag=1` aus. Thread 2 wartet auf `Flag==1` und liest anschließend `A`. Welche Aussage ist durch Sequential Consistency zugesichert?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es gibt eine globale sequenzielle Reihenfolge, die die Programmreihenfolge jedes Threads erhält."
+            },
+            {
+              "id": "b",
+              "text": "Jeder Thread sieht alle Schreibzugriffe sofort in exakt derselben Zeit."
+            },
+            {
+              "id": "c",
+              "text": "Thread 2 muss unabhängig von der Ausführungsreihenfolge den Cachewert von A erhalten."
+            },
+            {
+              "id": "d",
+              "text": "Nur Zugriffe auf dieselbe Adresse haben eine festgelegte Reihenfolge."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Sequential Consistency verlangt eine gemeinsame sequenzielle Reihenfolge für alle Operationen, in der die Reihenfolge jedes einzelnen Prozessors erhalten bleibt. Sie legt nicht fest, dass alle Threads Schreibzugriffe gleichzeitig sehen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Sequential Consistency"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Speicherkonsistenz",
+            "Synchronisation und Locks"
+          ]
+        },
+        {
+          "id": "era-26-l4-q08",
+          "type": "single",
+          "prompt": "Zwei Software-Threads laufen auf zwei verschiedenen Kernen gleichzeitig an derselben Aufgabe. Wie ist das einzuordnen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Parallel, weil die Threads tatsächlich zur selben Zeit auf mehreren Kernen laufen."
+            },
+            {
+              "id": "b",
+              "text": "Sequenziell, weil jeder Kern einen eigenen Befehlszähler hat."
+            },
+            {
+              "id": "c",
+              "text": "Nebenläufig, aber nicht parallel, weil beide denselben Prozess nutzen."
+            },
+            {
+              "id": "d",
+              "text": "SIMD, weil beide Threads denselben Algorithmus bearbeiten."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Nebenläufigkeit beschreibt überlappende Aufgaben; auf mehreren Kernen können Threads zusätzlich tatsächlich gleichzeitig laufen. Das gemeinsame Bearbeiten einer Aufgabe ist ein typisches Beispiel für parallele Programme.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Nebenläufige und parallele Programme"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Fork/Join und Scheduling",
+            "Multithreading und SMT"
+          ]
+        },
+        {
+          "id": "era-26-l4-q09",
+          "type": "single",
+          "prompt": "Warum muss `test_and_set` für ein Lock atomar sein?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Damit Prüfen und Setzen als unteilbarer Vorgang ablaufen und nicht zwei Threads zugleich das Lock erwerben."
+            },
+            {
+              "id": "b",
+              "text": "Damit jeder Thread eine private Kopie des Lock-Flags erhält."
+            },
+            {
+              "id": "c",
+              "text": "Damit der Scheduler den Thread mit der niedrigsten ID auswählt."
+            },
+            {
+              "id": "d",
+              "text": "Damit ein Lock bei jedem Zugriff automatisch freigegeben wird."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Wenn Lesen und Setzen getrennt wären, könnten zwei Threads beide den freien Zustand lesen, bevor einer das Flag setzt. Atomarität verhindert, dass beide glauben, das Lock erworben zu haben.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Lock mit atomarem Test-and-Set"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Synchronisation und Locks",
+            "Speicherkonsistenz"
+          ]
+        },
+        {
+          "id": "era-26-l4-q10-r1",
+          "type": "multi",
+          "prompt": "Eine Messreihe markiert ungefähr 2004 als Ende des Dennard Scaling. Welche Aussagen beschreiben die danach beobachteten Entwicklungstrends? Mehrere Antworten können richtig sein.",
+          "context": {
+            "type": "table",
+            "content": "| Messgröße | Beobachteter Trend ab ungefähr 2004 |\n|---|---|\n| Transistorzahl | Starker Anstieg setzt sich fort. |\n| Taktfrequenz | Der starke Anstieg flacht ab; Werte bleiben überwiegend bei wenigen Tausend MHz. |\n| Single-Thread-Leistung | Sie wächst weiter, aber deutlich langsamer. |\n| Anzahl logischer Kerne | Sie steigt von lange einem Kern auf mehrere Dutzend. |\n| Typische elektrische Leistungsaufnahme | Viele Werte streuen um die Größenordnung von 100 Watt. |",
+            "caption": "Beobachtete Prozessortendenzen rund um das Ende von Dennard Scaling"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Anstieg der Taktfrequenz flacht ab."
+            },
+            {
+              "id": "b",
+              "text": "Die Anzahl logischer Kerne nimmt zu."
+            },
+            {
+              "id": "c",
+              "text": "Die Transistorzahl wächst weiterhin stark."
+            },
+            {
+              "id": "d",
+              "text": "Die Single-Thread-Leistung wächst langsamer."
+            },
+            {
+              "id": "e",
+              "text": "Die typische elektrische Leistungsaufnahme fällt auf null."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Nach ungefähr 2004 wächst die Transistorzahl weiter stark. Der Taktfrequenzanstieg und das Wachstum der Single-Thread-Leistung verlangsamen sich, während die Zahl logischer Kerne zunimmt. Die Leistungsaufnahme bleibt in der Größenordnung von etwa 100 Watt und fällt nicht auf null.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Entwicklung von Takt, Transistorzahl und Kernzahl"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Dennard Scaling",
+            "Transistorzahl",
+            "Taktfrequenz",
+            "Single-Thread-Leistung",
+            "Kernzahl"
+          ]
+        },
+        {
+          "id": "era-26-l4-q11",
+          "type": "single",
+          "prompt": "Ein Prozess hat zwei Software-Threads, die denselben Heap nutzen. Welche Speicheraufteilung passt zur beschriebenen Modellierung?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein Prozess kann nur einen Software-Thread besitzen."
+            },
+            {
+              "id": "b",
+              "text": "Beide teilen nur den Stack; Heap und statische Daten sind pro Thread getrennt."
+            },
+            {
+              "id": "c",
+              "text": "Jeder Thread hat einen eigenen Textbereich, aber beide teilen denselben Stack."
+            },
+            {
+              "id": "d",
+              "text": "Beide teilen Text, statische Daten und Heap; jeder Thread hat einen eigenen Stack."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Threads innerhalb eines Prozesses teilen Text, statische Daten und Heap. Jeder Thread hat seinen eigenen Stack für threadbezogene Ausführung und Daten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Prozesse und Threads in parallelen Systemen (ab Folie 90)"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Fork/Join und Scheduling",
+            "Multithreading und SMT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-26-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Parallel im Alltag",
+      "questions": [
+        {
+          "id": "era-26-l5-q01",
+          "type": "single",
+          "prompt": "Du hellst in einer Foto-App viele Pixel gleichzeitig auf. Für mehrere Pixel wird parallel dieselbe Rechenoperation ausgeführt. Welches Konzept passt dazu?",
+          "options": [
+            {
+              "id": "a",
+              "text": "SIMD"
+            },
+            {
+              "id": "b",
+              "text": "NUMA"
+            },
+            {
+              "id": "c",
+              "text": "Out-of-Order-Ausführung"
+            },
+            {
+              "id": "d",
+              "text": "Fork/Join"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "SIMD wendet denselben Befehl gleichzeitig auf mehrere Datenwerte an. Hier sind die Pixel die verschiedenen Datenwerte.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "SIMD und Flynns Klassifikation (Folien 21–24)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "SIMD"
+          ]
+        },
+        {
+          "id": "era-26-l5-q02",
+          "type": "single",
+          "prompt": "In einem Spiel berechnet die GPU für viele Partikel dieselbe Art von Bewegung. Sie fasst Threads in Warps zusammen und führt in einem Warp dieselbe Instruktion für unterschiedliche Partikel aus. Welches Modell beschreibt das?",
+          "options": [
+            {
+              "id": "a",
+              "text": "SIMT"
+            },
+            {
+              "id": "b",
+              "text": "MESI"
+            },
+            {
+              "id": "c",
+              "text": "NUMA"
+            },
+            {
+              "id": "d",
+              "text": "VLIW"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Bei SIMT werden Threads gruppiert und parallel auf GPU-Recheneinheiten ausgeführt. Die Threads bearbeiten verschiedene Partikeldaten mit derselben Instruktion.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Ampere-SM und SIMT"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "GPU und SIMT"
+          ]
+        },
+        {
+          "id": "era-26-l5-q03",
+          "type": "estimate",
+          "prompt": "Ein 512-Bit-SIMD-Register speichert 32-Bit-Ganzzahlen. Wie viele Ganzzahlen passen genau in das Register?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 30,
+            "step": 1,
+            "answer": 16,
+            "tolerance": 0.5,
+            "unit": "Ganzzahlen",
+            "scale": "linear"
+          },
+          "explanation": "Teile die Registerbreite durch die Breite eines Werts: $512 / 32 = 16$. Ein SIMD-Befehl kann damit 16 Ganzzahlen als Elemente eines Vektors bearbeiten.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "SIMD in heutigen Architekturen (Folie 26)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "SIMD"
+          ]
+        },
+        {
+          "id": "era-26-l5-q04",
+          "type": "single",
+          "prompt": "Ein Prozessor wartet bei einem älteren Befehl auf Daten aus dem RAM. Ein späterer, davon unabhängiger Befehl kann schon rechnen; das Programm sieht weiterhin die korrekte Wirkung. Welches Konzept hilft dabei?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Out-of-Order-Ausführung"
+            },
+            {
+              "id": "b",
+              "text": "SIMD"
+            },
+            {
+              "id": "c",
+              "text": "Fork/Join"
+            },
+            {
+              "id": "d",
+              "text": "Cachekohärenz"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Out-of-Order-Ausführung kann eine spätere unabhängige Instruktion vor einer blockierten älteren ausführen. Die interne Umordnung bleibt für das Programm transparent.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Pipelining, Out-of-Order und Superskalarität (Folie 12)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Out-of-Order-Ausführung",
+            "Pipelining"
+          ]
+        },
+        {
+          "id": "era-26-l5-q05",
+          "type": "truefalse",
+          "prompt": "Du arbeitest auf einem Zwei-Sockel-Server, dessen RAM auf beide Sockel verteilt ist. Stimmt das: Ein Kern erreicht Daten aus dem RAM am eigenen Sockel typischerweise schneller als Daten aus dem RAM am anderen Sockel?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Das ist ein typischer NUMA-Effekt: Der Zugriff auf lokalen Speicher hat typischerweise eine geringere Latenz als der Zugriff auf Speicher am anderen Sockel.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Mehrere Prozessoren oder Sockel: UMA und NUMA"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "NUMA"
+          ]
+        },
+        {
+          "id": "era-26-l5-q06",
+          "type": "estimate",
+          "prompt": "Für ein vereinfachtes Rechenmodell hat ein GPU-Chip 8 GPCs. Jeder GPC enthält 8 TPCs, und jeder TPC enthält 2 SMs. Wie viele SMs hat der Chip insgesamt?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 200,
+            "step": 1,
+            "answer": 128,
+            "tolerance": 0.5,
+            "unit": "SMs",
+            "scale": "linear"
+          },
+          "explanation": "Multipliziere die Ebenen der GPU-Hierarchie: $8 \\cdot 8 \\cdot 2 = 128$ SMs.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "NVIDIA-GPUs: Pascal, Volta und Ampere"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "GPU und SIMT"
+          ]
+        },
+        {
+          "id": "era-26-l5-q07",
+          "type": "single",
+          "prompt": "Zwei Kerne haben private Caches mit Kopien derselben Variablen. Kern A ändert den Wert. Welches Konzept sorgt dafür, dass Kern B den Speicherzugriff nicht dauerhaft mit einer veralteten Kopie bedient?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Cachekohärenz"
+            },
+            {
+              "id": "b",
+              "text": "VLIW"
+            },
+            {
+              "id": "c",
+              "text": "SMT"
+            },
+            {
+              "id": "d",
+              "text": "Branch Prediction"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Cachekohärenz koordiniert Kopien desselben Speicherblocks in privaten Caches. Sie sorgt dafür, dass Änderungen an einer Kopie für andere Kerne kohärent sichtbar werden.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Cachekohärenz"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cachekohärenz",
+            "MSI und MESI"
+          ]
+        },
+        {
+          "id": "era-26-l5-q08",
+          "type": "estimate",
+          "prompt": "Ein Prozessor hat 6 Kerne. Jeder Kern kann gleichzeitig 2 Hardware-Threads ausführen. Wie viele Hardware-Threads stehen insgesamt zur Verfügung?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 20,
+            "step": 1,
+            "answer": 12,
+            "tolerance": 0.5,
+            "unit": "Hardware-Threads",
+            "scale": "linear"
+          },
+          "explanation": "Jeder Kern stellt 2 Hardware-Threads bereit. Über 6 Kerne sind das $6 \\cdot 2 = 12$ Hardware-Threads. Bei SMT kann ein Kern mehrere Hardware-Threads gleichzeitig ausführen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Einfaches und simultanes Multithreading"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Multithreading und SMT",
+            "Multicore"
+          ]
+        },
+        {
+          "id": "era-26-l5-q09",
+          "type": "single",
+          "prompt": "Du teilst die Berechnung eines großen Panoramabilds auf mehrere Worker auf. Der Master braucht alle Teilergebnisse, bevor er das fertige Bild zusammensetzt. Welche Operation wartet bei Bedarf auf das Ende eines Workers?",
+          "options": [
+            {
+              "id": "a",
+              "text": "SIMD"
+            },
+            {
+              "id": "b",
+              "text": "Fork"
+            },
+            {
+              "id": "c",
+              "text": "Snooping"
+            },
+            {
+              "id": "d",
+              "text": "Join"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Fork startet einen Worker. Join wartet bei Bedarf, bis er fertig ist, damit der Master anschließend mit den Ergebnissen weiterarbeiten kann.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Fork/Join"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Fork/Join",
+            "Scheduling"
+          ]
+        },
+        {
+          "id": "era-26-l5-q10",
+          "type": "single",
+          "prompt": "Zwei Threads wollen gleichzeitig denselben Drucker reservieren. Welche Eigenschaft des Test-and-Set-Aufrufs verhindert, dass beide glauben, das Lock erworben zu haben?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Prozessor führt beide Threads mit SIMD aus."
+            },
+            {
+              "id": "b",
+              "text": "Jeder Thread liest erst den Lock und setzt ihn danach in einem getrennten Schritt."
+            },
+            {
+              "id": "c",
+              "text": "Prüfen und Setzen geschehen als eine atomare Operation."
+            },
+            {
+              "id": "d",
+              "text": "Der Drucker hängt an einem NUMA-Sockel."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Test-and-Set muss atomar sein: Prüfen und Setzen dürfen nicht durch einen Zugriff des anderen Threads unterbrochen werden. Sonst könnten beide Threads das Lock als frei sehen.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO26.md",
+            "heading": "Lock mit atomarem Test-and-Set"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Synchronisation",
+            "Locks"
+          ]
+        }
+      ]
+    }
+  ]
+}
