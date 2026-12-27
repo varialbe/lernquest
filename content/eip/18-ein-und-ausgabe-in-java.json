@@ -1,0 +1,1994 @@
+{
+  "schemaVersion": 1,
+  "id": "eip-18",
+  "module": "EIP",
+  "number": 18,
+  "slug": "ein-und-ausgabe-in-java",
+  "title": "Ein- und Ausgabe in Java",
+  "summary": "Die Unit behandelt Byte- und Textströme, Dateizugriff und die Umwandlung zwischen Bytes und Zeichen. Sie zeigt, wie Pufferung, Unicode-Kodierungen und Ressourcenverwaltung beim Lesen und Schreiben zusammenspielen.",
+  "concepts": [
+    "Byte-Streams",
+    "Reader und Writer",
+    "Pufferung",
+    "Dateizugriff und Ressourcen",
+    "binäre Datenströme",
+    "Textkodierung",
+    "Unicode-Codepoints",
+    "UTF-8",
+    "UTF-16-Code-Units",
+    "zeilenweises Lesen",
+    "Files-API",
+    "Dateischreiboptionen"
+  ],
+  "keyFacts": [
+    "InputStream liest Bytes, OutputStream schreibt Bytes; Reader liest Text und Writer schreibt Text.",
+    "InputStream.read() liefert einen Bytewert von 0 bis 255 oder -1 am Eingabeende.",
+    "OutputStream.write(int) schreibt nur die unteren acht Bits des Arguments.",
+    "available() schätzt sofort lesbare Bytes und ist kein zuverlässiger EOF-Test.",
+    "BufferedInputStream kann mehrere Bytes vorauslesen und spätere Leseaufrufe aus seinem Puffer bedienen.",
+    "DataOutputStream.writeInt() schreibt vier Bytes pro int; zum Lesen müssen Typen und Reihenfolge übereinstimmen.",
+    "PrintStream.print(42) schreibt die Dezimalzeichenfolge 42; Writer.write(42) schreibt den char-Wert 42.",
+    "UTF-8 kodiert Codepoints mit einem bis vier Bytes; UTF-16 verwendet eine oder zwei 16-Bit-Code-Units.",
+    "Ein Java-char enthält eine UTF-16-Code-Unit; ein Supplementary Codepoint belegt zwei Code-Units.",
+    "Reader.read() liefert eine UTF-16-Code-Unit als int oder -1 am Eingabeende.",
+    "BufferedReader.readLine() liefert den Zeileninhalt ohne Trenner, für eine leere Zeile \"\" und bei EOF null.",
+    "try mit Ressourcen schließt die darin deklarierten Ressourcen beim Verlassen des Blocks.",
+    "Files.lines() liefert einen Stream, der während der Verarbeitung offen bleibt und geschlossen werden muss.",
+    "Files.readAllLines() liefert eine Liste; Files.readString() liefert den Text einschließlich seiner Zeilenumbrüche.",
+    "Files.writeString() und Files.write() ersetzen standardmäßig den vorhandenen Dateiinhalt; APPEND hängt Text an.",
+    "Files.write(path, lines) schreibt nach jeder Zeile einen Zeilentrenner, auch nach der letzten."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "EIP/01_Vorlesungen/EIP VO18.md",
+    "sha256": "62e402fef7ff5e50823f246678a712444973abdb5f240872363ba4281dc05c46",
+    "commit": "b21ec969935504e988f00422c6e757c0e78669cf"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-27T03:10:39.430Z",
+    "review": {
+      "checked": 46,
+      "fixed": 8,
+      "removed": 0,
+      "notes": "46 Fragen geprüft. Korrigiert: ungültige source.heading-Werte und zwei Wiederholungsfragen aus VO17; diese sind nun auf VO18-Material gestützt. Rechenwege und Antworten geprüft; notwendige verify-Skripte ergänzt."
+    }
+  },
+  "levels": [
+    {
+      "id": "eip-18-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Grundlagen",
+      "questions": [
+        {
+          "id": "eip-18-l1-q01",
+          "type": "single",
+          "prompt": "Was kann `InputStream.read()` zurückgeben?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Einen String oder `null`"
+            },
+            {
+              "id": "b",
+              "text": "Immer genau ein `byte` ohne Endmarke"
+            },
+            {
+              "id": "c",
+              "text": "Nur Werte von 1 bis 255"
+            },
+            {
+              "id": "d",
+              "text": "Bytewerte von 0 bis 255 oder `-1` bei EOF"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Der Rückgabetyp `int` kann alle 256 Bytewerte und zusätzlich `-1` für das Eingabeende darstellen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Einzelne Bytes lesen und schreiben"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Byte-Streams"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q02",
+          "type": "multi",
+          "prompt": "Welche Aussagen zu den abstrakten Stream-Klassen stimmen? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Reader` liest Text."
+            },
+            {
+              "id": "b",
+              "text": "`InputStream` liest Bytes."
+            },
+            {
+              "id": "c",
+              "text": "`Writer` liest Text."
+            },
+            {
+              "id": "d",
+              "text": "`Reader` schreibt Text."
+            },
+            {
+              "id": "e",
+              "text": "`OutputStream` schreibt Bytes."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "e"
+          ],
+          "explanation": "Die Klassen unterscheiden sich nach Richtung und Datenart: InputStream liest Bytes, OutputStream schreibt Bytes und Reader liest Text.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "I/O-Streams und ihre Richtung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Byte-Streams",
+            "Reader und Writer"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q03",
+          "type": "truefalse",
+          "prompt": "Wenn `InputStream.available()` den Wert `0` liefert, ist das Eingabeende sicher erreicht.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`available()` schätzt nur, wie viele Bytes sofort gelesen werden können. Für EOF muss der Rückgabewert von `read()` auf `-1` geprüft werden.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Einzelne Bytes lesen und schreiben"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Byte-Streams"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q04",
+          "type": "cloze",
+          "prompt": "`OutputStream.write(int)` hängt ein Byte an und verwendet dafür die untersten ___ Bits des Arguments.",
+          "options": [
+            {
+              "id": "a",
+              "text": "4"
+            },
+            {
+              "id": "b",
+              "text": "8"
+            },
+            {
+              "id": "c",
+              "text": "32"
+            },
+            {
+              "id": "d",
+              "text": "16"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Ein Byte umfasst acht Bits. Alle höheren Bits des übergebenen int-Werts werden für diesen Schreibvorgang nicht verwendet.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Einzelne Bytes lesen und schreiben"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Byte-Streams"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q05",
+          "type": "single",
+          "prompt": "Wie viele Bytes schreibt `DataOutputStream.writeInt(42)` für den Wert 42?",
+          "options": [
+            {
+              "id": "a",
+              "text": "11"
+            },
+            {
+              "id": "b",
+              "text": "4"
+            },
+            {
+              "id": "c",
+              "text": "1"
+            },
+            {
+              "id": "d",
+              "text": "2"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Ein binär geschriebener `int` benötigt laut Datenstromformat genau vier Bytes.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Datenströme für binäre Werte"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "binäre Datenströme"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q06",
+          "type": "diagram",
+          "prompt": "Welche Klasse ist im Diagramm die direkte Oberklasse von `DataInputStream`?",
+          "context": {
+            "type": "mermaid",
+            "content": "classDiagram\n    InputStream --|> Object\n    FilterInputStream --|> InputStream\n    DataInputStream --|> FilterInputStream\n    BufferedInputStream --|> FilterInputStream",
+            "caption": "Auszug aus der Byte-Stream-Hierarchie"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`InputStream`"
+            },
+            {
+              "id": "b",
+              "text": "`FilterInputStream`"
+            },
+            {
+              "id": "c",
+              "text": "`BufferedInputStream`"
+            },
+            {
+              "id": "d",
+              "text": "`Object`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`DataInputStream` erweitert `FilterInputStream`; dieser ist selbst eine Unterklasse von `InputStream`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Klassenhierarchie der Byte-Streams"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Byte-Streams",
+            "binäre Datenströme"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q07",
+          "type": "single",
+          "prompt": "Welchen deklarierten Typ hat `System.err` und wofür ist es vorgesehen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PrintStream`, für Diagnoseausgaben"
+            },
+            {
+              "id": "b",
+              "text": "`OutputStream`, ausschließlich für binäre Dateien"
+            },
+            {
+              "id": "c",
+              "text": "`Writer`, für normale Textdateien"
+            },
+            {
+              "id": "d",
+              "text": "`InputStream`, für Eingaben aus dem Terminal"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`System.err` ist ein `PrintStream`, der für Diagnoseausgaben vorgesehen ist.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Standardstreams"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Byte-Streams"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q08",
+          "type": "multi",
+          "prompt": "Welche Aussagen über die Standardstreams stimmen? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Programm soll `System.in` am Ende grundsätzlich schließen."
+            },
+            {
+              "id": "b",
+              "text": "`System.out` und `System.err` verweisen auf `PrintStream`-Objekte."
+            },
+            {
+              "id": "c",
+              "text": "Die Umgebung kann sie mit einer Datei oder einem anderen Programm verbinden."
+            },
+            {
+              "id": "d",
+              "text": "Sie sind beim Programmstart bereits offen."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Standardstreams sind bereits geöffnet und können von der Umgebung umgeleitet werden. Sie sollen für den Rest des Programms offen bleiben.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Standardstreams"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Byte-Streams",
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q09",
+          "type": "truefalse",
+          "prompt": "Bei `try` mit Ressourcen ruft Java `close()` auch dann auf, wenn im Block eine `IOException` auftritt und der Block verlassen wird.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Java schließt die in den Klammern von `try` deklarierten Ressourcen automatisch beim Verlassen des Blocks, auch bei einer Ausnahme.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateien öffnen und schließen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q10",
+          "type": "single",
+          "prompt": "Eine Zieldatei enthält bereits Daten. Was bewirkt `new FileOutputStream(target, true)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es leert die Datei und schreibt ab dem Anfang."
+            },
+            {
+              "id": "b",
+              "text": "Es liest die vorhandenen Bytes."
+            },
+            {
+              "id": "c",
+              "text": "Es behält die Bytes und hängt neue Bytes am Ende an."
+            },
+            {
+              "id": "d",
+              "text": "Es öffnet die Datei nur, wenn sie noch nicht existiert."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Der Parameter `true` aktiviert das Anhängen. Ohne diese Option wird eine vorhandene Datei beim Öffnen geleert.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateien öffnen und schließen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Dateizugriff und Ressourcen",
+            "Dateischreiboptionen"
+          ]
+        },
+        {
+          "id": "eip-18-l1-q11",
+          "type": "single",
+          "prompt": "Was wird durch `PrintStream.print(42)` ausgegeben?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der Buchstabe `*`"
+            },
+            {
+              "id": "b",
+              "text": "Die Textzeichen `4` und `2`"
+            },
+            {
+              "id": "c",
+              "text": "Die vier Bytes eines binären `int`"
+            },
+            {
+              "id": "d",
+              "text": "Ein einzelnes Byte mit dem Wert 42"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`print(42)` wandelt den Zahlenwert in den Dezimaltext `\"42\"` um. Für ein einzelnes Byte wäre `write(int)` zuständig.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": ""
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Textkodierung",
+            "binäre Datenströme"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-18-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Anwenden",
+      "questions": [
+        {
+          "id": "eip-18-l2-q01",
+          "type": "code_output",
+          "prompt": "Was gibt dieser Code aus? Die Eingabe-Bytes liegen in der angegebenen Reihenfolge vor.\n\n```java\nint[] bytes = {0x34, 0x32, 0x0A};\nint i = 0;\nint first = bytes[i++];\nint second = bytes[i++];\nSystem.out.println(first + \" \" + second);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "`52 50`"
+            },
+            {
+              "id": "b",
+              "text": "`50 52`"
+            },
+            {
+              "id": "c",
+              "text": "`52 10`"
+            },
+            {
+              "id": "d",
+              "text": "`34 32`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`0x34` ist dezimal 52 und `0x32` ist dezimal 50. Die beiden ersten Arraywerte werden in dieser Reihenfolge ausgegeben.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Wrapping und Pufferung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Byte-Streams",
+            "Pufferung"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q02",
+          "type": "calc",
+          "prompt": "Eine Schleife schreibt mit `DataOutputStream.writeInt(i)` die Werte von `i = 0` bis `i < 7`. Wie viele Bytes werden insgesamt geschrieben?",
+          "options": [
+            {
+              "id": "a",
+              "text": "28 Bytes"
+            },
+            {
+              "id": "b",
+              "text": "14 Bytes"
+            },
+            {
+              "id": "c",
+              "text": "7 Bytes"
+            },
+            {
+              "id": "d",
+              "text": "77 Bytes"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Es werden sieben Ganzzahlen geschrieben. Jeder `int` benötigt vier Bytes, also sind es $7 \\cdot 4 = 28$ Bytes.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Datenströme für binäre Werte"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "binäre Datenströme"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q03",
+          "type": "single",
+          "prompt": "`utf8` ist ein UTF-8-kodierter `PrintStream`. Welche Bytes schreibt `utf8.write(0x00E9)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`E9`"
+            },
+            {
+              "id": "b",
+              "text": "`C3 A9`"
+            },
+            {
+              "id": "c",
+              "text": "`41 E9`"
+            },
+            {
+              "id": "d",
+              "text": "`00 E9`"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`write(int)` gibt die unteren acht Bits direkt aus. Das ist hier das einzelne Byte `E9`; `print(\"é\")` würde dagegen UTF-8-kodieren.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": ""
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Textkodierung",
+            "Byte-Streams"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q04",
+          "type": "diagram",
+          "prompt": "Welche Umwandlung findet in der mittleren Station des Datenwegs statt?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    A[\"System.in\"] -->|Bytes| B[\"InputStreamReader\"]\n    B -->|dekodierter Text| C[\"BufferedReader\"]",
+            "caption": "Dekodierung der Standardeingabe"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "Eingabebytes werden zu Text dekodiert."
+            },
+            {
+              "id": "b",
+              "text": "Zeilen werden in binäre `int`-Werte umgewandelt."
+            },
+            {
+              "id": "c",
+              "text": "Text wird in eine `List<String>` geladen."
+            },
+            {
+              "id": "d",
+              "text": "Text wird in UTF-8-Bytes kodiert."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`InputStreamReader` dekodiert die Bytes von `System.in` zu Text. Der `BufferedReader` erhält danach dekodierten Text.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Standardeingabe zeilenweise lesen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Reader und Writer",
+            "Textkodierung",
+            "zeilenweises Lesen"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q05",
+          "type": "single",
+          "prompt": "Ein Java-String enthält nur das Emoji 😀 (`U+1F600`). Welchen Wert liefert `length()`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "1"
+            },
+            {
+              "id": "b",
+              "text": "4"
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "21"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Das Emoji ist ein Supplementary Codepoint und wird in UTF-16 durch ein Surrogatpaar aus zwei Code-Units dargestellt. `length()` zählt Code-Units.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "UTF-16 – Eine oder zwei Code Units pro Codepoint"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "UTF-16-Code-Units",
+            "Unicode-Codepoints"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q06",
+          "type": "calc",
+          "prompt": "`utf8.print(\"Aé\")` kodiert `A` als `41` und `é` als `C3 A9`. Wie viele Bytes werden insgesamt gesendet?",
+          "options": [
+            {
+              "id": "a",
+              "text": "3 Bytes"
+            },
+            {
+              "id": "b",
+              "text": "5 Bytes"
+            },
+            {
+              "id": "c",
+              "text": "2 Bytes"
+            },
+            {
+              "id": "d",
+              "text": "4 Bytes"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`A` benötigt ein Byte und `é` zwei Bytes in UTF-8. Zusammen sind das drei Bytes.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": ""
+          },
+          "difficulty": 2,
+          "concepts": [
+            "UTF-8",
+            "Textkodierung"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q07",
+          "type": "single",
+          "prompt": "Was beschreibt `Path.of(\"data\", \"notes.txt\")`, wenn das Arbeitsverzeichnis als Bezugspunkt gilt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`notes.txt` im übergeordneten Verzeichnis"
+            },
+            {
+              "id": "b",
+              "text": "Eine absolute Datei unter `C:/data/notes.txt`"
+            },
+            {
+              "id": "c",
+              "text": "Eine Datei im Verzeichnis `week1` innerhalb von `data`"
+            },
+            {
+              "id": "d",
+              "text": "`notes.txt` im Unterverzeichnis `data` des Arbeitsverzeichnisses"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Die beiden relativen Pfadteile werden mit dem Dateisystem-Trennzeichen verbunden. Der Pfad zeigt auf `data/notes.txt` relativ zum Arbeitsverzeichnis.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Files-API"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q08",
+          "type": "code_output",
+          "prompt": "Wie viele Zeilen zählt der Code? Auch eine leere Zeile zählt als Zeile.\n\n```java\nString[] lines = {\"erste\", \"\", \"dritte\"};\nint count = 0;\nfor (String line : lines) {\n    if (line != null) count++;\n}\nSystem.out.println(count);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "3"
+            },
+            {
+              "id": "b",
+              "text": "0"
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "4"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Alle drei Elemente sind Zeilenwerte, auch der leere String. Nur `null` würde das Ende der Eingabe anzeigen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Textdateien lesen, schreiben und kopieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "zeilenweises Lesen"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q09",
+          "type": "multi",
+          "prompt": "Welche Zuordnungen der `Files`-Lesemethoden stimmen? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Files.readAllLines(path)` liefert eine `List<String>`."
+            },
+            {
+              "id": "b",
+              "text": "`Files.readString(path)` liefert den Text einschließlich seiner ursprünglichen Zeilenumbrüche."
+            },
+            {
+              "id": "c",
+              "text": "`Files.lines(path)` liefert einen `Stream<String>`."
+            },
+            {
+              "id": "d",
+              "text": "`Files.readString(path)` liefert stets eine Liste einzelner Zeilen."
+            },
+            {
+              "id": "e",
+              "text": "`Files.lines(path)` schließt die Datei vor der Rückgabe des Streams."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "c"
+          ],
+          "explanation": "`lines` liefert einen Stream, `readAllLines` eine Liste und `readString` einen String mit den Zeilenumbrüchen. Der Stream muss nach der Verarbeitung geschlossen werden.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Files-API",
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q10",
+          "type": "single",
+          "prompt": "Was passiert standardmäßig beim Öffnen einer vorhandenen Datei mit `new FileOutputStream(target)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Der bisherige Inhalt bleibt erhalten und neue Bytes werden angehängt."
+            },
+            {
+              "id": "b",
+              "text": "Die Datei wird zum Lesen geöffnet."
+            },
+            {
+              "id": "c",
+              "text": "Der bisherige Inhalt wird bereits beim Öffnen geleert."
+            },
+            {
+              "id": "d",
+              "text": "Der Konstruktor gibt `null` zurück."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Ohne Append-Option wird eine vorhandene Datei beim Öffnen geleert; eine fehlende Datei wird angelegt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateien öffnen und schließen"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Dateizugriff und Ressourcen",
+            "Dateischreiboptionen"
+          ]
+        },
+        {
+          "id": "eip-18-l2-q11",
+          "type": "truefalse",
+          "prompt": "`Files.write(path, lines)` schreibt bei der Zeilenfolgen-Variante auch nach der letzten Zeile einen Zeilentrenner.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Die Methode schreibt nach jeder Zeile einen Zeilentrenner, auch nach der letzten. Dadurch kann das Zieldateiende von der Quelle abweichen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Files-API",
+            "Dateischreiboptionen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-18-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Vertiefen",
+      "questions": [
+        {
+          "id": "eip-18-l3-q01",
+          "type": "single",
+          "prompt": "Ein UTF-16-`Reader` liest ein Zeichen, das als Surrogatpaar gespeichert ist. Was liefert ein einzelner Aufruf von `read()`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Immer den UTF-8-Bytewert des Zeichens"
+            },
+            {
+              "id": "b",
+              "text": "Den vollständigen Unicode-Codepoint als einen Wert"
+            },
+            {
+              "id": "c",
+              "text": "Zwei Code-Units zusammen als `String`"
+            },
+            {
+              "id": "d",
+              "text": "Eine einzelne 16-Bit-Code-Unit als `int`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`Reader.read()` liefert die nächste Java-`char`-Code-Unit als `int`. Ein Supplementary Codepoint benötigt daher zwei Leseaufrufe.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Textströme mit          und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Reader und Writer",
+            "UTF-16-Code-Units"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q02",
+          "type": "multi",
+          "prompt": "Welche Aussagen über UTF-8 stimmen? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Das Präfix des ersten Bytes zeigt an, wie viele weitere Bytes folgen."
+            },
+            {
+              "id": "b",
+              "text": "Ein Codepoint benötigt ein bis vier Bytes."
+            },
+            {
+              "id": "c",
+              "text": "Jeder Codepoint wird immer mit genau zwei Bytes kodiert."
+            },
+            {
+              "id": "d",
+              "text": "Jedes Folgebyte beginnt mit dem Bitmuster `10`."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "UTF-8 verwendet je nach Codepoint ein bis vier Bytes. Das erste Byte legt anhand seines Präfixes die Länge fest; Folgebytes beginnen mit `10`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "UTF-8 – Das erste Byte gibt die Länge an"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "UTF-8",
+            "Unicode-Codepoints"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q03",
+          "type": "calc",
+          "prompt": "Die UTF-8-Bytes `E4 BA AC` kodieren den Codepoint `U+4EAC`. Welche Hexadezimalzahl entsteht beim Dekodieren?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`U+00E4`"
+            },
+            {
+              "id": "b",
+              "text": "`U+BAAC`"
+            },
+            {
+              "id": "c",
+              "text": "`U+1F600`"
+            },
+            {
+              "id": "d",
+              "text": "`U+4EAC`"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Das erste Byte signalisiert drei Bytes. Nach Entfernen der Präfixbits der Folgebytes werden die Nutzbits zusammengefügt; sie ergeben `4EAC`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "UTF-8 – Das erste Byte gibt die Länge an"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "UTF-8",
+            "Unicode-Codepoints"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q04",
+          "type": "truefalse",
+          "prompt": "`DataOutputStream.writeChar('é')` schreibt einen einzelnen Bytewert, weil `é` in Latin-1 liegt.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`writeChar` schreibt einen Zwei-Byte-Wert unabhängig davon, ob der Zeichencode auch in Latin-1 vorkommt. Für `é` sind es `00 E9`.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Unicode, UTF-8 und UTF-16"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "binäre Datenströme",
+            "UTF-16-Code-Units"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q05",
+          "type": "single",
+          "prompt": "Was sagt `Reader.ready()` aus?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Die nächste Code-Unit ist ein vollständiger Codepoint."
+            },
+            {
+              "id": "b",
+              "text": "Der Stream ist sicher am Eingabeende."
+            },
+            {
+              "id": "c",
+              "text": "Ein Lesevorgang ist möglich, ohne zu warten."
+            },
+            {
+              "id": "d",
+              "text": "Der Reader wurde automatisch geschlossen."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`ready()` meldet, ob ein Lesevorgang ohne Warten möglich ist. Es ist keine EOF-Prüfung.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Textströme mit          und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Reader und Writer"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q06",
+          "type": "diagram",
+          "prompt": "Welche Klasse im Diagramm dekodiert einen Byte-Strom zu Text?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart RL\n    BufferedReader --> Reader\n    InputStreamReader --> Reader\n    FileReader --> InputStreamReader\n    Reader --> Object",
+            "caption": "Auszug aus der Reader-Hierarchie"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "`FileReader`"
+            },
+            {
+              "id": "b",
+              "text": "`InputStreamReader`"
+            },
+            {
+              "id": "c",
+              "text": "`BufferedReader`"
+            },
+            {
+              "id": "d",
+              "text": "`Writer`"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`InputStreamReader` übernimmt die Dekodierung eines Byte-Stroms. `BufferedReader` kann einen Reader umschließen und unter anderem Zeilenlesen ergänzen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Textströme mit          und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Reader und Writer",
+            "Textkodierung"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q07",
+          "type": "multi",
+          "prompt": "Welche Aussagen zum Schreiben mit `Files` stimmen? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`StandardOpenOption.CREATE` legt eine fehlende Datei an."
+            },
+            {
+              "id": "b",
+              "text": "`Files.writeString(path, text)` fügt immer automatisch einen Zeilentrenner an."
+            },
+            {
+              "id": "c",
+              "text": "`Files.writeString(path, text)` schreibt den übergebenen Text."
+            },
+            {
+              "id": "d",
+              "text": "`StandardOpenOption.APPEND` hängt bei einer vorhandenen Datei am Ende an."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "`writeString` schreibt den Text so, wie er übergeben wurde. `CREATE` und `APPEND` steuern das Anlegen beziehungsweise Anhängen; ein Zeilenumbruch muss im Text stehen, falls er gewünscht ist.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Files-API",
+            "Dateischreiboptionen"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q08",
+          "type": "single",
+          "prompt": "Ein Programm verarbeitet `Files.lines(path).filter(...).count()`. Warum sollte der Stream in `try` mit Ressourcen stehen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Weil der Stream die Datei während der Verarbeitung offen hält."
+            },
+            {
+              "id": "b",
+              "text": "Weil der Stream nach der Erzeugung bereits geschlossen ist."
+            },
+            {
+              "id": "c",
+              "text": "Weil `filter` den Stream automatisch in einen Reader umwandelt."
+            },
+            {
+              "id": "d",
+              "text": "Weil `count()` nur mit einer `List<String>` funktioniert."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "`Files.lines` liefert einen Stream, der die geöffnete Datei während der Verarbeitung benötigt. `try` mit Ressourcen schließt ihn anschließend zuverlässig.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Files-API",
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q09",
+          "type": "code_output",
+          "prompt": "Wie viele Zeilen zählt der Code? Nur Zeilen, die direkt mit `#` beginnen, werden gezählt.\n\n```java\nString[] lines = {\"# eins\", \"  # zwei\", \"# drei\"};\nint count = 0;\nfor (String line : lines) {\n    if (line.startsWith(\"#\")) count++;\n}\nSystem.out.println(count);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "1"
+            },
+            {
+              "id": "b",
+              "text": "2"
+            },
+            {
+              "id": "c",
+              "text": "0"
+            },
+            {
+              "id": "d",
+              "text": "3"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Die erste und dritte Zeile beginnen direkt mit `#`. Die zweite beginnt mit Leerzeichen und besteht den `startsWith(\"#\")`-Test nicht.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Files-API",
+            "zeilenweises Lesen"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q10",
+          "type": "cloze",
+          "prompt": "`flush()` gibt gepufferte Ausgabe weiter und lässt den Stream für weitere Schreibvorgänge ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "geleert und unbrauchbar"
+            },
+            {
+              "id": "b",
+              "text": "geschlossen"
+            },
+            {
+              "id": "c",
+              "text": "dekodiert"
+            },
+            {
+              "id": "d",
+              "text": "offen"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`flush()` überträgt gepufferte Ausgabe, schließt aber die Ressource nicht. `close()` schließt sie und gibt sie frei.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Textdateien lesen, schreiben und kopieren"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Pufferung",
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l3-q11",
+          "type": "single",
+          "prompt": "Eine Quelle endet ohne Zeilentrenner nach ihrer letzten Zeile. Was kann beim Kopieren mit `Files.lines(source)` und `Files.write(target, input)` passieren?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`Files.write` hängt die Zeile nur dann an, wenn das Ziel fehlt."
+            },
+            {
+              "id": "b",
+              "text": "Der Zielinhalt wird immer bytegenau identisch."
+            },
+            {
+              "id": "c",
+              "text": "Die letzte Zeile wird ausgelassen."
+            },
+            {
+              "id": "d",
+              "text": "Die letzte Zeile erhält im Ziel einen Zeilentrenner."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`Files.write` schreibt nach jeder Zeile einen Trenner. Daher kann die Zieldatei einen abschließenden Zeilentrenner erhalten, den die Quelle nicht hatte.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Files-API",
+            "Dateischreiboptionen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-18-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "eip-18-l4-q01",
+          "type": "single",
+          "prompt": "Ein Programm ruft erst `PrintWriter.print(42)` und danach `Writer.write(42)` auf. Welche Beschreibung trifft die beiden Schreibweisen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Beide schreiben den Dezimaltext `42`."
+            },
+            {
+              "id": "b",
+              "text": "`print(42)` schreibt einen binären `int`; `write(42)` schreibt ein Byte."
+            },
+            {
+              "id": "c",
+              "text": "`print(42)` schreibt einen char; `write(42)` hängt die Ziffern an."
+            },
+            {
+              "id": "d",
+              "text": "`print(42)` schreibt `42` als Text; `write(42)` schreibt den char-Wert 42."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "`PrintWriter.print` formatiert den Wert als Text. `Writer.write(int)` interpretiert die unteren 16 Bits als `char`, nicht als Dezimaldarstellung.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Textströme mit          und"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Reader und Writer",
+            "Textkodierung"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q02",
+          "type": "code_output",
+          "prompt": "`bytes` zählt die Bytes, die bei den Schreibaufrufen in der Schleife entstehen. Was wird ausgegeben?\n\n```java\nint bytes = 0;\nfor (int i = 0; i < 2; i++) {\n    bytes += 4; // writeInt(i)\n}\nbytes += 2; // writeChar(...)\nSystem.out.println(bytes);\n```",
+          "options": [
+            {
+              "id": "a",
+              "text": "6"
+            },
+            {
+              "id": "b",
+              "text": "8"
+            },
+            {
+              "id": "c",
+              "text": "10"
+            },
+            {
+              "id": "d",
+              "text": "12"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Zwei `writeInt`-Aufrufe benötigen zusammen acht Bytes. `writeChar` benötigt zwei weitere, also insgesamt zehn.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Datenströme für binäre Werte"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "binäre Datenströme"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q03",
+          "type": "multi",
+          "prompt": "Ein Programm liest eine UTF-8-Textdatei mit `Reader` und schreibt sie mit einem UTF-8-`Writer` code-unit-weise weiter. Welche Aussagen stimmen? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Ein Zeichen außerhalb des ASCII-Bereichs muss in UTF-8 immer genau zwei Bytes belegen."
+            },
+            {
+              "id": "b",
+              "text": "Der Writer kodiert den Text beim Schreiben wieder als Bytes."
+            },
+            {
+              "id": "c",
+              "text": "`try` mit Ressourcen kann Reader und Writer beim Verlassen des Blocks schließen."
+            },
+            {
+              "id": "d",
+              "text": "Der Reader dekodiert Bytes zu UTF-16-Code-Units."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "Der Reader dekodiert die Eingabe, und der Writer kodiert Text für die Ausgabe. Die UTF-8-Länge hängt vom Codepoint ab und reicht von einem bis vier Bytes.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Text Codeeinheit für Codeeinheit kopieren"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Reader und Writer",
+            "UTF-8",
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q04",
+          "type": "calc",
+          "prompt": "Ein Programm schreibt mit `writeChar` erst `'A'`, dann `'é'`. Wie viele Bytes entstehen insgesamt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "4"
+            },
+            {
+              "id": "b",
+              "text": "3"
+            },
+            {
+              "id": "c",
+              "text": "2"
+            },
+            {
+              "id": "d",
+              "text": "6"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Jeder `writeChar`-Aufruf schreibt zwei Bytes. Zwei Aufrufe benötigen insgesamt vier Bytes.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Unicode, UTF-8 und UTF-16"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "binäre Datenströme",
+            "UTF-16-Code-Units"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q05",
+          "type": "multi",
+          "prompt": "Ein Java-String enthält genau 😀 (`U+1F600`). Welche Aussagen treffen zu? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`String.length()` liefert für den String 2."
+            },
+            {
+              "id": "b",
+              "text": "UTF-16 stellt ihn mit zwei Code-Units dar."
+            },
+            {
+              "id": "c",
+              "text": "UTF-8 stellt ihn mit zwei Bytes dar."
+            },
+            {
+              "id": "d",
+              "text": "Der Codepoint liegt außerhalb des Bereichs bis `U+FFFF`."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "`U+1F600` ist ein Supplementary Codepoint und benötigt in UTF-16 zwei Code-Units. In UTF-8 benötigt er vier Bytes.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "UTF-16 – Eine oder zwei Code Units pro Codepoint"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Unicode-Codepoints",
+            "UTF-8",
+            "UTF-16-Code-Units"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q06",
+          "type": "multi",
+          "prompt": "Für `Files.lines(path).filter(...).count()`: Welche Aussagen über die Verarbeitung stimmen? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`count()` konsumiert die Pipeline und liefert die Anzahl."
+            },
+            {
+              "id": "b",
+              "text": "Die Datei kann vor `count()` geschlossen werden, weil `Files.lines` alle Zeilen vorher kopiert."
+            },
+            {
+              "id": "c",
+              "text": "`filter` ändert den Elementtyp von `String` zu `boolean`."
+            },
+            {
+              "id": "d",
+              "text": "Die Stream-Pipeline wird durch die Terminaloperation `count()` angefordert."
+            }
+          ],
+          "correct": [
+            "a",
+            "d"
+          ],
+          "explanation": "Zwischenoperationen wie `filter` sind bedarfsgesteuert; die Terminaloperation fordert die Ergebnisse an und konsumiert den Stream. `Files.lines` hält die Datei für diese Verarbeitung offen, daher muss der Stream anschließend geschlossen werden.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Files-API",
+            "zeilenweises Lesen"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q07",
+          "type": "single",
+          "prompt": "`Files.readAllLines(path)` und `Files.readString(path)` lesen dieselbe Textdatei. Welche Beschreibung ihrer Ergebnisse stimmt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Beide liefern einen offenen `Stream<String>`."
+            },
+            {
+              "id": "b",
+              "text": "`readAllLines` liefert eine `List<String>`; `readString` liefert den gesamten Text einschließlich seiner Zeilenumbrüche."
+            },
+            {
+              "id": "c",
+              "text": "`readAllLines` liefert einen einzelnen String; `readString` eine Liste."
+            },
+            {
+              "id": "d",
+              "text": "`readString` entfernt alle Zeilenumbrüche."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`readAllLines` liefert alle Zeilen in einer Liste. `readString` liefert den dekodierten gesamten Text mit seinen ursprünglichen Zeilenumbrüchen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Files-API",
+            "zeilenweises Lesen"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q08",
+          "type": "truefalse",
+          "prompt": "Wenn ein Programm `Files.writeString(path, text, StandardOpenOption.CREATE, StandardOpenOption.APPEND)` aufruft, bleibt bei einer vorhandenen Datei deren bisheriger Inhalt erhalten und `text` wird angehängt.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "`APPEND` hängt den Text am Dateiende an. `CREATE` sorgt dafür, dass eine fehlende Datei angelegt wird.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Files-API",
+            "Dateischreiboptionen"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q09",
+          "type": "single",
+          "prompt": "Eine Datei enthält die Textzeilen `\"# A\"`, `\"  # B\"` und `\"# C\"`. Ein Filter behält nur Zeilen mit `startsWith(\"#\")`. Danach schreibt `Files.write(target, zeilen)` die Treffer. Was gilt für das Ergebnis?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Es enthält die UTF-8-Bytes der Eingabe unverändert und ohne Zeilentrenner."
+            },
+            {
+              "id": "b",
+              "text": "Es enthält `# A` und `# C`, jeweils gefolgt von einem Zeilentrenner."
+            },
+            {
+              "id": "c",
+              "text": "Es enthält nur `# B`, weil Leerzeichen vor `#` erforderlich sind."
+            },
+            {
+              "id": "d",
+              "text": "Es enthält alle drei Zeilen, weil Leerzeichen ignoriert werden."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "`startsWith(\"#\")` verwirft die Zeile mit vorangestellten Leerzeichen. `Files.write` schreibt nach jeder behaltenen Zeile einen Zeilentrenner.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateizugriff mit        und"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Files-API",
+            "zeilenweises Lesen",
+            "Dateischreiboptionen"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q10",
+          "type": "multi",
+          "prompt": "Welche Aussagen verbinden das Lesen und Schreiben von Datenströmen korrekt? Wähle alle richtigen Aussagen; mehrere können richtig sein.",
+          "options": [
+            {
+              "id": "a",
+              "text": "`PrintStream.print(42)` und `DataOutputStream.writeInt(42)` schreiben dasselbe Byteformat."
+            },
+            {
+              "id": "b",
+              "text": "Ein `Reader` kann einen binär geschriebenen `int` ohne Kenntnis seines Formats automatisch erkennen."
+            },
+            {
+              "id": "c",
+              "text": "`writeInt` schreibt vier Bytes; `readChar` liest pro Aufruf zwei Bytes."
+            },
+            {
+              "id": "d",
+              "text": "Ein `DataInputStream` muss Werte mit denselben Typen und in derselben Reihenfolge lesen, in der sie geschrieben wurden."
+            }
+          ],
+          "correct": [
+            "c",
+            "d"
+          ],
+          "explanation": "Datenströme erwarten beim Lesen dieselben Datentypen und dieselbe Reihenfolge. Binäre Ganzzahlbytes und der menschenlesbare Text `42` sind unterschiedliche Formate.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Datenströme für binäre Werte"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "binäre Datenströme",
+            "Textkodierung"
+          ]
+        },
+        {
+          "id": "eip-18-l4-q11",
+          "type": "truefalse",
+          "prompt": "Bei einem UTF-8-`PrintStream` führt `print(\"Aé\")` zu drei Bytes, während `write(0x00E9)` nur das Byte `E9` ausgibt.",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Der String wird als UTF-8 kodiert: `A` wird `41` und `é` wird `C3 A9`. `write(int)` gibt dagegen direkt die unteren acht Bits als ein Byte aus.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": ""
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Textkodierung",
+            "UTF-8",
+            "Byte-Streams"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eip-18-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Praxis: Unsichtbare Datenströme",
+      "questions": [
+        {
+          "id": "eip-18-l5-q01",
+          "type": "single",
+          "prompt": "Du exportierst einen Messenger-Chat mit Umlauten und Emojis als UTF-8-Text. Welche Java-Kombination verarbeitet dabei Zeichen und wandelt sie passend in Bytes um?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`InputStreamReader` und `OutputStreamWriter` mit UTF-8"
+            },
+            {
+              "id": "b",
+              "text": "`BufferedInputStream` und `BufferedOutputStream`, die Bytes puffern"
+            },
+            {
+              "id": "c",
+              "text": "`InputStream` und `OutputStream`, die rohe Bytes kopieren"
+            },
+            {
+              "id": "d",
+              "text": "`DataInputStream` und `DataOutputStream` für binäre Zahlenwerte"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Reader und Writer arbeiten mit Text; `InputStreamReader` und `OutputStreamWriter` verbinden diese Textsicht mit Bytes. Mit UTF-8 können sie auch Umlaute und Emojis kodieren und dekodieren.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Textkodierung mit"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Reader und Writer",
+            "Textkodierung",
+            "UTF-8"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q02",
+          "type": "single",
+          "prompt": "Du kopierst ein sehr großes Video von einer Datei in eine andere. Es soll als Bytefolge übertragen werden, ohne die ganze Datei im Arbeitsspeicher abzulegen. Welche Kombination passt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`BufferedReader` und `readLine()`, die Text zeilenweise lesen"
+            },
+            {
+              "id": "b",
+              "text": "`DataInputStream.readInt()` und `DataOutputStream.writeInt()` für binäre Ganzzahlen"
+            },
+            {
+              "id": "c",
+              "text": "`BufferedInputStream` und `BufferedOutputStream`, die Bytes gepuffert übertragen"
+            },
+            {
+              "id": "d",
+              "text": "`Files.readString()` und `Files.writeString()`, die den gesamten Inhalt als Text verarbeiten"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "Ein Video ist eine Bytefolge, daher passen Byte-Streams. Pufferung kann die Übertragung effizienter machen; die Datei wird dabei nicht als Ganzes in einen String eingelesen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Wrapping und Pufferung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Byte-Streams",
+            "Pufferung"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q03",
+          "type": "estimate",
+          "prompt": "Ein Spiel speichert 1.200 Ganzzahlen mit `DataOutputStream.writeInt()`. Jeder Aufruf schreibt genau vier Bytes. Wie viele Bytes belegt die Folge?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 12000,
+            "step": 30,
+            "answer": 4800,
+            "tolerance": 15,
+            "unit": "Bytes",
+            "scale": "linear"
+          },
+          "explanation": "Jede Ganzzahl benötigt vier Bytes. Also sind es $1{,}200 \\cdot 4 = 4{,}800$ Bytes.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Datenströme für binäre Werte"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "binäre Datenströme",
+            "Dateizugriff"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q04",
+          "type": "single",
+          "prompt": "Ein Spiel speichert eine Folge von Punktzahlen als 32-Bit-Ganzzahlen mit fester Länge. Das Spiel liest sie später in derselben Reihenfolge wieder ein. Welche Schreib- und Lesemethoden passen zusammen?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`OutputStream.write(score)` und `InputStream.read()` als vollständige `int`-Werte"
+            },
+            {
+              "id": "b",
+              "text": "`PrintStream.print(score)` und `Reader.read()`"
+            },
+            {
+              "id": "c",
+              "text": "`DataOutputStream.writeInt(score)` und `DataInputStream.readInt()`"
+            },
+            {
+              "id": "d",
+              "text": "`Writer.write(score)` und `BufferedReader.readLine()`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`writeInt` schreibt jeden Wert als vier Bytes; `readInt` liest diese vier Bytes als Ganzzahl zurück. Beim Lesen müssen Typ und Reihenfolge zum Schreiben passen.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Datenströme für binäre Werte"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "binäre Datenströme",
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q05",
+          "type": "single",
+          "prompt": "Du zählst in einer großen Server-Logdatei jede Zeile, auch leere Zeilen, ohne den ganzen Text auf einmal einzulesen. Welche Vorgehensweise passt?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`InputStream.available()` abfragen und den Wert als Zeilenanzahl nehmen"
+            },
+            {
+              "id": "b",
+              "text": "`Files.readString()` verwenden und den kompletten Text in einem String speichern"
+            },
+            {
+              "id": "c",
+              "text": "Mit `BufferedReader.readLine()` Zeilen lesen und bis zum Rückgabewert `null` zählen"
+            },
+            {
+              "id": "d",
+              "text": "`InputStream.read()` verwenden und jeden einzelnen Bytewert als Zeile zählen"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`readLine()` liefert auch für eine leere Zeile einen String; erst am Dateiende kommt `null`. So lässt sich zeilenweise zählen, ohne den ganzen Text als String zu halten.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Textdateien lesen, schreiben und kopieren"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "zeilenweises Lesen",
+            "Pufferung",
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q06",
+          "type": "estimate",
+          "prompt": "Du verschickst den UTF-8-Text `Hi😀!`. In UTF-8 braucht jedes der Zeichen `H`, `i` und `!` ein Byte; das Emoji braucht vier. Wie viele Bytes hat der Text?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 20,
+            "step": 1,
+            "answer": 7,
+            "tolerance": 0.5,
+            "unit": "Bytes",
+            "scale": "linear"
+          },
+          "explanation": "Die drei ASCII-Zeichen brauchen je ein Byte, das Emoji vier: $1 + 1 + 4 + 1 = 7$ Bytes.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "UTF-8 – Das erste Byte gibt die Länge an"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "UTF-8",
+            "Unicode-Codepoints"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q07",
+          "type": "single",
+          "prompt": "Dein Java-Programm liest eine Konfigurationsdatei. Falls das Parsen unterwegs einen Fehler wirft, soll die Datei trotzdem geschlossen werden. Welche Lösung übernimmt das zuverlässig?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Nach jedem einzelnen Leseaufruf `available()` aufrufen"
+            },
+            {
+              "id": "b",
+              "text": "Die Datei erst schließen, wenn das Parsen ohne Fehler endet"
+            },
+            {
+              "id": "c",
+              "text": "Den Reader mit `flush()` schließen"
+            },
+            {
+              "id": "d",
+              "text": "Den Reader in der Ressourcenliste eines `try`-mit-Ressourcen-Blocks deklarieren"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "Bei `try` mit Ressourcen ruft Java `close()` beim Verlassen des Blocks automatisch auf, auch wenn eine Ausnahme auftritt. So werden Dateiressourcen freigegeben.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Dateien öffnen und schließen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q08",
+          "type": "estimate",
+          "prompt": "Java `String.length()` zählt UTF-16-Code-Units: Jedes ASCII-Zeichen zählt als eine Einheit, `😀` als zwei. Wie viele Einheiten hat der String `A😀BCDEFGHIJK`?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 0,
+            "max": 40,
+            "step": 1,
+            "answer": 13,
+            "tolerance": 0.5,
+            "unit": "Code-Units",
+            "scale": "linear"
+          },
+          "explanation": "`A` zählt als eine Code-Unit, `😀` als zwei und die zehn Buchstaben von `B` bis `K` je als eine. Das ergibt $1 + 2 + 10 = 13$ UTF-16-Code-Units.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "UTF-16 – Eine oder zwei Code Units pro Codepoint"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "UTF-16-Code-Units",
+            "Unicode-Codepoints"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q09",
+          "type": "single",
+          "prompt": "Eine App soll einen Kommentar an das Ende einer vorhandenen Logdatei hängen und die Datei anlegen, falls sie noch fehlt. Welche Schreiboptionen passen zu `Files.writeString(path, text, options...)`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Keine Optionen"
+            },
+            {
+              "id": "b",
+              "text": "`CREATE` und `TRUNCATE_EXISTING`"
+            },
+            {
+              "id": "c",
+              "text": "`CREATE` und `APPEND`"
+            },
+            {
+              "id": "d",
+              "text": "`READ` und `TRUNCATE_EXISTING`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "`APPEND` hängt den neuen Text an den vorhandenen Inhalt an, und `CREATE` legt die Datei bei Bedarf an. Ohne diese Optionen ersetzt `writeString` standardmäßig den Inhalt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": ""
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Dateischreiboptionen",
+            "Dateizugriff und Ressourcen"
+          ]
+        },
+        {
+          "id": "eip-18-l5-q10",
+          "type": "truefalse",
+          "prompt": "Ein Download-Tool deutet `available() == 0` als „Der Download ist fertig“. `available()` gibt an, wie viele Bytes sofort ohne Warten gelesen werden können; später können noch Bytes eintreffen. Stimmt das?",
+          "options": [
+            {
+              "id": "true",
+              "text": "Wahr"
+            },
+            {
+              "id": "false",
+              "text": "Falsch"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "`available() == 0` beweist kein Eingabeende. Für EOF prüft man, ob `read()` den Wert `-1` zurückgibt.",
+          "source": {
+            "file": "EIP/01_Vorlesungen/EIP VO18.md",
+            "heading": "Einzelne Bytes lesen und schreiben"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Byte-Streams"
+          ]
+        }
+      ]
+    }
+  ]
+}
