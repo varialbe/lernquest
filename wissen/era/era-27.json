@@ -1,0 +1,610 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-27",
+  "module": "ERA",
+  "unitNumber": 27,
+  "unitTitle": "Magic Numbers in der Rechnerarchitektur",
+  "sourceSha": "3c3f7c99359e17f9f01d50042b06fcf23a611713141cd0f39b7c3dd7494274ee",
+  "overview": "Die Unit erklärt typische Größen von Registern, virtuellen Adressen, Seiten und Caches sowie die Abwägungen, aus denen sie entstehen. Ein Speicherzugriff führt von der Registerverwendung über virtuelle Adressübersetzung und TLB bis durch die Cache-Hierarchie. Beispiele zeigen, wie Bitbudgets, Speicherbedarf, Latenz und räumliche Lokalität zusammenhängen.",
+  "entries": [
+    {
+      "id": "era-27-k01",
+      "term": "Magic Numbers",
+      "kind": "concept",
+      "short": "Architektonische Magic Numbers sind häufig wiederkehrende Größen, deren Wahl aus praktischen Abwägungen entsteht.",
+      "explanation": "In Software bezeichnet „Magic Number“ oft eine Konstante ohne erklärenden Namen. In der Rechnerarchitektur meint der Ausdruck hier typische Werte wie 32 Register, 4-KiB-Seiten oder 64-Byte-Cachezeilen. Solche Werte setzen sich durch, wenn sie einen brauchbaren Kompromiss aus Kosten und Nutzen bieten.",
+      "example": "4-KiB-Seiten sind verbreitet, obwohl auch größere Seiten möglich sind.",
+      "pitfalls": [
+        "Ein verbreiteter Architekturwert ist nicht für jede Architektur zwingend."
+      ],
+      "related": [
+        "Architekturabwägung",
+        "Seitengröße und interne Fragmentierung",
+        "Cachezeilengröße"
+      ],
+      "heading": "Was sind Magic Numbers?"
+    },
+    {
+      "id": "era-27-k02",
+      "term": "Architekturabwägung",
+      "kind": "concept",
+      "short": "Eine Architekturabwägung vergleicht den Nutzen einer Entwurfsentscheidung mit ihren Kosten und Folgen.",
+      "explanation": "Eine Größe wie die Registeranzahl beeinflusst mehrere Teile eines Prozessors zugleich. Mehr Register können Spilling und damit Speicherzugriffe verringern, benötigen aber mehr Bits in Befehlen und zusätzliche Hardware. Eine geeignete Wahl hängt unter anderem von Leistung, Fläche, Energiebedarf und Kodierungsplatz ab.",
+      "example": "Bei einem VIPT-Cache können mehr Sets die parallele Set-Auswahl erschweren, während mehr Ways die Assoziativität erhöhen.",
+      "pitfalls": [
+        "Eine Änderung kann in verschiedenen Teilen des Systems zugleich Vorteile und Nachteile haben."
+      ],
+      "related": [
+        "Magic Numbers",
+        "Registerfelder im RISC-V-Befehlsformat",
+        "VIPT-Cache"
+      ],
+      "heading": "Beispielprozessoren und typische Werte"
+    },
+    {
+      "id": "era-27-k03",
+      "term": "Speicherzugriffspfad",
+      "kind": "concept",
+      "short": "Ein Speicherzugriff führt von der berechneten virtuellen Adresse über die Übersetzung und Cache-Prüfungen zur Datenquelle.",
+      "explanation": "Bei einem Load verwendet der Prozessor Registerwerte, um eine virtuelle Adresse zu bilden. Der TLB kann die virtuelle Seitennummer direkt in eine physische Seitennummer übersetzen; bei einem TLB-Miss folgt ein Page Walk. Danach wird der L1-D-Cache geprüft und bei weiteren Misses die nächste Cache-Stufe bis hin zum Hauptspeicher.",
+      "example": "Bei `lw a0, 0(a1)` bildet der Prozessor die Adresse aus dem Inhalt von `a1` und dem Offset `0`.",
+      "pitfalls": [
+        "Ein TLB-Miss ist ein Fehlschlag im Übersetzungscache und nicht automatisch ein Page Fault.",
+        "Ein Cache-Miss führt nicht zwingend zu einem DRAM-Zugriff, weil eine tiefere Cache-Stufe die Daten liefern kann."
+      ],
+      "related": [
+        "Virtueller Adressraum und Seitentabellen",
+        "Translation Lookaside Buffer (TLB)",
+        "Cache-Hierarchie"
+      ],
+      "heading": "Speicherzugriff als roter Faden"
+    },
+    {
+      "id": "era-27-k04",
+      "term": "Registerfelder im RISC-V-Befehlsformat",
+      "kind": "notation",
+      "short": "`rs1` und `rs2` bezeichnen Quellregister, `rd` das Zielregister, und ihre Feldbreite bestimmt die adressierbare Registerzahl.",
+      "explanation": "Im 32-Bit-R-Typ sind `rs1`, `rs2` und `rd` jeweils 5 Bit breit; die übrigen Felder heißen `funct7`, `funct3` und `opcode`. Im I-Typ gibt es `rs1` und `rd`, während das 12-Bit-Immediate den Platz von `funct7` und `rs2` einnimmt. Ein Feld mit $n$ Bit kann $2^n$ Register codieren.",
+      "example": "Bei `lw a0, 0(a1)` steht `a1` in `rs1`, `a0` in `rd` und `0` im Immediate-Feld.",
+      "pitfalls": [
+        "Die Felder in den üblichen Formatdiagrammen sind vom höchstwertigen zum niedrigstwertigen Bit angeordnet.",
+        "Die Feldbreite bestimmt die Registerauswahl, nicht die Breite des Registerinhalts."
+      ],
+      "related": [
+        "Register",
+        "Maschinenbefehlsformat",
+        "Befehlskodierung bei 64 Registern"
+      ],
+      "heading": "Registerfelder im RISC-V-Befehlsformat"
+    },
+    {
+      "id": "era-27-k05",
+      "term": "Befehlskodierung bei 64 Registern",
+      "kind": "concept",
+      "short": "64 Register benötigen 6-Bit-Registerfelder und nehmen bei fester Befehlslänge Platz von anderen Feldern weg.",
+      "explanation": "Ein Registerfeld mit 6 Bit kann $2^6=64$ Register adressieren. Im 32-Bit-R-Typ benötigen drei Registerfelder zusammen drei zusätzliche Bits, sodass für `opcode`, `funct3` und `funct7` insgesamt 14 statt 17 Bit bleiben. Im I-Typ würden bei gleichbleibenden `funct3`- und `opcode`-Feldern die Registerfelder `rs1` und `rd` zusammen zwei zusätzliche Bits beanspruchen und das Immediate von 12 auf 10 Bit verkürzen.",
+      "example": "Der vorzeichenbehaftete I-Typ-Immediatebereich würde von $[-2048,2047]$ auf $[-512,511]$ schrumpfen.",
+      "pitfalls": [
+        "Bei fester Befehlslänge müssen zusätzliche Registerbits aus dem vorhandenen Bitbudget kommen.",
+        "Ein größeres Registerfeld vergrößert nicht automatisch alle anderen Felder."
+      ],
+      "related": [
+        "Registerfelder im RISC-V-Befehlsformat",
+        "Spilling und Registerdruck",
+        "Komprimierte Befehle"
+      ],
+      "heading": "Was wäre mit 64 Registern?"
+    },
+    {
+      "id": "era-27-k06",
+      "term": "Spilling und Registerdruck",
+      "kind": "concept",
+      "short": "Spilling lagert Werte aus dem Registersatz in den Speicher aus, wenn gleichzeitig benötigte Werte die verfügbaren Register übersteigen.",
+      "explanation": "Der Compiler sichert einen ausgelagerten Wert typischerweise mit einem Store auf dem Stack und lädt ihn später mit einem Load zurück. Damit entstehen pro ausgelagertem und später benötigtem Wert zusätzliche Speicherzugriffe. Registerdruck ist besonders hoch, wenn viele Zwischenwerte gleichzeitig leben, zum Beispiel bei Loop Unrolling.",
+      "example": "`sw s0, 12(sp)` sichert den alten Wert von `s0`; `lw s0, 12(sp)` kann ihn später wiederherstellen.",
+      "pitfalls": [
+        "Spilling verursacht zusätzliche Speicherzugriffe, auch wenn der Stack zum Speicher des laufenden Programms gehört.",
+        "Mehr Register können Spilling verringern, garantieren aber nicht, dass es ganz entfällt."
+      ],
+      "related": [
+        "Register",
+        "Stackframe",
+        "Befehlskodierung bei 64 Registern"
+      ],
+      "heading": "Wozu mehr Register?"
+    },
+    {
+      "id": "era-27-k07",
+      "term": "Warum 32 Register?",
+      "kind": "concept",
+      "short": "32 Register bieten dem Compiler mehr Arbeitsraum, während 5-Bit-Felder in 32-Bit-Befehlen drei Registeradressen codieren können.",
+      "explanation": "Nach der in der RISC-V-ISA-Spezifikation angeführten Begründung würden 16 Register für übersetzten Code grundsätzlich ausreichen, aber ein 16-Bit-Befehl mit drei 4-Bit-Registeradressen ließe nur vier Bits für die Operationskodierung. Ein Zwei-Adress-Format spart ein Registerfeld, kann aber Kopien erfordern, wenn ein Quellwert erhalten bleiben muss. Bei 32-Bit-Befehlen passen drei getrennte 5-Bit-Registerfelder. RV32E verwendet 16 Register und spart laut Mitschrift ungefähr ein Viertel der Kernfläche, wenn Speicher bei dieser Flächenrechnung außen vor bleibt.",
+      "example": "Drei 5-Bit-Felder belegen 15 Bits eines 32-Bit-R-Typs und lassen 17 Bits für die übrigen Felder.",
+      "pitfalls": [
+        "Die Registerzahl wird sowohl vom Bedarf des Compilers als auch von den Befehlsformaten beeinflusst.",
+        "Die Flächenangabe zu RV32E bezieht sich nicht auf die gesamte Chipfläche einschließlich Speicher."
+      ],
+      "related": [
+        "Registerfelder im RISC-V-Befehlsformat",
+        "Spilling und Registerdruck",
+        "Maschinenbefehlsformat"
+      ],
+      "heading": "Warum 32 Register?"
+    },
+    {
+      "id": "era-27-k08",
+      "term": "Komprimierte Befehle",
+      "kind": "concept",
+      "short": "RISC-V-Komprimierung codiert häufig verwendete Operationen in 16-Bit-Befehlen und kann dabei nur eine Auswahl von Registern direkt adressieren.",
+      "explanation": "Ein kürzerer Befehl hat weniger Bits für Operanden und Registeradressen. Viele komprimierte Formen beschränken deshalb mindestens einige Registerfelder auf eine kleinere Auswahl, häufig acht Register. Das ist oft nützlich, weil Registerzugriffe nicht gleichmäßig verteilt sind: In SPEC CPU2006 entfielen laut Mitschrift zwei Drittel der Zugriffe auf ein Viertel der Register.",
+      "example": "Wenn ein Programm häufig wenige Register verwendet, können passende komprimierte Befehle die Codegröße senken.",
+      "pitfalls": [
+        "Nicht jede komprimierte Instruktion verwendet dieselbe Registerauswahl.",
+        "Eine ungleichmäßige Zugriffsverteilung bedeutet nicht, dass selten verwendete Register entbehrlich sind."
+      ],
+      "related": [
+        "Registerfelder im RISC-V-Befehlsformat",
+        "Warum 32 Register?",
+        "Befehlskodierung bei 64 Registern"
+      ],
+      "heading": "Komprimierte Befehle und Verteilung der Registerzugriffe"
+    },
+    {
+      "id": "era-27-k09",
+      "term": "Intel APX",
+      "kind": "example",
+      "short": "Intel APX erweitert x86 um zusätzliche Allzweckregister und verwendet dafür unter anderem ein neues Präfix zur Befehlskodierung.",
+      "explanation": "APX erweitert den x86-Registersatz von 16 auf 32 Allzweckregister und führt dafür die Register `R16` bis `R31` ein. Intel nennt 10 % weniger Loads und mehr als 20 % weniger Stores; zugleich benötigt APX laut Folie circa 10 % weniger Befehle und der Code ist im Mittel 11 % länger. Diese Prozentangaben beziehen sich auf unterschiedliche Kennzahlen und erlauben ohne weitere Angaben keine direkte Berechnung der Nettoänderung der Codegröße.",
+      "example": "Das zusätzliche Präfix `REX2` ermöglicht Kodierungen für die zusätzlichen Register und kann Befehle verlängern.",
+      "pitfalls": [
+        "Mehr Register senken nicht zwangsläufig die Codegröße, weil zusätzliche Kodierungsbits nötig sein können.",
+        "Angaben zu Befehlszahl, Codebytes, Loads und Stores messen unterschiedliche Größen."
+      ],
+      "related": [
+        "Spilling und Registerdruck",
+        "Befehlskodierung bei 64 Registern",
+        "Architekturabwägung"
+      ],
+      "heading": "Gegenbeispiel Intel APX"
+    },
+    {
+      "id": "era-27-k10",
+      "term": "Virtueller Adressraum und Seitentabellen",
+      "kind": "definition",
+      "short": "Ein Prozess verwendet virtuelle Adressen, die über seine Seitentabelle seitenweise physischen Speicherbereichen zugeordnet werden.",
+      "explanation": "Jeder Prozess hat einen eigenen virtuellen Adressraum und eine zugehörige Seitentabelle. Die Seitentabelle ordnet virtuelle Seiten physischen Seiten zu; aufeinanderfolgende virtuelle Seiten müssen im physischen Speicher nicht nebeneinander liegen. Eine virtuelle Seitennummer ist nur innerhalb des jeweiligen Prozesses eindeutig.",
+      "example": "Die virtuelle Seite 0 zweier Prozesse kann auf zwei verschiedene physische Seiten zeigen.",
+      "pitfalls": [
+        "Gleiche virtuelle Seitennummern in zwei Prozessen bedeuten nicht dieselbe physische Seite.",
+        "Bei einer Übersetzung bleibt der Seitenoffset erhalten."
+      ],
+      "related": [
+        "Seitentabellen und Berechtigungen",
+        "Sv32-Adressaufteilung",
+        "Page Walk",
+        "Translation Lookaside Buffer (TLB)"
+      ],
+      "heading": "Virtueller Speicher und Adressübersetzung"
+    },
+    {
+      "id": "era-27-k11",
+      "term": "Sv32-Adressaufteilung",
+      "kind": "notation",
+      "short": "Sv32 zerlegt eine 32-Bit-Adresse in `VPN[1]` mit 10 Bit, `VPN[0]` mit 10 Bit und einen 12-Bit-Seitenoffset.",
+      "explanation": "Die virtuelle Seitennummer besteht aus zwei Feldern: `VPN[1]` wählt einen Eintrag in Ebene 1 und `VPN[0]` einen Eintrag in Ebene 0. Der Seitenoffset bestimmt die Position innerhalb einer 4-KiB-Seite. Bei der Übersetzung werden die virtuellen Seitennummernfelder durch die physische Seitennummer ersetzt, während der Offset unverändert bleibt.",
+      "example": "$10+10+12=32$ Adressbits.",
+      "pitfalls": [
+        "Die VPN-Felder indizieren Tabellen und sind nicht selbst die physische Seitennummer.",
+        "Der Seitenoffset wird nicht durch einen Teil der physischen Seitennummer ersetzt."
+      ],
+      "related": [
+        "Virtueller Adressraum und Seitentabellen",
+        "Page Walk",
+        "Sv32-Seitentabelleneintrag"
+      ],
+      "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+    },
+    {
+      "id": "era-27-k12",
+      "term": "Sv32-Seitentabelleneintrag",
+      "kind": "definition",
+      "short": "Ein Sv32-Seitentabelleneintrag ist 4 Byte groß und enthält eine physische Seitennummer sowie Status- und Berechtigungsbits.",
+      "explanation": "Ein Eintrag enthält laut Mitschrift 22 Bit PPN und 10 Bit Flags, darunter Bits für gültig, lesbar und schreibbar. Eine 4-KiB-Tabelle fasst deshalb $4096/4=1024$ Einträge. Zehn Indexbits reichen aus, um einen dieser Einträge auszuwählen.",
+      "example": "Ein Indexwert von 0 bis 1023 wählt einen Eintrag in einer Sv32-Tabelle.",
+      "pitfalls": [
+        "Ein ungültiger Eintrag liefert keine gültige Übersetzung.",
+        "Die Eintragsgröße von 4 Byte ist nicht die Größe der physischen Seite."
+      ],
+      "related": [
+        "Sv32-Adressaufteilung",
+        "Page Walk",
+        "Seitentabellen und Berechtigungen"
+      ],
+      "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+    },
+    {
+      "id": "era-27-k13",
+      "term": "Page Walk",
+      "kind": "method",
+      "short": "Ein Page Walk folgt bei einem TLB-Miss den Seitentabellenebenen, um eine virtuelle Seitennummer in eine physische Seitennummer zu übersetzen.",
+      "explanation": "Bei Sv32 beginnt der Walk bei der durch `satp` bezeichneten Tabelle der Ebene 1. `VPN[1]` wählt dort einen Eintrag; verweist er auf eine Tabelle der Ebene 0, wählt `VPN[0]` den Eintrag mit der physischen Seitennummer. Die physische Adresse entsteht aus dieser PPN und dem unveränderten Seitenoffset. Jede durchlaufene Ebene benötigt einen Speicherzugriff, bei Sv32 also bis zu zwei zusätzliche Zugriffe.",
+      "example": "Ein TLB-Miss kann zwei Seitentabellenzugriffe auslösen, bevor der eigentliche Load auf die Daten ausgeführt wird.",
+      "pitfalls": [
+        "Ein TLB-Miss startet die Suche, aber ein ungültiger Eintrag kann zusätzlich zu einem Page Fault führen.",
+        "Die Zahl der Walk-Zugriffe hängt von der Zahl der durchlaufenen Ebenen ab."
+      ],
+      "related": [
+        "Translation Lookaside Buffer (TLB)",
+        "Sv32-Adressaufteilung",
+        "Mehrstufige Seitentabelle"
+      ],
+      "heading": "Page Walk bei Sv32"
+    },
+    {
+      "id": "era-27-k14",
+      "term": "Flache Seitentabelle",
+      "kind": "concept",
+      "short": "Eine flache Seitentabelle enthält direkt einen Eintrag für jede mögliche virtuelle Seite und kann dadurch sehr viel Speicher benötigen.",
+      "explanation": "Bei Sv32 gibt es mit 4-KiB-Seiten $2^{32-12}=2^{20}$ virtuelle Seiten. Mit 4 Byte pro Eintrag belegt eine flache Tabelle $2^{20}\\cdot4$ Byte, also 4 MiB pro Prozess. Bei 48 virtuellen Adressbits und 8 Byte pro Eintrag wären es $2^{36}\\cdot8$ Byte oder 512 GiB pro Prozess.",
+      "example": "Die 512-GiB-Rechnung zählt alle möglichen virtuellen Seiten des 48-Bit-Beispiels.",
+      "pitfalls": [
+        "Die Rechnung zählt mögliche virtuelle Seiten, nicht nur tatsächlich belegte Seiten.",
+        "Die Größen gelten für die jeweils genannten Seiten- und Eintragsgrößen."
+      ],
+      "related": [
+        "Virtueller Adressraum und Seitentabellen",
+        "Mehrstufige Seitentabelle",
+        "Sv32-Adressaufteilung"
+      ],
+      "heading": "RV64 – Wie groß wäre eine einstufige Tabelle?"
+    },
+    {
+      "id": "era-27-k15",
+      "term": "Mehrstufige Seitentabelle",
+      "kind": "concept",
+      "short": "Mehrere Seitentabellenebenen erlauben, Tabellen für ungenutzte virtuelle Adressbereiche wegzulassen.",
+      "explanation": "Eine obere Tabelle verweist nur für genutzte Bereiche auf untergeordnete Tabellen. Ist ein Eintrag ungültig, muss die zugehörige untere Tabelle nicht existieren. In Sv32 repräsentiert ein Ebene-1-Eintrag einen Bereich von 1024 Seiten, also 4 MiB. Der mögliche Speichervorteil kostet zusätzliche Speicherzugriffe während eines Page Walks.",
+      "example": "Ein nicht verwendeter 4-MiB-Bereich kann bei Sv32 durch einen ungültigen Eintrag der Ebene 1 abgedeckt sein.",
+      "pitfalls": [
+        "Mehr Ebenen können Seitentabellenspeicher sparen, machen einen vollständigen Walk aber länger.",
+        "Die Seitentabellen liegen im Speicher und müssen beim Walk gelesen werden."
+      ],
+      "related": [
+        "Page Walk",
+        "Flache Seitentabelle",
+        "Sv32-Adressaufteilung"
+      ],
+      "heading": "Warum zwei Ebenen?"
+    },
+    {
+      "id": "era-27-k16",
+      "term": "Sv39, Sv48 und Sv57",
+      "kind": "concept",
+      "short": "RISC-V-Modi erweitern die virtuelle Adressbreite in Schritten von 9 Bit pro zusätzlicher Seitentabellenebene.",
+      "explanation": "Bei 4-KiB-Seiten bleiben 12 Offsetbits; eine Seitentabelle mit 8-Byte-Einträgen fasst 512 Einträge und benötigt 9 Indexbits. Sv39 verwendet drei Ebenen und 39 virtuelle Adressbits, Sv48 vier Ebenen und 48 Bit, Sv57 fünf Ebenen und 57 Bit. Sv39 ist laut Mitschrift verpflichtend, während Sv48 und Sv57 optional sind; sechs Ebenen wären nötig, um mindestens 64 Adressbits mit 9-Bit-Indizes abzudecken.",
+      "example": "Für Sv48 gilt $4\\cdot9+12=48$ Adressbits.",
+      "pitfalls": [
+        "Diese Modi stellen nicht alle 64 Bit als nutzbare virtuelle Adressbits bereit.",
+        "Eine zusätzliche Ebene erhöht Speicher- und Zugriffskosten beim Page Walk."
+      ],
+      "related": [
+        "Mehrstufige Seitentabelle",
+        "Page Walk",
+        "Sv32-Adressaufteilung"
+      ],
+      "heading": "Warum keine vollen 64 Bit?"
+    },
+    {
+      "id": "era-27-k17",
+      "term": "Translation Lookaside Buffer (TLB)",
+      "kind": "definition",
+      "short": "Ein TLB ist ein kleiner Cache, der Übersetzungen von virtuellen zu physischen Seitennummern speichert.",
+      "explanation": "Bei einem TLB-Hit liefert der TLB die physische Seitennummer direkt. Bei einem TLB-Miss muss ein Page Walk die Übersetzung aus den Seitentabellen holen; eine gefundene Übersetzung kann danach im TLB gespeichert werden. Ein Miss bedeutet zusätzlichen Aufwand, selbst wenn die angeforderten Daten bereits in einem Cache liegen.",
+      "example": "Ein Sv48-Page-Walk kann bis zu vier Seitentabellenzugriffe benötigen.",
+      "pitfalls": [
+        "Der TLB speichert Seitennummernübersetzungen, nicht die geladenen Daten.",
+        "Ein TLB-Miss ist nicht dasselbe wie ein Daten-Cache-Miss."
+      ],
+      "related": [
+        "Page Walk",
+        "Virtueller Adressraum und Seitentabellen",
+        "TLB-Reichweite"
+      ],
+      "heading": "Translation Lookaside Buffer (TLB)"
+    },
+    {
+      "id": "era-27-k18",
+      "term": "TLB-Reichweite",
+      "kind": "theorem",
+      "short": "Bei einheitlicher Seitengröße ist die TLB-Reichweite die Zahl der TLB-Einträge multipliziert mit der Seitengröße.",
+      "explanation": "Jeder TLB-Eintrag kann eine Seitennummernübersetzung für eine Seite bereitstellen. Daher gilt $\\text{TLB-Reichweite}=\\text{Eintragszahl}\\cdot\\text{Seitengröße}$. Eine größere Reichweite kann mehr Speicher abdecken, ohne dass für jede Seite ein neuer Page Walk nötig wird.",
+      "example": "32 Einträge bei 4-KiB-Seiten decken $32\\cdot4\\,\\text{KiB}=128\\,\\text{KiB}$ ab.",
+      "pitfalls": [
+        "Die Reichweite ist nicht die Kapazität des Daten-Caches.",
+        "Bei unterschiedlich großen Seiten kann ein Eintrag einen größeren Bereich abdecken."
+      ],
+      "related": [
+        "Translation Lookaside Buffer (TLB)",
+        "Seitengröße und interne Fragmentierung",
+        "Große Seiten in Sv39"
+      ],
+      "heading": "Seitengröße und TLB-Reichweite"
+    },
+    {
+      "id": "era-27-k19",
+      "term": "Seitengröße und interne Fragmentierung",
+      "kind": "concept",
+      "short": "Größere Seiten erhöhen bei gleicher TLB-Eintragszahl die Reichweite, können aber innerhalb belegter Seiten mehr ungenutzten Speicher lassen.",
+      "explanation": "Speicher wird in ganzen Seiten vergeben. Der ungenutzte Rest einer teilweise belegten Seite heißt interne Fragmentierung. Bei 5 KiB Daten brauchen 4-KiB-Seiten insgesamt 8 KiB, davon bleiben 3 KiB ungenutzt; eine 16-KiB-Seite lässt 11 KiB ungenutzt.",
+      "example": "Der Wechsel von 4-KiB- auf 16-KiB-Seiten vervierfacht die TLB-Reichweite pro Eintrag, lässt im 5-KiB-Beispiel aber 8 KiB mehr ungenutzt.",
+      "pitfalls": [
+        "Interne Fragmentierung liegt innerhalb zugewiesener Speicherseiten.",
+        "Eine größere Seite ist nicht in jedem Fall speichersparender."
+      ],
+      "related": [
+        "TLB-Reichweite",
+        "Virtueller Adressraum und Seitentabellen",
+        "Große Seiten in Sv39"
+      ],
+      "heading": "Interne Fragmentierung"
+    },
+    {
+      "id": "era-27-k20",
+      "term": "Große Seiten in Sv39",
+      "kind": "concept",
+      "short": "Ein gültiger Blatteintrag auf einer höheren Sv39-Ebene kann eine größere Seite direkt abbilden und den Page Walk früher beenden.",
+      "explanation": "Endet die Übersetzung auf Ebene 0, beträgt der Offset 12 Bit und die Seite ist 4 KiB groß. Endet sie auf Ebene 1, kommen 9 Offsetbits hinzu und die Seite ist 2 MiB groß; auf Ebene 2 sind es insgesamt 30 Offsetbits und 1 GiB. Die übersprungenen VPN-Felder werden dabei Teil des Seitenoffsets. Svnapot kann außerdem 16 zusammenhängende 4-KiB-Seiten in einem TLB-Eintrag bündeln, ohne ihre einzelne Seitengröße zu ändern.",
+      "example": "Ein auf Ebene 1 endender Walk bildet eine $2^{21}$ Byte große Seite ab, also 2 MiB.",
+      "pitfalls": [
+        "Die Seitengröße hängt davon ab, auf welcher Ebene ein gültiger Blatteintrag endet.",
+        "Eine Svnapot-Abdeckung von 64 KiB ist keine einzelne 64-KiB-Seite."
+      ],
+      "related": [
+        "Sv39, Sv48 und Sv57",
+        "Page Walk",
+        "TLB-Reichweite"
+      ],
+      "heading": "Große Seiten in Sv39"
+    },
+    {
+      "id": "era-27-k21",
+      "term": "16-KiB-Seiten",
+      "kind": "example",
+      "short": "16-KiB-Seiten erhöhen die Übersetzungsreichweite pro TLB-Eintrag und können Fragmentierung sowie Anforderungen an Software verändern.",
+      "explanation": "Eine 16-KiB-Seite deckt viermal so viel Speicher ab wie eine 4-KiB-Seite pro TLB-Eintrag. Teilweise belegte Seiten können dadurch mehr interne Fragmentierung verursachen. Code, der die Seitengröße fest als `4096` annimmt, muss angepasst werden.",
+      "example": "Für 5 KiB Daten belegt eine 16-KiB-Seite 16 KiB, sodass 11 KiB innerhalb der Seite ungenutzt bleiben.",
+      "pitfalls": [
+        "Eine größere TLB-Reichweite pro Eintrag garantiert keine schnellere Anwendung.",
+        "Seitengrößen sollten nicht als feste Zahl angenommen werden, wenn die Plattform sie variieren kann."
+      ],
+      "related": [
+        "Seitengröße und interne Fragmentierung",
+        "TLB-Reichweite",
+        "Magic Numbers"
+      ],
+      "heading": "Android 15 mit 16-KiB-Seiten"
+    },
+    {
+      "id": "era-27-k22",
+      "term": "Cache-Sets und Assoziativität",
+      "kind": "definition",
+      "short": "Die Assoziativität gibt an, wie viele Cachezeilen in jedes Set passen, und bestimmt zusammen mit Kapazität und Zeilengröße die Set-Zahl.",
+      "explanation": "Für einen Cache mit gleich großen Zeilen gilt $\\text{Sets}=\\text{Kapazität}/(\\text{Zeilengröße}\\cdot\\text{Assoziativität})$. Bei gleicher Kapazität und Zeilengröße bedeuten weniger Sets mehr Ways pro Set. Mehr Assoziativität kann Konflikte um ein Set reduzieren, benötigt aber mehr Vergleichs- und Auswahlhardware.",
+      "example": "Ein 32-KiB-Cache mit 64-Byte-Zeilen und 8 Ways hat $32768/(64\\cdot8)=64$ Sets.",
+      "pitfalls": [
+        "Die Anzahl der Cachezeilen ist Set-Zahl mal Ways.",
+        "Mehr Ways verändern die Gesamtkapazität nicht, wenn Set-Zahl und Zeilengröße gleich bleiben."
+      ],
+      "related": [
+        "Cachezeilengröße",
+        "VIPT-Cache",
+        "Cache-Adresszerlegung"
+      ],
+      "heading": "Cachegröße, Assoziativität und Anzahl der Sets"
+    },
+    {
+      "id": "era-27-k23",
+      "term": "VIPT-Cache",
+      "kind": "definition",
+      "short": "Ein VIPT-Cache wählt das Set mit virtuellen Adressbits aus und vergleicht Tags anhand der physischen Adresse.",
+      "explanation": "VIPT steht für *Virtually Indexed, Physically Tagged*. Die Set-Auswahl kann parallel zur TLB-Übersetzung beginnen, wenn die Indexbits im Seitenoffset liegen. Der physische Tag steht erst nach der Übersetzung fest und wird dann mit den Cache-Tags verglichen.",
+      "example": "Bei einem VIPT-L1 kann die Set-Auswahl starten, während der TLB gleichzeitig die virtuelle Seitennummer übersetzt.",
+      "pitfalls": [
+        "Der Cache ist nicht vollständig virtuell adressiert; der Tag-Vergleich verwendet physische Adressbits.",
+        "Die parallele Auswahl setzt voraus, dass die Indexbits in der Übersetzung unveränderten Seitenoffsetbits liegen."
+      ],
+      "related": [
+        "Translation Lookaside Buffer (TLB)",
+        "Cache-Sets und Assoziativität",
+        "Virtueller Adressraum und Seitentabellen"
+      ],
+      "heading": "VIPT und parallele Set-Auswahl"
+    },
+    {
+      "id": "era-27-k24",
+      "term": "VIPT-Set-Grenze bei 4-KiB-Seiten",
+      "kind": "theorem",
+      "short": "Bei 4-KiB-Seiten und 64-Byte-Zeilen stehen höchstens sechs Seitenoffsetbits für den VIPT-Set-Index zur Verfügung.",
+      "explanation": "Der Seitenoffset ist 12 Bit breit. Eine 64-Byte-Zeile benötigt 6 Bit für die Auswahl des Bytes innerhalb der Zeile. Damit bleiben höchstens $12-6=6$ Bit für den Set-Index, also höchstens $2^6=64$ Sets, wenn die Set-Auswahl parallel zur Übersetzung erfolgen soll.",
+      "example": "Bei 64 Sets wählen Bits 11 bis 6 das Set und Bits 5 bis 0 das Byte innerhalb der Zeile.",
+      "pitfalls": [
+        "Die Grenze gilt für die genannten Seiten- und Zeilengrößen sowie diese VIPT-Anordnung.",
+        "Mit mehr Sets würde mindestens ein Indexbit aus der virtuellen Seitennummer stammen."
+      ],
+      "related": [
+        "VIPT-Cache",
+        "Cache-Sets und Assoziativität",
+        "Cachezeilengröße"
+      ],
+      "heading": "Warum 64 Cache-Sets?"
+    },
+    {
+      "id": "era-27-k25",
+      "term": "Cache-Synonyme",
+      "kind": "definition",
+      "short": "Cache-Synonyme sind verschiedene virtuelle Adressen, die auf dieselbe physische Adresse zeigen.",
+      "explanation": "Wenn ein VIPT-Set-Index Bits außerhalb des Seitenoffsets enthält, können zwei virtuelle Aliase derselben physischen Adresse unterschiedliche Sets auswählen. Dann kann dieselbe physische Datenzeile in mehreren Sets liegen und Cacheplatz doppelt belegen. Eine Architektur oder Softwarekonvention muss diese Situation verhindern oder behandeln.",
+      "example": "Bei 128 Sets benötigt der Index 7 Bit; mit 4-KiB-Seiten und 64-Byte-Zeilen stammt eines dieser Bits aus der virtuellen Seitennummer.",
+      "pitfalls": [
+        "Zwei virtuelle Adressen sind nur dann Synonyme, wenn sie auf dieselbe physische Adresse abbilden.",
+        "Mehr Sets allein erzeugen keine Aliase, können aber die Set-Auswahl verschiedener Aliase auseinanderlaufen lassen."
+      ],
+      "related": [
+        "VIPT-Cache",
+        "VIPT-Set-Grenze bei 4-KiB-Seiten",
+        "Virtueller Adressraum und Seitentabellen"
+      ],
+      "heading": "Mehr Sets oder mehr Ways?"
+    },
+    {
+      "id": "era-27-k26",
+      "term": "Cachezeilengröße",
+      "kind": "definition",
+      "short": "Die Cachezeilengröße ist die Datenmenge, die der Cache als zusammenhängenden Block speichert und bei einem Miss typischerweise überträgt.",
+      "explanation": "Der Zeilenoffset bestimmt die Position eines Bytes innerhalb der Zeile und benötigt $\\log_2(\\text{Zeilengröße})$ Bits. Bei fester Cachekapazität passen größere Zeilen in weniger Zeilenplätze. Eine 64-Byte-Zeile hat einen 6-Bit-Offset; im beschriebenen DDR5-Beispiel ergeben 16 Transfers zu je 4 Byte ebenfalls 64 Byte.",
+      "example": "Ein 32-KiB-Cache fasst 512 Zeilen zu 64 Byte oder 128 Zeilen zu 256 Byte.",
+      "pitfalls": [
+        "Zeilenoffset und Set-Index sind verschiedene Felder der Cache-Adresszerlegung.",
+        "Die DDR5-Rechnung gilt für den beschriebenen 32-Bit-Unterkanal und Burst, nicht für jede DDR5-Konfiguration."
+      ],
+      "related": [
+        "Cache-Sets und Assoziativität",
+        "Räumliche Lokalität",
+        "VIPT-Set-Grenze bei 4-KiB-Seiten"
+      ],
+      "heading": "Warum 64 Byte pro Cachezeile?"
+    },
+    {
+      "id": "era-27-k27",
+      "term": "Räumliche Lokalität",
+      "kind": "concept",
+      "short": "Räumliche Lokalität bedeutet, dass nach einem Speicherzugriff häufig auch benachbarte Adressen verwendet werden.",
+      "explanation": "Eine Cachezeile lädt bei einem Miss neben dem angeforderten Byte weitere benachbarte Daten. Folgt das Programm diesem Zugriffsmuster, können spätere Loads aus derselben Zeile bedient werden. Eine größere Zeile nutzt diesen Effekt, falls die zusätzlich geladenen Daten tatsächlich verwendet werden.",
+      "example": "Bei fortlaufendem Zugriff auf 4-Byte-Arraywerte passen 16 Werte in eine 64-Byte-Zeile.",
+      "pitfalls": [
+        "Benachbarte Daten sind nicht immer nützlich; bei unregelmäßigen Zugriffen können sie ungenutzt bleiben.",
+        "Eine Cachezeile enthält mehrere Bytes, nicht zwingend nur ein einzelnes geladenes Wort."
+      ],
+      "related": [
+        "Cachezeilengröße",
+        "Lokalität",
+        "Memory Pollution"
+      ],
+      "heading": "Räumliche Lokalität und Transferkosten"
+    },
+    {
+      "id": "era-27-k28",
+      "term": "Memory Pollution",
+      "kind": "concept",
+      "short": "Memory Pollution entsteht, wenn unnötig geladene Cache-Daten nützliche Daten verdrängen.",
+      "explanation": "Eine große Cachezeile kann benachbarte Daten übertragen, die das Programm nie verwendet. Diese Daten belegen Cacheplatz und können dadurch relevante Zeilen verdrängen. Der mögliche Vorteil räumlicher Lokalität hängt davon ab, ob die zusätzlichen Bytes später tatsächlich gebraucht werden.",
+      "example": "Bei einem Zugriff auf ein einzelnes Wort aus weit auseinanderliegenden Datensätzen kann der Rest der Zeile ungenutzt bleiben.",
+      "pitfalls": [
+        "Mehr übertragene Daten helfen nur, wenn das Programm sie mit ausreichender Wahrscheinlichkeit nutzt.",
+        "Memory Pollution bezeichnet hier die Verdrängung nützlicher Cache-Daten durch wenig nützliche geladene Daten."
+      ],
+      "related": [
+        "Räumliche Lokalität",
+        "Cachezeilengröße",
+        "Cache-Hierarchie"
+      ],
+      "heading": "Räumliche Lokalität und Transferkosten"
+    },
+    {
+      "id": "era-27-k29",
+      "term": "Cache-Hierarchie",
+      "kind": "concept",
+      "short": "Eine Cache-Hierarchie prüft bei einem Miss die nächste, meist größere und langsamere Speicherstufe.",
+      "explanation": "Ein Zugriff wird zunächst in den näheren Cache-Stufen gesucht; nur Misses gelangen zur nächsten Stufe. Die Cache-Stufen unterscheiden sich in Kapazität und Latenz. Eine zusätzliche Stufe lohnt sich besonders dann, wenn sie genügend Zugriffe abfängt, die sonst den langsameren Hauptspeicher erreichen würden.",
+      "example": "Bei Misses in L1, L2 und L3 erreicht der Zugriff im betrachteten Modell den DRAM.",
+      "pitfalls": [
+        "Nicht jeder Zugriff erreicht jede Cache-Stufe.",
+        "Die Kapazität eines tieferen Caches entspricht nicht automatisch seiner TLB-Reichweite."
+      ],
+      "related": [
+        "AMAT",
+        "Speicherhierarchie",
+        "Cache und Memory Wall"
+      ],
+      "heading": "Cache-Ebenen – Was bringt ein zusätzlicher L4?"
+    },
+    {
+      "id": "era-27-k30",
+      "term": "Lokale Miss-Rate und DRAM-Zugriffswahrscheinlichkeit",
+      "kind": "theorem",
+      "short": "Die Wahrscheinlichkeit eines DRAM-Zugriffs ist das Produkt der lokalen Miss-Raten aller vorherigen Cache-Stufen.",
+      "explanation": "Die lokale Miss-Rate einer Stufe bezieht sich nur auf Zugriffe, die diese Stufe tatsächlich erreichen. Deshalb müssen die Miss-Wahrscheinlichkeiten entlang des Pfads multipliziert werden. Für L1, L2 und L3 gilt $P(\\text{DRAM})=r_{\\text{miss,L1}}r_{\\text{miss,L2}}r_{\\text{miss,L3}}$.",
+      "example": "Bei Miss-Raten 0,04, 0,3 und 0,25 ist die DRAM-Wahrscheinlichkeit $0{,}04\\cdot0{,}3\\cdot0{,}25=0{,}003$, also 0,3 %.",
+      "pitfalls": [
+        "Lokale Miss-Raten dürfen nicht mit globalen Miss-Raten verwechselt werden.",
+        "Die lokalen Miss-Raten werden multipliziert, nicht addiert."
+      ],
+      "related": [
+        "Cache-Hierarchie",
+        "AMAT",
+        "Hit- und Miss-Raten"
+      ],
+      "heading": "Zen-4-Beispiel aus Zentralübung 5"
+    },
+    {
+      "id": "era-27-k31",
+      "term": "AMAT",
+      "kind": "definition",
+      "short": "AMAT ist die mittlere Speicherzugriffszeit unter Berücksichtigung der Zugriffszeiten und Miss-Wahrscheinlichkeiten der Speicherstufen.",
+      "explanation": "AMAT steht für *Average Memory Access Time*. Der Beitrag des DRAM zur AMAT ist im betrachteten Modell die Wahrscheinlichkeit eines DRAM-Zugriffs multipliziert mit der DRAM-Zugriffszeit. Die gesamte AMAT enthält zusätzlich die Zeit für die vorherigen Cache-Stufen und deren Miss-Kosten.",
+      "example": "Bei 0,3 % DRAM-Zugriffen und 62 ns DRAM-Zugriffszeit ist der DRAM-Beitrag $0{,}003\\cdot62\\,\\text{ns}=0{,}186\\,\\text{ns}$.",
+      "pitfalls": [
+        "Der DRAM-Beitrag allein ist nicht die gesamte AMAT.",
+        "Ein gewichteter Beitrag verwendet die Wahrscheinlichkeit, mit der ein Zugriff diese Stufe erreicht."
+      ],
+      "related": [
+        "Cache-Hierarchie",
+        "Lokale Miss-Rate und DRAM-Zugriffswahrscheinlichkeit",
+        "Speicherhierarchie"
+      ],
+      "heading": "Zen-4-Beispiel aus Zentralübung 5"
+    },
+    {
+      "id": "era-27-k32",
+      "term": "Perfekter L4-Cache",
+      "kind": "concept",
+      "short": "Ein perfekter L4 kann im Modell den DRAM-Beitrag zur AMAT entfernen, aber nicht die Zeit für die vorherigen Cache-Stufen.",
+      "explanation": "Ein perfekter L4 hat hier 0 ns Zugriffszeit und trifft bei jedem Zugriff, der ihn erreicht. Damit kann er höchstens den zuvor gewichteten DRAM-Beitrag einsparen. L1, L2 und L3 müssen weiterhin geprüft werden, sodass deren Zugriffszeiten bestehen bleiben.",
+      "example": "Wenn der DRAM-Beitrag 0,186 ns beträgt, kann ein perfekter L4 höchstens diese 0,186 ns einsparen.",
+      "pitfalls": [
+        "Ein perfekter L4 macht die gesamte Speicherzugriffszeit nicht zu null.",
+        "Ein realer L4 hat eine endliche Latenz und kann Misses haben."
+      ],
+      "related": [
+        "AMAT",
+        "Cache-Hierarchie",
+        "Lokale Miss-Rate und DRAM-Zugriffswahrscheinlichkeit"
+      ],
+      "heading": "Zen-4-Beispiel aus Zentralübung 5"
+    },
+    {
+      "id": "era-27-k33",
+      "term": "Reale und virtuelle L4-Caches",
+      "kind": "example",
+      "short": "Prozessoren können eine zusätzliche Cache-Stufe physisch oder als gemeinsam genutzten Teil vorhandener Cache-Kapazität bereitstellen.",
+      "explanation": "Einige Haswell-Varianten und Broadwell verwendeten einen zusätzlichen L4; bei Broadwell diente 128-MiB-eDRAM als L4 mit etwa 36,6 ns Zugriffslatenz gegenüber etwa 64,3 ns für DRAM. Für die L4-Tags wurde Platz im L3 gebraucht, wodurch dessen Kapazität im beschriebenen Beispiel von 8 MiB auf 6 MiB sank. Beim IBM z16 werden L3- und L4-Kapazitäten virtuell aus L2-Kapazität gebildet: Die Mitschrift nennt 256 MiB virtuellen L3 pro Chip und 2 GiB virtuellen L4 pro Drawer.",
+      "example": "Ein zusätzlicher L4 kann groß sein, aber sein Nutzen muss gegen Latenz und mögliche Kosten für andere Cache-Stufen abgewogen werden.",
+      "pitfalls": [
+        "Eine virtuelle Cache-Stufe ist nicht zwingend ein eigenständiger physischer Cache.",
+        "Mehr Cache-Kapazität garantiert keine entsprechende Verringerung der AMAT."
+      ],
+      "related": [
+        "Cache-Hierarchie",
+        "Perfekter L4-Cache",
+        "AMAT"
+      ],
+      "heading": "Virtuelle Cache-Stufen bei IBM"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-27T04:52:18.710Z"
+  }
+}
