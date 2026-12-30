@@ -1,0 +1,610 @@
+{
+  "schemaVersion": 1,
+  "unitId": "era-27",
+  "module": "ERA",
+  "unitNumber": 27,
+  "unitTitle": "Magic Numbers in Computer Architecture",
+  "sourceSha": "3c3f7c99359e17f9f01d50042b06fcf23a611713141cd0f39b7c3dd7494274ee",
+  "overview": "This unit explains common sizes of registers, virtual addresses, pages and caches, and the trade-offs behind them. A memory access proceeds from register use through virtual address translation and the TLB to the cache hierarchy. Examples illustrate the relationships among bit budgets, memory requirements, latency and spatial locality.",
+  "entries": [
+    {
+      "id": "era-27-k01",
+      "term": "Magic Numbers",
+      "kind": "concept",
+      "short": "Architectural magic numbers are frequently recurring sizes whose choice results from practical trade-offs.",
+      "explanation": "In software, a “magic number” often means a constant without a descriptive name. In computer architecture, the term here refers to typical values such as 32 registers, 4-KiB pages or 64-byte cache lines. Such values become established when they offer a workable balance of costs and benefits.",
+      "example": "4-KiB pages are common, although larger pages are also possible.",
+      "pitfalls": [
+        "A common architectural value is not mandatory for every architecture."
+      ],
+      "related": [
+        "Architectural trade-off",
+        "Page size and internal fragmentation",
+        "Cache line size"
+      ],
+      "heading": "Was sind Magic Numbers?"
+    },
+    {
+      "id": "era-27-k02",
+      "term": "Architectural trade-off (Architekturabwägung)",
+      "kind": "concept",
+      "short": "An architectural trade-off weighs the benefits of a design decision against its costs and consequences.",
+      "explanation": "A choice such as the number of registers affects several parts of a processor at once. More registers can reduce spilling and thus memory accesses, but require more bits in instructions and additional hardware. A suitable choice depends on factors including performance, area, energy consumption and encoding space.",
+      "example": "In a VIPT cache, more sets can make parallel set selection more difficult, while more ways increase associativity.",
+      "pitfalls": [
+        "A change can have advantages and disadvantages in different parts of the system at the same time."
+      ],
+      "related": [
+        "Magic Numbers",
+        "Register fields in the RISC-V instruction format",
+        "VIPT cache"
+      ],
+      "heading": "Beispielprozessoren und typische Werte"
+    },
+    {
+      "id": "era-27-k03",
+      "term": "Memory access path (Speicherzugriffspfad)",
+      "kind": "concept",
+      "short": "A memory access proceeds from the calculated virtual address through translation and cache checks to the data source.",
+      "explanation": "For a load, the processor uses register values to form a virtual address. The TLB can translate the virtual page number directly into a physical page number; a TLB miss triggers a page walk. The L1 data cache is then checked, and further misses lead to successive cache levels and ultimately main memory.",
+      "example": "For `lw a0, 0(a1)`, the processor forms the address from the contents of `a1` and the offset `0`.",
+      "pitfalls": [
+        "A TLB miss is a miss in the translation cache and is not automatically a page fault.",
+        "A cache miss does not necessarily lead to a DRAM access, because a lower cache level may supply the data."
+      ],
+      "related": [
+        "Virtual address space and page tables",
+        "Translation Lookaside Buffer (TLB)",
+        "Cache hierarchy"
+      ],
+      "heading": "Speicherzugriff als roter Faden"
+    },
+    {
+      "id": "era-27-k04",
+      "term": "Register fields in the RISC-V instruction format",
+      "kind": "notation",
+      "short": "`rs1` and `rs2` identify source registers, `rd` identifies the destination register, and their field width determines how many registers can be addressed.",
+      "explanation": "In the 32-bit R-type format, `rs1`, `rs2` and `rd` are each 5 bits wide; the remaining fields are `funct7`, `funct3` and `opcode`. The I-type format has `rs1` and `rd`, while the 12-bit immediate occupies the space used by `funct7` and `rs2`. A field with $n$ bits can encode $2^n$ registers.",
+      "example": "In `lw a0, 0(a1)`, `a1` is in `rs1`, `a0` is in `rd`, and `0` is in the immediate field.",
+      "pitfalls": [
+        "In standard format diagrams, fields are arranged from the most significant to the least significant bit.",
+        "The field width determines the register selection, not the width of the register contents."
+      ],
+      "related": [
+        "Register",
+        "Machine instruction format",
+        "Instruction encoding with 64 registers"
+      ],
+      "heading": "Registerfelder im RISC-V-Befehlsformat"
+    },
+    {
+      "id": "era-27-k05",
+      "term": "Instruction encoding with 64 registers",
+      "kind": "concept",
+      "short": "64 registers require 6-bit register fields, leaving less space for other fields when instruction length is fixed.",
+      "explanation": "A 6-bit register field can address $2^6=64$ registers. In the 32-bit R-type format, three register fields together need three additional bits, leaving a total of 14 rather than 17 bits for `opcode`, `funct3` and `funct7`. In the I-type format, if the `funct3` and `opcode` fields remain unchanged, the register fields `rs1` and `rd` would together require two additional bits, reducing the immediate from 12 to 10 bits.",
+      "example": "The signed I-type immediate range would shrink from $[-2048,2047]$ to $[-512,511]$.",
+      "pitfalls": [
+        "With a fixed instruction length, additional register bits must come from the existing bit budget.",
+        "A larger register field does not automatically make all other fields larger."
+      ],
+      "related": [
+        "Register fields in the RISC-V instruction format",
+        "Spilling and register pressure",
+        "Compressed instructions"
+      ],
+      "heading": "Was wäre mit 64 Registern?"
+    },
+    {
+      "id": "era-27-k06",
+      "term": "Spilling and register pressure (Registerdruck)",
+      "kind": "concept",
+      "short": "Spilling moves values from the register set to memory when the number of values needed simultaneously exceeds the available registers.",
+      "explanation": "The compiler typically saves a spilled value on the stack with a store and later retrieves it with a load. This creates additional memory accesses for each spilled value that is needed later. Register pressure is particularly high when many intermediate values are live at the same time, for example during loop unrolling.",
+      "example": "`sw s0, 12(sp)` saves the old value of `s0`; `lw s0, 12(sp)` can restore it later.",
+      "pitfalls": [
+        "Spilling causes additional memory accesses, even though the stack is part of the running program's memory.",
+        "More registers can reduce spilling but do not guarantee its complete elimination."
+      ],
+      "related": [
+        "Register",
+        "Stack frame",
+        "Instruction encoding with 64 registers"
+      ],
+      "heading": "Wozu mehr Register?"
+    },
+    {
+      "id": "era-27-k07",
+      "term": "Why 32 registers?",
+      "kind": "concept",
+      "short": "32 registers give the compiler more working space, while 5-bit fields in 32-bit instructions can encode three register addresses.",
+      "explanation": "According to the rationale cited in the RISC-V ISA specification, 16 registers would in principle be sufficient for compiled code, but a 16-bit instruction with three 4-bit register addresses would leave only four bits for the operation encoding. A two-address format saves one register field but may require copies if a source value must be preserved. Three separate 5-bit register fields fit in 32-bit instructions. RV32E uses 16 registers and, according to the lecture notes, saves approximately a quarter of the core area when memory is excluded from that calculation.",
+      "example": "Three 5-bit fields occupy 15 bits of a 32-bit R-type instruction, leaving 17 bits for the remaining fields.",
+      "pitfalls": [
+        "The number of registers is influenced by both compiler needs and instruction formats.",
+        "The area figure for RV32E does not refer to the total chip area including memory."
+      ],
+      "related": [
+        "Register fields in the RISC-V instruction format",
+        "Spilling and register pressure",
+        "Machine instruction format"
+      ],
+      "heading": "Warum 32 Register?"
+    },
+    {
+      "id": "era-27-k08",
+      "term": "Compressed instructions (komprimierte Befehle)",
+      "kind": "concept",
+      "short": "RISC-V compression encodes frequently used operations in 16-bit instructions and can directly address only a selection of registers in doing so.",
+      "explanation": "A shorter instruction has fewer bits for operands and register addresses. Many compressed forms therefore restrict at least some register fields to a smaller selection, often eight registers. This is often useful because register accesses are not evenly distributed: according to the lecture notes, in SPEC CPU2006 two thirds of accesses were to one quarter of the registers.",
+      "example": "If a program frequently uses a small number of registers, suitable compressed instructions can reduce code size.",
+      "pitfalls": [
+        "Not every compressed instruction uses the same selection of registers.",
+        "An uneven distribution of accesses does not mean that infrequently used registers are unnecessary."
+      ],
+      "related": [
+        "Register fields in the RISC-V instruction format",
+        "Why 32 registers?",
+        "Instruction encoding with 64 registers"
+      ],
+      "heading": "Komprimierte Befehle und Verteilung der Registerzugriffe"
+    },
+    {
+      "id": "era-27-k09",
+      "term": "Intel APX",
+      "kind": "example",
+      "short": "Intel APX extends x86 with additional general-purpose registers and uses, among other things, a new prefix for instruction encoding.",
+      "explanation": "APX expands the x86 register set from 16 to 32 general-purpose registers, introducing registers `R16` through `R31`. Intel reports 10% fewer loads and more than 20% fewer stores; the slide also states that APX requires approximately 10% fewer instructions and that the code is 11% longer on average. These percentages refer to different metrics and do not permit a direct calculation of the net change in code size without further information.",
+      "example": "The additional prefix `REX2` enables encodings for the additional registers and can lengthen instructions.",
+      "pitfalls": [
+        "More registers do not necessarily reduce code size, because additional encoding bits may be needed.",
+        "Instruction count, code bytes, loads and stores measure different quantities."
+      ],
+      "related": [
+        "Spilling and register pressure",
+        "Instruction encoding with 64 registers",
+        "Architectural trade-off"
+      ],
+      "heading": "Gegenbeispiel Intel APX"
+    },
+    {
+      "id": "era-27-k10",
+      "term": "Virtual address space and page tables",
+      "kind": "definition",
+      "short": "A process uses virtual addresses that its page table maps, page by page, to regions of physical memory.",
+      "explanation": "Each process has its own virtual address space (virtueller Adressraum) and associated page table (Seitentabelle). The page table maps virtual pages to physical pages; consecutive virtual pages do not have to be adjacent in physical memory. A virtual page number is unique only within its respective process.",
+      "example": "Virtual page 0 of two processes can point to two different physical pages.",
+      "pitfalls": [
+        "Identical virtual page numbers in two processes do not imply the same physical page.",
+        "The page offset remains unchanged during translation."
+      ],
+      "related": [
+        "Page tables and permissions",
+        "Sv32 address breakdown",
+        "Page walk",
+        "Translation Lookaside Buffer (TLB)"
+      ],
+      "heading": "Virtueller Speicher und Adressübersetzung"
+    },
+    {
+      "id": "era-27-k11",
+      "term": "Sv32 address breakdown (Sv32-Adressaufteilung)",
+      "kind": "notation",
+      "short": "Sv32 divides a 32-bit address into `VPN[1]` with 10 bits, `VPN[0]` with 10 bits, and a 12-bit page offset.",
+      "explanation": "The virtual page number consists of two fields: `VPN[1]` selects an entry at level 1 and `VPN[0]` selects an entry at level 0. The page offset determines the position within a 4-KiB page. During translation, the virtual page number fields are replaced by the physical page number, while the offset remains unchanged.",
+      "example": "$10+10+12=32$ address bits.",
+      "pitfalls": [
+        "The VPN fields index tables; they are not themselves the physical page number.",
+        "The page offset is not replaced by part of the physical page number."
+      ],
+      "related": [
+        "Virtual address space and page tables",
+        "Page walk",
+        "Sv32 page table entry"
+      ],
+      "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+    },
+    {
+      "id": "era-27-k12",
+      "term": "Sv32 page table entry (Sv32-Seitentabelleneintrag)",
+      "kind": "definition",
+      "short": "An Sv32 page table entry is 4 bytes in size and contains a physical page number plus status and permission bits.",
+      "explanation": "According to the lecture notes, an entry contains 22 PPN bits and 10 flag bits, including bits for valid, readable and writable. A 4-KiB table therefore holds $4096/4=1024$ entries. Ten index bits are sufficient to select one of these entries.",
+      "example": "An index value from 0 to 1023 selects an entry in an Sv32 table.",
+      "pitfalls": [
+        "An invalid entry does not provide a valid translation.",
+        "The entry size of 4 bytes is not the size of the physical page."
+      ],
+      "related": [
+        "Sv32 address breakdown",
+        "Page walk",
+        "Page tables and permissions"
+      ],
+      "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+    },
+    {
+      "id": "era-27-k13",
+      "term": "Page Walk",
+      "kind": "method",
+      "short": "On a TLB miss, a page walk follows the page table levels to translate a virtual page number into a physical page number.",
+      "explanation": "In Sv32, the walk begins at the level-1 table designated by `satp`. `VPN[1]` selects an entry there; if it points to a level-0 table, `VPN[0]` selects the entry containing the physical page number. The physical address is formed from this PPN and the unchanged page offset. Each level traversed requires a memory access, so Sv32 requires up to two additional accesses.",
+      "example": "A TLB miss can trigger two page table accesses before the actual load of the data is performed.",
+      "pitfalls": [
+        "A TLB miss starts the search, but an invalid entry can also lead to a page fault.",
+        "The number of accesses during a walk depends on the number of levels traversed."
+      ],
+      "related": [
+        "Translation Lookaside Buffer (TLB)",
+        "Sv32 address breakdown",
+        "Multilevel page table"
+      ],
+      "heading": "Page Walk bei Sv32"
+    },
+    {
+      "id": "era-27-k14",
+      "term": "Flat page table (flache Seitentabelle)",
+      "kind": "concept",
+      "short": "A flat page table directly contains an entry for every possible virtual page and can therefore require a great deal of memory.",
+      "explanation": "In Sv32 with 4-KiB pages, there are $2^{32-12}=2^{20}$ virtual pages. With 4 bytes per entry, a flat table occupies $2^{20}\\cdot4$ bytes, or 4 MiB per process. With 48 virtual address bits and 8 bytes per entry, it would occupy $2^{36}\\cdot8$ bytes, or 512 GiB per process.",
+      "example": "The 512-GiB calculation counts all possible virtual pages in the 48-bit example.",
+      "pitfalls": [
+        "The calculation counts possible virtual pages, not just pages that are actually occupied.",
+        "The sizes apply to the page and entry sizes specified in each case."
+      ],
+      "related": [
+        "Virtual address space and page tables",
+        "Multilevel page table",
+        "Sv32 address breakdown"
+      ],
+      "heading": "RV64 – Wie groß wäre eine einstufige Tabelle?"
+    },
+    {
+      "id": "era-27-k15",
+      "term": "Multilevel page table (mehrstufige Seitentabelle)",
+      "kind": "concept",
+      "short": "Multiple page table levels allow tables for unused virtual address ranges to be omitted.",
+      "explanation": "An upper-level table points to lower-level tables only for ranges in use. If an entry is invalid, the corresponding lower-level table need not exist. In Sv32, a level-1 entry represents a range of 1024 pages, or 4 MiB. The potential memory saving comes at the cost of additional memory accesses during a page walk.",
+      "example": "In Sv32, an unused 4-MiB range can be covered by an invalid level-1 entry.",
+      "pitfalls": [
+        "More levels can save page table memory, but make a full walk longer.",
+        "Page tables reside in memory and must be read during the walk."
+      ],
+      "related": [
+        "Page walk",
+        "Flat page table",
+        "Sv32 address breakdown"
+      ],
+      "heading": "Warum zwei Ebenen?"
+    },
+    {
+      "id": "era-27-k16",
+      "term": "Sv39, Sv48 and Sv57",
+      "kind": "concept",
+      "short": "RISC-V modes extend the virtual address width in increments of 9 bits per additional page table level.",
+      "explanation": "With 4-KiB pages, 12 bits are reserved for the offset; a page table with 8-byte entries holds 512 entries and requires 9 index bits. Sv39 uses three levels and 39 virtual address bits, Sv48 four levels and 48 bits, and Sv57 five levels and 57 bits. According to the lecture notes, Sv39 is mandatory, while Sv48 and Sv57 are optional; six levels would be needed to cover at least 64 address bits with 9-bit indices.",
+      "example": "For Sv48, there are $4\\cdot9+12=48$ address bits.",
+      "pitfalls": [
+        "These modes do not provide all 64 bits as usable virtual address bits.",
+        "An additional level increases memory and access costs during a page walk."
+      ],
+      "related": [
+        "Multilevel page table",
+        "Page walk",
+        "Sv32 address breakdown"
+      ],
+      "heading": "Warum keine vollen 64 Bit?"
+    },
+    {
+      "id": "era-27-k17",
+      "term": "Translation Lookaside Buffer (TLB)",
+      "kind": "definition",
+      "short": "A TLB is a small cache that stores translations from virtual to physical page numbers.",
+      "explanation": "On a TLB hit, the TLB supplies the physical page number directly. On a TLB miss, a page walk must obtain the translation from the page tables; a translation found can then be stored in the TLB. A miss adds overhead even if the requested data is already in a cache.",
+      "example": "An Sv48 page walk can require up to four page table accesses.",
+      "pitfalls": [
+        "The TLB stores page number translations, not the loaded data.",
+        "A TLB miss is not the same as a data cache miss."
+      ],
+      "related": [
+        "Page walk",
+        "Virtual address space and page tables",
+        "TLB reach"
+      ],
+      "heading": "Translation Lookaside Buffer (TLB)"
+    },
+    {
+      "id": "era-27-k18",
+      "term": "TLB reach (TLB-Reichweite)",
+      "kind": "theorem",
+      "short": "For a uniform page size, TLB reach is the number of TLB entries multiplied by the page size.",
+      "explanation": "Each TLB entry can provide a page number translation for one page. Therefore, $\\text{TLB-Reichweite}=\\text{Eintragszahl}\\cdot\\text{Seitengröße}$. Greater reach can cover more memory without requiring a new page walk for each page.",
+      "example": "32 entries with 4-KiB pages cover $32\\cdot4\\,\\text{KiB}=128\\,\\text{KiB}$.",
+      "pitfalls": [
+        "Reach is not the capacity of the data cache.",
+        "With pages of different sizes, an entry can cover a larger range."
+      ],
+      "related": [
+        "Translation Lookaside Buffer (TLB)",
+        "Page size and internal fragmentation",
+        "Large pages in Sv39"
+      ],
+      "heading": "Seitengröße und TLB-Reichweite"
+    },
+    {
+      "id": "era-27-k19",
+      "term": "Page size and internal fragmentation",
+      "kind": "concept",
+      "short": "With the same number of TLB entries, larger pages increase reach but can leave more unused memory within allocated pages.",
+      "explanation": "Memory is allocated in whole pages. The unused remainder of a partially occupied page is called internal fragmentation (interne Fragmentierung). For 5 KiB of data, 4-KiB pages require 8 KiB in total, leaving 3 KiB unused; a 16-KiB page leaves 11 KiB unused.",
+      "example": "Switching from 4-KiB to 16-KiB pages quadruples TLB reach per entry, but leaves 8 KiB more unused in the 5-KiB example.",
+      "pitfalls": [
+        "Internal fragmentation occurs within allocated memory pages.",
+        "A larger page does not always save memory."
+      ],
+      "related": [
+        "TLB reach",
+        "Virtual address space and page tables",
+        "Large pages in Sv39"
+      ],
+      "heading": "Interne Fragmentierung"
+    },
+    {
+      "id": "era-27-k20",
+      "term": "Large pages in Sv39 (große Seiten in Sv39)",
+      "kind": "concept",
+      "short": "A valid leaf entry at a higher Sv39 level can map a larger page directly and end the page walk earlier.",
+      "explanation": "If translation ends at level 0, the offset is 12 bits and the page is 4 KiB in size. If it ends at level 1, 9 offset bits are added and the page is 2 MiB; at level 2, the offset is 30 bits in total and the page is 1 GiB. The skipped VPN fields become part of the page offset. Svnapot can also combine 16 contiguous 4-KiB pages in one TLB entry without changing their individual page size.",
+      "example": "A walk ending at level 1 maps a page of $2^{21}$ bytes, or 2 MiB.",
+      "pitfalls": [
+        "The page size depends on the level at which a valid leaf entry terminates the walk.",
+        "Svnapot coverage of 64 KiB is not a single 64-KiB page."
+      ],
+      "related": [
+        "Sv39, Sv48 and Sv57",
+        "Page walk",
+        "TLB reach"
+      ],
+      "heading": "Große Seiten in Sv39"
+    },
+    {
+      "id": "era-27-k21",
+      "term": "16-KiB pages (16-KiB-Seiten)",
+      "kind": "example",
+      "short": "16-KiB pages increase translation reach per TLB entry and can change fragmentation and software requirements.",
+      "explanation": "A 16-KiB page covers four times as much memory per TLB entry as a 4-KiB page. Partially occupied pages can consequently cause more internal fragmentation. Code that assumes a fixed page size of `4096` must be adapted.",
+      "example": "For 5 KiB of data, a 16-KiB page occupies 16 KiB, leaving 11 KiB unused within the page.",
+      "pitfalls": [
+        "Greater TLB reach per entry does not guarantee a faster application.",
+        "Page sizes should not be assumed to have a fixed value when the platform can vary them."
+      ],
+      "related": [
+        "Page size and internal fragmentation",
+        "TLB reach",
+        "Magic Numbers"
+      ],
+      "heading": "Android 15 mit 16-KiB-Seiten"
+    },
+    {
+      "id": "era-27-k22",
+      "term": "Cache sets and associativity (Cache-Sets und Assoziativität)",
+      "kind": "definition",
+      "short": "Associativity specifies how many cache lines fit in each set and, together with capacity and line size, determines the number of sets.",
+      "explanation": "For a cache with equally sized lines, $\\text{Sets}=\\text{Kapazität}/(\\text{Zeilengröße}\\cdot\\text{Assoziativität})$. With the same capacity and line size, fewer sets mean more ways per set. Greater associativity can reduce conflicts for a set but requires more comparison and selection hardware.",
+      "example": "A 32-KiB cache with 64-byte lines and 8 ways has $32768/(64\\cdot8)=64$ sets.",
+      "pitfalls": [
+        "The number of cache lines is the number of sets multiplied by the number of ways.",
+        "More ways do not change the total capacity if the number of sets and line size remain the same."
+      ],
+      "related": [
+        "Cache line size",
+        "VIPT cache",
+        "Cache address breakdown"
+      ],
+      "heading": "Cachegröße, Assoziativität und Anzahl der Sets"
+    },
+    {
+      "id": "era-27-k23",
+      "term": "VIPT cache (VIPT-Cache)",
+      "kind": "definition",
+      "short": "A VIPT cache selects the set using virtual address bits and compares tags using the physical address.",
+      "explanation": "VIPT stands for *Virtually Indexed, Physically Tagged*. Set selection can begin in parallel with TLB translation if the index bits lie within the page offset. The physical tag is known only after translation and is then compared with the cache tags.",
+      "example": "In a VIPT L1 cache, set selection can start while the TLB simultaneously translates the virtual page number.",
+      "pitfalls": [
+        "The cache is not addressed entirely virtually; the tag comparison uses physical address bits.",
+        "Parallel selection requires the index bits to lie within the page offset bits that remain unchanged during translation."
+      ],
+      "related": [
+        "Translation Lookaside Buffer (TLB)",
+        "Cache sets and associativity",
+        "Virtual address space and page tables"
+      ],
+      "heading": "VIPT und parallele Set-Auswahl"
+    },
+    {
+      "id": "era-27-k24",
+      "term": "VIPT set limit with 4-KiB pages",
+      "kind": "theorem",
+      "short": "With 4-KiB pages and 64-byte lines, at most six page offset bits are available for the VIPT set index.",
+      "explanation": "The page offset is 12 bits wide. A 64-byte line requires 6 bits to select the byte within the line. This leaves at most $12-6=6$ bits for the set index, or at most $2^6=64$ sets, if set selection is to take place in parallel with translation.",
+      "example": "With 64 sets, bits 11 through 6 select the set and bits 5 through 0 select the byte within the line.",
+      "pitfalls": [
+        "The limit applies to the specified page and line sizes and this VIPT arrangement.",
+        "With more sets, at least one index bit would come from the virtual page number."
+      ],
+      "related": [
+        "VIPT cache",
+        "Cache sets and associativity",
+        "Cache line size"
+      ],
+      "heading": "Warum 64 Cache-Sets?"
+    },
+    {
+      "id": "era-27-k25",
+      "term": "Cache synonyms (Cache-Synonyme)",
+      "kind": "definition",
+      "short": "Cache synonyms are different virtual addresses that map to the same physical address.",
+      "explanation": "If a VIPT set index contains bits outside the page offset, two virtual aliases of the same physical address can select different sets. The same physical data line can then reside in multiple sets, occupying cache space twice. An architecture or software convention must prevent or handle this situation.",
+      "example": "With 128 sets, the index requires 7 bits; with 4-KiB pages and 64-byte lines, one of these bits comes from the virtual page number.",
+      "pitfalls": [
+        "Two virtual addresses are synonyms only if they map to the same physical address.",
+        "More sets alone do not create aliases, but can cause different aliases to select different sets."
+      ],
+      "related": [
+        "VIPT cache",
+        "VIPT set limit with 4-KiB pages",
+        "Virtual address space and page tables"
+      ],
+      "heading": "Mehr Sets oder mehr Ways?"
+    },
+    {
+      "id": "era-27-k26",
+      "term": "Cache line size (Cachezeilengröße)",
+      "kind": "definition",
+      "short": "Cache line size is the amount of data that a cache stores as a contiguous block and typically transfers on a miss.",
+      "explanation": "The line offset determines the position of a byte within the line and requires $\\log_2(\\text{Zeilengröße})$ bits. With a fixed cache capacity, larger lines mean fewer line slots. A 64-byte line has a 6-bit offset; in the DDR5 example described, 16 transfers of 4 bytes each also yield 64 bytes.",
+      "example": "A 32-KiB cache holds 512 lines of 64 bytes or 128 lines of 256 bytes.",
+      "pitfalls": [
+        "The line offset and set index are different fields in the cache address breakdown.",
+        "The DDR5 calculation applies to the described 32-bit subchannel and burst, not every DDR5 configuration."
+      ],
+      "related": [
+        "Cache sets and associativity",
+        "Spatial locality",
+        "VIPT set limit with 4-KiB pages"
+      ],
+      "heading": "Warum 64 Byte pro Cachezeile?"
+    },
+    {
+      "id": "era-27-k27",
+      "term": "Spatial locality (räumliche Lokalität)",
+      "kind": "concept",
+      "short": "Spatial locality means that a memory access is often followed by accesses to nearby addresses.",
+      "explanation": "On a miss, a cache line brings in additional neighboring data along with the requested byte. If the program follows this access pattern, subsequent loads can be served from the same line. A larger line exploits this effect if the additional data loaded is actually used.",
+      "example": "When accessing 4-byte array elements sequentially, 16 elements fit in a 64-byte line.",
+      "pitfalls": [
+        "Neighboring data is not always useful; with irregular accesses, it may remain unused.",
+        "A cache line contains multiple bytes, not necessarily just one loaded word."
+      ],
+      "related": [
+        "Cache line size",
+        "Locality",
+        "Memory Pollution"
+      ],
+      "heading": "Räumliche Lokalität und Transferkosten"
+    },
+    {
+      "id": "era-27-k28",
+      "term": "Memory Pollution",
+      "kind": "concept",
+      "short": "Memory pollution occurs when unnecessarily loaded cache data evicts useful data.",
+      "explanation": "A large cache line can transfer neighboring data that the program never uses. This data occupies cache space and can consequently evict relevant lines. The potential benefit of spatial locality depends on whether the additional bytes are actually needed later.",
+      "example": "When accessing a single word from widely separated data records, the rest of the line may remain unused.",
+      "pitfalls": [
+        "Transferring more data helps only if the program is sufficiently likely to use it.",
+        "Here, memory pollution refers to the eviction of useful cache data by loaded data of little use."
+      ],
+      "related": [
+        "Spatial locality",
+        "Cache line size",
+        "Cache hierarchy"
+      ],
+      "heading": "Räumliche Lokalität und Transferkosten"
+    },
+    {
+      "id": "era-27-k29",
+      "term": "Cache hierarchy (Cache-Hierarchie)",
+      "kind": "concept",
+      "short": "On a miss, a cache hierarchy checks the next memory level, which is usually larger and slower.",
+      "explanation": "An access is first looked up in the nearer cache levels; only misses proceed to the next level. Cache levels differ in capacity and latency. An additional level is especially worthwhile if it handles enough accesses that would otherwise reach slower main memory.",
+      "example": "If L1, L2 and L3 all miss, the access reaches DRAM in the model considered.",
+      "pitfalls": [
+        "Not every access reaches every cache level.",
+        "The capacity of a lower-level cache does not automatically equal its TLB reach."
+      ],
+      "related": [
+        "AMAT",
+        "Memory hierarchy",
+        "Cache and memory wall"
+      ],
+      "heading": "Cache-Ebenen – Was bringt ein zusätzlicher L4?"
+    },
+    {
+      "id": "era-27-k30",
+      "term": "Local miss rate and probability of a DRAM access",
+      "kind": "theorem",
+      "short": "The probability of a DRAM access is the product of the local miss rates of all preceding cache levels.",
+      "explanation": "The local miss rate (lokale Miss-Rate) of a level refers only to accesses that actually reach that level. Therefore, the miss probabilities along the path must be multiplied. For L1, L2 and L3, $P(\\text{DRAM})=r_{\\text{miss,L1}}r_{\\text{miss,L2}}r_{\\text{miss,L3}}$.",
+      "example": "With miss rates of 0.04, 0.3 and 0.25, the DRAM access probability is $0{,}04\\cdot0{,}3\\cdot0{,}25=0{,}003$, or 0.3%.",
+      "pitfalls": [
+        "Local miss rates must not be confused with global miss rates.",
+        "Local miss rates are multiplied, not added."
+      ],
+      "related": [
+        "Cache hierarchy",
+        "AMAT",
+        "Hit and miss rates"
+      ],
+      "heading": "Zen-4-Beispiel aus Zentralübung 5"
+    },
+    {
+      "id": "era-27-k31",
+      "term": "AMAT",
+      "kind": "definition",
+      "short": "AMAT is the average memory access time, taking into account the access times and miss probabilities of the memory levels.",
+      "explanation": "AMAT stands for *Average Memory Access Time* (mittlere Speicherzugriffszeit). In the model considered, the DRAM contribution to AMAT is the probability of a DRAM access multiplied by the DRAM access time. Total AMAT also includes the time for preceding cache levels and their miss costs.",
+      "example": "With 0.3% of accesses reaching DRAM and a DRAM access time of 62 ns, the DRAM contribution is $0{,}003\\cdot62\\,\\text{ns}=0{,}186\\,\\text{ns}$.",
+      "pitfalls": [
+        "The DRAM contribution alone is not the total AMAT.",
+        "A weighted contribution uses the probability that an access reaches that level."
+      ],
+      "related": [
+        "Cache hierarchy",
+        "Local miss rate and probability of a DRAM access",
+        "Memory hierarchy"
+      ],
+      "heading": "Zen-4-Beispiel aus Zentralübung 5"
+    },
+    {
+      "id": "era-27-k32",
+      "term": "Perfect L4 cache (perfekter L4-Cache)",
+      "kind": "concept",
+      "short": "In the model, a perfect L4 can eliminate the DRAM contribution to AMAT, but not the time for preceding cache levels.",
+      "explanation": "Here, a perfect L4 has an access time of 0 ns and hits on every access that reaches it. It can therefore save at most the previously weighted DRAM contribution. L1, L2 and L3 must still be checked, so their access times remain.",
+      "example": "If the DRAM contribution is 0.186 ns, a perfect L4 can save at most that 0.186 ns.",
+      "pitfalls": [
+        "A perfect L4 does not reduce the total memory access time to zero.",
+        "A real L4 has finite latency and can have misses."
+      ],
+      "related": [
+        "AMAT",
+        "Cache hierarchy",
+        "Local miss rate and probability of a DRAM access"
+      ],
+      "heading": "Zen-4-Beispiel aus Zentralübung 5"
+    },
+    {
+      "id": "era-27-k33",
+      "term": "Physical and virtual L4 caches",
+      "kind": "example",
+      "short": "Processors can provide an additional cache level physically or as a shared part of existing cache capacity.",
+      "explanation": "Some Haswell variants and Broadwell used an additional L4; in Broadwell, 128 MiB of eDRAM served as L4 with approximately 36.6 ns access latency, compared with approximately 64.3 ns for DRAM. Space in L3 was needed for the L4 tags, reducing its capacity from 8 MiB to 6 MiB in the example described. In the IBM z16, L3 and L4 capacities are formed virtually from L2 capacity: the lecture notes cite 256 MiB of virtual L3 per chip and 2 GiB of virtual L4 per drawer.",
+      "example": "An additional L4 can be large, but its benefit must be weighed against latency and potential costs to other cache levels.",
+      "pitfalls": [
+        "A virtual cache level is not necessarily a separate physical cache.",
+        "More cache capacity does not guarantee a corresponding reduction in AMAT."
+      ],
+      "related": [
+        "Cache hierarchy",
+        "Perfect L4 cache",
+        "AMAT"
+      ],
+      "heading": "Virtuelle Cache-Stufen bei IBM"
+    }
+  ],
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "promptVersion": "k1",
+    "generatedAt": "2026-12-27T04:52:18.710Z"
+  }
+}

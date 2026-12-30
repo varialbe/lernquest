@@ -1,0 +1,2170 @@
+{
+  "schemaVersion": 1,
+  "id": "era-27",
+  "module": "ERA",
+  "number": 27,
+  "slug": "magic-numbers-rechnerarchitektur",
+  "title": "Magic Numbers in Computer Architecture",
+  "summary": "This unit explains typical sizes of registers, virtual addresses, pages, and caches. Worked calculations show how instruction encoding, TLB reach, locality, and memory access costs influence these values.",
+  "concepts": [
+    "Magic numbers and architectural trade-offs",
+    "Register fields and instruction encoding",
+    "Spilling and register pressure",
+    "Sv32 and page walks",
+    "Virtual address space and page tables",
+    "TLB reach",
+    "Page size and internal fragmentation",
+    "VIPT cache",
+    "Cache sets and associativity",
+    "Cache line size and spatial locality",
+    "Cache hierarchy and AMAT",
+    "Memory access path"
+  ],
+  "keyFacts": [
+    "Architectural magic numbers are frequently recurring values whose selection reflects trade-offs between costs and benefits.",
+    "A 5-bit register field can address 32 registers; addressing 64 registers requires a 6-bit field.",
+    "In the 32-bit R-type format, three register fields of 6 rather than 5 bits each require 3 additional bits in total.",
+    "Spilling moves values to the stack and causes additional stores and loads for each spilled value.",
+    "Sv32 divides a virtual address into VPN[1] with 10 bits, VPN[0] with 10 bits, and a 12-bit page offset.",
+    "With 4-KiB pages and 4-Byte entries, a page table contains 1024 entries and occupies 4 KiB.",
+    "During page translation, the offset within the page remains unchanged.",
+    "A flat Sv32 page table with 2²⁰ entries of 4 Byte each occupies 4 MiB per process.",
+    "A TLB stores translations from virtual to physical page numbers; a TLB miss triggers a page walk.",
+    "TLB reach (TLB-Reichweite) is the number of entries multiplied by the page size.",
+    "In Sv39, terminating a page walk at level 0, 1, or 2 gives page sizes of 4 KiB, 2 MiB, or 1 GiB, respectively.",
+    "In VIPT, the set index and cache line offset lie within the page offset so that set selection can begin in parallel with translation.",
+    "With 4-KiB pages and 64-Byte cache lines, at most 6 bits remain for the set index, allowing at most 64 sets.",
+    "For the same capacity and line size, fewer sets mean higher associativity.",
+    "Larger cache lines exploit spatial locality (räumliche Lokalität), but transfer more data on each miss and can cause memory pollution.",
+    "The probability of a DRAM access is the product of the local miss rates of the preceding cache levels.",
+    "A perfect L4 can eliminate at most the DRAM contribution to AMAT; accesses to earlier cache levels still occur."
+  ],
+  "tags": [],
+  "links": [],
+  "source": {
+    "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+    "sha256": "3c3f7c99359e17f9f01d50042b06fcf23a611713141cd0f39b7c3dd7494274ee",
+    "commit": "b21ec969935504e988f00422c6e757c0e78669cf"
+  },
+  "generator": {
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "reviewEffort": "high",
+    "promptVersion": "v3",
+    "generatedAt": "2026-12-27T04:38:21.365Z",
+    "review": {
+      "checked": 44,
+      "fixed": 4,
+      "removed": 0,
+      "notes": "Geprüft: 44 Fragen. Ergänzt die Selbstständigkeit der VIPT-Aliasfrage und repariert Verify-Skripte für flache Seitentabellengröße und mehrteilige Antworten. Die übrigen Antworten, Distraktoren und Erklärungen sind fachlich gedeckt."
+    }
+  },
+  "levels": [
+    {
+      "id": "era-27-l1",
+      "index": 1,
+      "kind": "basics",
+      "title": "Fundamentals",
+      "questions": [
+        {
+          "id": "era-27-l1-q01",
+          "type": "single",
+          "prompt": "What does “magic number” mean in computer architecture?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A number that appears only in self-modifying code"
+            },
+            {
+              "id": "b",
+              "text": "A numerical value randomly selected by the processor at runtime"
+            },
+            {
+              "id": "c",
+              "text": "A constant that must appear in every machine instruction"
+            },
+            {
+              "id": "d",
+              "text": "A frequently recurring architectural value whose choice is shaped by particular trade-offs"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "In computer architecture, the term refers to frequently used sizes, such as page or cache line sizes. They result from practical trade-offs and are not random values.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Was sind Magic Numbers?"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Magic numbers and architectural trade-offs"
+          ]
+        },
+        {
+          "id": "era-27-l1-q02",
+          "type": "cloze",
+          "prompt": "A 5-bit register field can address ___ different registers.",
+          "options": [
+            {
+              "id": "a",
+              "text": "16"
+            },
+            {
+              "id": "b",
+              "text": "64"
+            },
+            {
+              "id": "c",
+              "text": "32"
+            },
+            {
+              "id": "d",
+              "text": "128"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "With 5 bits, there are 2⁵ possible bit patterns. Therefore, 32 different registers can be addressed.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Registerfelder im RISC-V-Befehlsformat"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Register fields and instruction encoding"
+          ]
+        },
+        {
+          "id": "era-27-l1-q03",
+          "type": "single",
+          "prompt": "Which statement about R-type and I-type instructions is correct?",
+          "options": [
+            {
+              "id": "a",
+              "text": "In the I-type format, `opcode` is to the left of the immediate."
+            },
+            {
+              "id": "b",
+              "text": "In the I-type format, `funct7` is a separate field next to the immediate."
+            },
+            {
+              "id": "c",
+              "text": "`rs1`, `funct3`, `rd`, and `opcode` occupy the same bit positions in both formats."
+            },
+            {
+              "id": "d",
+              "text": "`rs2` occupies the same position in both formats."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The fields `rs1`, `funct3`, `rd`, and `opcode` remain in fixed positions. In the I-type format, the immediate occupies the space used by `funct7` and `rs2` together in the R-type format.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Registerfelder im RISC-V-Befehlsformat"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Register fields and instruction encoding"
+          ]
+        },
+        {
+          "id": "era-27-l1-q04",
+          "type": "truefalse",
+          "prompt": "With 64 registers, each register field requires 6 bits. In the 32-bit R-type format, 14 bits then remain for `opcode`, `funct3`, and `funct7` combined.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Three register fields of 6 bits each occupy 18 bits. Of the 32 bits, 14 remain for the three function and opcode fields.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Was wäre mit 64 Registern?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Register fields and instruction encoding"
+          ]
+        },
+        {
+          "id": "era-27-l1-q05",
+          "type": "multi",
+          "prompt": "Select all correct statements about spilling.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Register accesses are faster and use less energy than the corresponding memory accesses."
+            },
+            {
+              "id": "b",
+              "text": "Spilling increases the number of registers available at the same time."
+            },
+            {
+              "id": "c",
+              "text": "Spilling moves values for which no register is currently available to the stack."
+            },
+            {
+              "id": "d",
+              "text": "A spilled value typically requires an additional store and a later load."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Spilling saves values in memory to free registers for other intermediate results. It causes additional memory accesses; it does not change the number of registers.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Wozu mehr Register?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Spilling and register pressure"
+          ]
+        },
+        {
+          "id": "era-27-l1-q06",
+          "type": "diagram",
+          "prompt": "A load has just obtained a physical address. Which stage comes next in the memory access path shown?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    R[\"Register\"] --> V[\"Virtual address\"]\n    V --> P[\"Physical address\"]\n    P --> L1[\"L1 D-cache\"]\n    L1 --> Z[\"Cache line\"]\n    Z --> L23[\"L2 and L3 caches\"]",
+            "caption": "Order of stages in a load access"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "L1 D-cache"
+            },
+            {
+              "id": "b",
+              "text": "L2 and L3 caches"
+            },
+            {
+              "id": "c",
+              "text": "Virtual address"
+            },
+            {
+              "id": "d",
+              "text": "Register"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "After translation to a physical address, the L1 D-cache is checked. Only then do misses lead to lower cache levels.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Speicherzugriff als roter Faden"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Memory access path",
+            "Cache hierarchy and AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l1-q07",
+          "type": "single",
+          "prompt": "How is a virtual address divided into VPN fields and a page offset in Sv32?",
+          "options": [
+            {
+              "id": "a",
+              "text": "9-bit VPN[1], 11-bit VPN[0], 12-bit page offset"
+            },
+            {
+              "id": "b",
+              "text": "10-bit VPN[1], 10-bit VPN[0], 12-bit page offset"
+            },
+            {
+              "id": "c",
+              "text": "12-bit VPN[1], 10-bit VPN[0], 10-bit page offset"
+            },
+            {
+              "id": "d",
+              "text": "10-bit VPN[1], 12-bit VPN[0], 10-bit page offset"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "Sv32 uses two VPN fields of 10 bits each and a 12-bit page offset (Seitenoffset). Together they make 32 address bits.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Sv32 and page walks",
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l1-q08",
+          "type": "calc",
+          "prompt": "A page table is 4 KiB in size and each entry occupies 4 Byte. How many entries fit in it?",
+          "options": [
+            {
+              "id": "a",
+              "text": "4096"
+            },
+            {
+              "id": "b",
+              "text": "256"
+            },
+            {
+              "id": "c",
+              "text": "512"
+            },
+            {
+              "id": "d",
+              "text": "1024"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "4 KiB is 4096 Byte. Dividing 4096 by 4 Byte per entry gives 1024 entries.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Sv32 and page walks"
+          ]
+        },
+        {
+          "id": "era-27-l1-q09",
+          "type": "truefalse",
+          "prompt": "When a virtual address is translated, the page offset remains unchanged.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "The page table replaces the virtual page number with a physical page number. The position within the page remains the same.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Sv32 – Adressaufteilung und Seitentabellen"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l1-q10",
+          "type": "single",
+          "prompt": "What does a Translation Lookaside Buffer (TLB) store?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Only offsets within virtual pages"
+            },
+            {
+              "id": "b",
+              "text": "The complete data of all cache lines"
+            },
+            {
+              "id": "c",
+              "text": "Recently used translations from virtual to physical page numbers"
+            },
+            {
+              "id": "d",
+              "text": "The machine instructions of a process"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The TLB is a small cache for address translations. It stores pairs of page numbers, not the actual data accessed in memory.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Translation Lookaside Buffer (TLB)"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "TLB reach",
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l1-q11",
+          "type": "single",
+          "prompt": "Why does a 64-Byte cache line use 6 offset bits?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Because the associativity must be 6-way"
+            },
+            {
+              "id": "b",
+              "text": "Because the page offset is 6 bits wide"
+            },
+            {
+              "id": "c",
+              "text": "Because $2^6=64$ different Byte positions can be selected"
+            },
+            {
+              "id": "d",
+              "text": "Because 64 cache lines occupy exactly 6 Byte"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The cache line offset selects a Byte within the line. Selecting among 64 possible Byte positions requires log₂(64) = 6 bits.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum 64 Cache-Sets?"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "VIPT cache",
+            "Cache sets and associativity"
+          ]
+        },
+        {
+          "id": "era-27-l1-q12",
+          "type": "single",
+          "prompt": "Which statement describes spatial locality?",
+          "options": [
+            {
+              "id": "a",
+              "text": "After an access, neighboring addresses are also used soon afterward."
+            },
+            {
+              "id": "b",
+              "text": "The virtual page number remains constant on every access."
+            },
+            {
+              "id": "c",
+              "text": "A recently used value is used again soon."
+            },
+            {
+              "id": "d",
+              "text": "Every access is first written to DRAM."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Spatial locality concerns neighboring addresses. Cache lines load such neighboring data together, so later accesses to them can hit in the cache.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Räumliche Lokalität und Transferkosten"
+          },
+          "difficulty": 1,
+          "concepts": [
+            "Cache line size and spatial locality"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-27-l2",
+      "index": 2,
+      "kind": "apply",
+      "title": "Apply",
+      "questions": [
+        {
+          "id": "era-27-l2-q01",
+          "type": "calc",
+          "prompt": "A hypothetical I-type instruction uses 10 bits for a signed immediate. What range of values can it represent?",
+          "options": [
+            {
+              "id": "a",
+              "text": "$0$ to $1023$"
+            },
+            {
+              "id": "b",
+              "text": "$-1024$ to $1023$"
+            },
+            {
+              "id": "c",
+              "text": "$-511$ to $512$"
+            },
+            {
+              "id": "d",
+              "text": "$-512$ to $511$"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "A signed 10-bit two's complement value ranges from $-2^9$ to $2^9-1$, that is, from $-512$ to $511$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Was wäre mit 64 Registern?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Register fields and instruction encoding"
+          ]
+        },
+        {
+          "id": "era-27-l2-q02",
+          "type": "calc",
+          "prompt": "A process requires 5 KiB of data. Pages are allocated in full. With 4-KiB pages, how much memory remains unused within the allocated pages?",
+          "options": [
+            {
+              "id": "a",
+              "text": "1 KiB"
+            },
+            {
+              "id": "b",
+              "text": "7 KiB"
+            },
+            {
+              "id": "c",
+              "text": "3 KiB"
+            },
+            {
+              "id": "d",
+              "text": "5 KiB"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "5 KiB requires two 4-KiB pages, or 8 KiB in total. Of this, 3 KiB remains unused.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Interne Fragmentierung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Page size and internal fragmentation"
+          ]
+        },
+        {
+          "id": "era-27-l2-q03",
+          "type": "calc",
+          "prompt": "A TLB has 72 entries. Each entry covers a 4-KiB page. What is the TLB reach?",
+          "options": [
+            {
+              "id": "a",
+              "text": "144 KiB"
+            },
+            {
+              "id": "b",
+              "text": "576 KiB"
+            },
+            {
+              "id": "c",
+              "text": "288 KiB"
+            },
+            {
+              "id": "d",
+              "text": "72 KiB"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The reach is the number of entries times the page size: $72\\cdot4\\,\\text{KiB}=288\\,\\text{KiB}$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Seitengröße und TLB-Reichweite"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "TLB reach"
+          ]
+        },
+        {
+          "id": "era-27-l2-q04",
+          "type": "calc",
+          "prompt": "An L1 D-cache is 32 KiB in size, 8-way set associative, and has 64-Byte lines. How many sets does it have?",
+          "options": [
+            {
+              "id": "a",
+              "text": "128"
+            },
+            {
+              "id": "b",
+              "text": "32"
+            },
+            {
+              "id": "c",
+              "text": "256"
+            },
+            {
+              "id": "d",
+              "text": "64"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The number of sets is the cache size divided by the product of line size and associativity: $32768/(64\\cdot8)=64$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Cachegröße, Assoziativität und Anzahl der Sets"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cache sets and associativity"
+          ]
+        },
+        {
+          "id": "era-27-l2-q05-r1",
+          "type": "calc",
+          "prompt": "A byte-addressed VIPT L1 D-cache uses only bits within the 12-bit page offset of a 4-KiB page for the line offset and set index. The cache line is 64 Byte in size; its offset bits are the least significant bits of the page offset. What is the maximum possible number of sets?",
+          "options": [
+            {
+              "id": "a",
+              "text": "128"
+            },
+            {
+              "id": "b",
+              "text": "64"
+            },
+            {
+              "id": "c",
+              "text": "32"
+            },
+            {
+              "id": "d",
+              "text": "16"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "A 64-Byte line requires $\\log_2(64)=6$ offset bits. This leaves $12-6=6$ bits within the 12-bit page offset for the set index. Thus, at most $2^6=64$ sets are possible.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum 64 Cache-Sets?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "VIPT",
+            "Page offset",
+            "Cache line offset",
+            "Set index"
+          ]
+        },
+        {
+          "id": "era-27-l2-q06",
+          "type": "diagram",
+          "prompt": "In the page walk, `satp` points to the first-level page table. Which information remains unchanged when the physical address is formed?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    S[\"satp\"] --> E1[\"Selected entry at level 1\"]\n    V1[\"VPN[1]\"] -->|selects| E1\n    E1 -->|points to table| E0[\"Selected entry at level 0\"]\n    V0[\"VPN[0]\"] -->|selects| E0\n    E0 -->|Physical page number| PA[\"Physical address\"]\n    O[\"Page offset\"] -->|unchanged| PA",
+            "caption": "Two-level Sv32 page walk"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The page offset"
+            },
+            {
+              "id": "b",
+              "text": "VPN[1]"
+            },
+            {
+              "id": "c",
+              "text": "The virtual page number as a whole"
+            },
+            {
+              "id": "d",
+              "text": "The entry from level 1"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The page walk determines the physical page number. The offset is copied directly and continues to determine the position within the page.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Page Walk bei Sv32"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Sv32 and page walks",
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l2-q07",
+          "type": "diagram",
+          "prompt": "In the process shown, what happens if the translation is not found in the TLB?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    VPN[\"Virtual page number\"] --> TLB[\"TLB\"]\n    TLB -->|Hit| PPN[\"Physical page number\"]\n    TLB -->|Miss| W[\"Page walk through page tables\"]\n    W -->|New entry| TLB",
+            "caption": "TLB hit and TLB miss"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "The processor permanently discards the virtual address."
+            },
+            {
+              "id": "b",
+              "text": "The cache line offset is recalculated and replaces the VPN."
+            },
+            {
+              "id": "c",
+              "text": "The TLB directly generates the physical page number without accessing the page tables."
+            },
+            {
+              "id": "d",
+              "text": "A page walk looks up the translation and can then insert it into the TLB."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "A TLB miss leads to a page walk through the page tables. If the translation is found, it is added to the TLB as a new entry.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Translation Lookaside Buffer (TLB)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "TLB reach",
+            "Sv32 and page walks"
+          ]
+        },
+        {
+          "id": "era-27-l2-q08",
+          "type": "calc",
+          "prompt": "An array contains consecutive 4-Byte values. Starting with a cold cache, the values are read in order; a 64-Byte line contains 16 values. After the first miss, how many of these accesses hit per filled line?",
+          "options": [
+            {
+              "id": "a",
+              "text": "15"
+            },
+            {
+              "id": "b",
+              "text": "16"
+            },
+            {
+              "id": "c",
+              "text": "0"
+            },
+            {
+              "id": "d",
+              "text": "4"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "A line contains 16 values. The first access to the line misses; the remaining 15 values are already in the same loaded line.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Räumliche Lokalität und Transferkosten"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache line size and spatial locality"
+          ]
+        },
+        {
+          "id": "era-27-l2-q09",
+          "type": "calc",
+          "prompt": "The local miss rates of L1, L2, and L3 are 4 %, 30 %, and 25 %. What is the probability that an access misses in all three levels and reaches DRAM?",
+          "options": [
+            {
+              "id": "a",
+              "text": "3 %"
+            },
+            {
+              "id": "b",
+              "text": "0,03 %"
+            },
+            {
+              "id": "c",
+              "text": "7,5 %"
+            },
+            {
+              "id": "d",
+              "text": "0,3 %"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The local miss rates are multiplied: $0{,}04\\cdot0{,}30\\cdot0{,}25=0{,}003$, or 0,3 %.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zen-4-Beispiel aus Zentralübung 5"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache hierarchy and AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l2-q10",
+          "type": "single",
+          "prompt": "A VIPT cache has 128 sets and 64-Byte lines. With 4-KiB pages, the page offset is 12 bits; 128 sets require 7 index bits. Synonyms are different virtual addresses that point to the same physical address. What is a possible consequence of the set index using one bit of the virtual page number?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The cache can no longer store tags."
+            },
+            {
+              "id": "b",
+              "text": "All cache lines become fully associative lines."
+            },
+            {
+              "id": "c",
+              "text": "Virtual aliases of the same physical address can select different sets."
+            },
+            {
+              "id": "d",
+              "text": "The page offset automatically becomes 13 bits wide."
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "128 sets require 7 index bits. The seventh bit lies outside the 12-bit page offset; virtual aliases can differ in that bit and therefore place the same physical data in different sets.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Mehr Sets oder mehr Ways?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "VIPT cache",
+            "Cache sets and associativity"
+          ]
+        },
+        {
+          "id": "era-27-l2-q11",
+          "type": "truefalse",
+          "prompt": "For 5 KiB of data, 16-KiB pages cause less internal fragmentation than 4-KiB pages.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "With 4-KiB pages, 3 KiB remains unused; one 16-KiB page leaves 11 KiB unused. Larger pages can therefore cause more internal fragmentation.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Interne Fragmentierung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Page size and internal fragmentation"
+          ]
+        },
+        {
+          "id": "era-27-l2-n01",
+          "type": "single",
+          "prompt": "A CPU runs at 4 GHz. How long do four clock cycles take? Use $1\\,\\text{GHz}=10^9$ cycles per second and $1\\,\\text{ns}=10^{-9}\\,\\text{s}$.",
+          "options": [
+            {
+              "id": "a",
+              "text": "4 ns"
+            },
+            {
+              "id": "b",
+              "text": "16 ns"
+            },
+            {
+              "id": "c",
+              "text": "0,25 ns"
+            },
+            {
+              "id": "d",
+              "text": "1 ns"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "One cycle takes $1/(4\\cdot10^9)\\,\\text{s}=0{,}25\\,\\text{ns}$. Four cycles therefore take $1\\,\\text{ns}$.",
+          "source": {
+            "file": "Cache Misses Hits n Latency.md",
+            "heading": "**1. Was ist ein Zyklus?**"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Clock frequency",
+            "Cycle time"
+          ]
+        },
+        {
+          "id": "era-27-l2-n02",
+          "type": "single",
+          "prompt": "The number of memory accesses and the total number of program cycles are known for a program. Why can the average memory access time generally not be calculated simply by dividing one by the other?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Memory accesses never require clock cycles."
+            },
+            {
+              "id": "b",
+              "text": "The total can also include cycles for other program activities."
+            },
+            {
+              "id": "c",
+              "text": "The number of memory accesses is always equal to the number of cache misses."
+            },
+            {
+              "id": "d",
+              "text": "Every memory access always takes exactly one cycle."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The total number of program cycles can also include time for other instructions. Division gives the average memory access time only if the counted cycles consist exclusively of those access times.",
+          "source": {
+            "file": "Cache Misses Hits n Latency.md",
+            "heading": "**3. Welche Rolle spielt die Cachegröße?**"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "AMAT",
+            "Program cycles"
+          ]
+        },
+        {
+          "id": "era-27-l2-n03",
+          "type": "single",
+          "prompt": "Two programs run on the same cache but access different sequences of addresses. What can be concluded about their miss rates from the cache size alone?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The miss rates cannot be determined from that alone."
+            },
+            {
+              "id": "b",
+              "text": "Both programs must have the same miss rate."
+            },
+            {
+              "id": "c",
+              "text": "The program with more accesses must have the higher miss rate."
+            },
+            {
+              "id": "d",
+              "text": "Both programs must have a miss rate of zero."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Cache size describes capacity. The miss rate also depends on factors including the specific access sequence and the cache configuration.",
+          "source": {
+            "file": "Cache Misses Hits n Latency.md",
+            "heading": "**3. Welche Rolle spielt die Cachegröße?**"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cache size",
+            "Miss rate",
+            "Access sequence"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-27-l3",
+      "index": 3,
+      "kind": "deepen",
+      "title": "Explore in Depth",
+      "questions": [
+        {
+          "id": "era-27-l3-q01",
+          "type": "calc",
+          "prompt": "A 32-bit R-type instruction must encode three register fields of 6 bits each. How many bits remain for `opcode`, `funct3`, and `funct7` combined?",
+          "options": [
+            {
+              "id": "a",
+              "text": "20 bits"
+            },
+            {
+              "id": "b",
+              "text": "17 bits"
+            },
+            {
+              "id": "c",
+              "text": "14 bits"
+            },
+            {
+              "id": "d",
+              "text": "15 bits"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The register fields occupy $3\\cdot6=18$ bits. This leaves $32-18=14$ bits for the other three fields.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Was wäre mit 64 Registern?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Register fields and instruction encoding"
+          ]
+        },
+        {
+          "id": "era-27-l3-q02",
+          "type": "calc",
+          "prompt": "A flat Sv32 page table contains one entry per 4-KiB page of the virtual address space. Given 32 address bits and 4 Byte per entry, how large is it?",
+          "options": [
+            {
+              "id": "a",
+              "text": "16 MiB"
+            },
+            {
+              "id": "b",
+              "text": "4 GiB"
+            },
+            {
+              "id": "c",
+              "text": "4 KiB"
+            },
+            {
+              "id": "d",
+              "text": "4 MiB"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "12 bits select the offset, leaving 20 bits for the page number and $2^{20}$ entries. $2^{20}\\cdot4$ Byte is 4 MiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum zwei Ebenen?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Sv32 and page walks",
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l3-q03",
+          "type": "calc",
+          "prompt": "An RV64 implementation uses 48 virtual address bits, 4-KiB pages, and 8-Byte entries. How large would a flat page table be per process?",
+          "options": [
+            {
+              "id": "a",
+              "text": "512 MiB"
+            },
+            {
+              "id": "b",
+              "text": "1 TiB"
+            },
+            {
+              "id": "c",
+              "text": "32 GiB"
+            },
+            {
+              "id": "d",
+              "text": "512 GiB"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "There are $2^{48-12}=2^{36}$ virtual pages. Multiplying by 8 Byte per entry gives $2^{39}$ Byte, or 512 GiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "RV64 – Wie groß wäre eine einstufige Tabelle?"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l3-q04",
+          "type": "multi",
+          "prompt": "In Sv39, a page walk can end at a level before level 0. Select all correct statements.",
+          "options": [
+            {
+              "id": "a",
+              "text": "If it ends at level 0, the page size is 4 KiB."
+            },
+            {
+              "id": "b",
+              "text": "If it ends at level 1, the page offset remains 12 bits wide."
+            },
+            {
+              "id": "c",
+              "text": "If it ends at level 1, the page size is 2 MiB."
+            },
+            {
+              "id": "d",
+              "text": "Ending the page walk earlier always makes the page smaller."
+            },
+            {
+              "id": "e",
+              "text": "If it ends at level 2, the page size is 1 GiB."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "e"
+          ],
+          "explanation": "A walk that ends early extends the offset by the skipped VPN fields. This increases the page size from 4 KiB to 2 MiB or 1 GiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Große Seiten in Sv39"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Sv32 and page walks",
+            "Page size and internal fragmentation"
+          ]
+        },
+        {
+          "id": "era-27-l3-q05",
+          "type": "truefalse",
+          "prompt": "Sv48 forms 48 virtual address bits from four 9-bit VPN fields and a 12-bit page offset. The upper 16 bits are copies of bit 47.",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "The four VPN fields and the offset give $4\\cdot9+12=48$ address bits. In Sv48, the upper 16 bits must be copies of bit 47.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Vier Ebenen bei Sv48"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Virtual address space and page tables",
+            "Sv32 and page walks"
+          ]
+        },
+        {
+          "id": "era-27-l3-q06",
+          "type": "calc",
+          "prompt": "For a full 64 virtual address bits, 12 offset bits and at most 9 index bits per page table level are available. What is the minimum number of levels required?",
+          "options": [
+            {
+              "id": "a",
+              "text": "6"
+            },
+            {
+              "id": "b",
+              "text": "7"
+            },
+            {
+              "id": "c",
+              "text": "5"
+            },
+            {
+              "id": "d",
+              "text": "4"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "After subtracting the 12-bit offset, 52 bits remain. $\\lceil52/9\\rceil=6$ levels are required.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum keine vollen 64 Bit?"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l3-q07",
+          "type": "multi",
+          "prompt": "Select all correct statements about the trade-offs involved in choosing a cache line size.",
+          "options": [
+            {
+              "id": "a",
+              "text": "A larger line transfers more data per miss."
+            },
+            {
+              "id": "b",
+              "text": "For the same cache capacity, a larger line reduces the amount of data transferred per miss."
+            },
+            {
+              "id": "c",
+              "text": "Unused data loaded along with requested data can evict useful cache contents."
+            },
+            {
+              "id": "d",
+              "text": "With spatial locality, a larger line can load more neighboring data on a single miss."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "Larger lines can serve accesses to neighboring data, but require more transfer bandwidth. If the additionally loaded data is not used, it can evict other useful data.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Räumliche Lokalität und Transferkosten"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache line size and spatial locality"
+          ]
+        },
+        {
+          "id": "era-27-l3-q08",
+          "type": "multi",
+          "prompt": "A 32-KiB L1 D-cache is operated with smaller cache lines. Select all possible consequences consistent with the trade-off described.",
+          "options": [
+            {
+              "id": "a",
+              "text": "More tags are required."
+            },
+            {
+              "id": "b",
+              "text": "More cache lines fit in the cache."
+            },
+            {
+              "id": "c",
+              "text": "The full memory latency is eliminated on every miss."
+            },
+            {
+              "id": "d",
+              "text": "Sequential accesses can miss more often because fewer neighboring values are loaded per line."
+            },
+            {
+              "id": "e",
+              "text": "The cache automatically becomes fully associative."
+            }
+          ],
+          "correct": [
+            "a",
+            "b",
+            "d"
+          ],
+          "explanation": "At the same capacity, smaller lines allow more lines to fit, each requiring a tag. For sequential accesses, fewer neighboring values are loaded per miss.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zeilengröße bei gleicher L1-Kapazität"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Cache line size and spatial locality",
+            "Cache sets and associativity"
+          ]
+        },
+        {
+          "id": "era-27-l3-q09",
+          "type": "diagram",
+          "prompt": "An access misses in L3. Which level does the hierarchy check next?",
+          "context": {
+            "type": "mermaid",
+            "content": "flowchart LR\n    K[\"Core (registers)\"] <--> L1[\"L1\"]\n    L1 <--> L2[\"L2\"]\n    L2 <--> L3[\"L3 · 6 MiB\"]\n    L3 <--> L4[\"L4 (eDRAM) · 128 MiB\"]\n    L4 <--> D[\"DRAM\"]",
+            "caption": "Cache hierarchy with an additional L4"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "L1"
+            },
+            {
+              "id": "b",
+              "text": "The virtual page table directly"
+            },
+            {
+              "id": "c",
+              "text": "L4"
+            },
+            {
+              "id": "d",
+              "text": "Register"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "In the Broadwell configuration shown, an L3 miss leads to the L4 level. DRAM is reached only if the access also misses in L4.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Intel Haswell und Broadwell mit zusätzlichem L4"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache hierarchy and AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l3-q10",
+          "type": "calc",
+          "prompt": "The probability of a DRAM access is 0,003. The DRAM access takes 62 ns. What is its contribution to AMAT?",
+          "options": [
+            {
+              "id": "a",
+              "text": "18,6 ns"
+            },
+            {
+              "id": "b",
+              "text": "1,86 ns"
+            },
+            {
+              "id": "c",
+              "text": "0,0186 ns"
+            },
+            {
+              "id": "d",
+              "text": "0,186 ns"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The contribution is the probability times the access time: $0{,}003\\cdot62\\,\\text{ns}=0{,}186\\,\\text{ns}$.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zen-4-Beispiel aus Zentralübung 5"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Cache hierarchy and AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l3-q11",
+          "type": "multi",
+          "prompt": "Why is virtual address width limited in RISC-V modes instead of always being extended to 64 bits? Select all applicable statements.",
+          "options": [
+            {
+              "id": "a",
+              "text": "An additional page table level adds another memory access to a page walk."
+            },
+            {
+              "id": "b",
+              "text": "More virtual address bits automatically reduce the page offset."
+            },
+            {
+              "id": "c",
+              "text": "Additional levels require more memory for page tables and larger hardware structures."
+            },
+            {
+              "id": "d",
+              "text": "An additional level makes all page walks shorter."
+            },
+            {
+              "id": "e",
+              "text": "Sv57 already provides 128 PiB of virtual address space, which smaller platforms may not need."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "e"
+          ],
+          "explanation": "More levels increase page table and hardware overhead and add memory accesses to the page walk. The lecture notes say that Sv57 provides more address space than smaller platforms need.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum keine vollen 64 Bit?"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Virtual address space and page tables",
+            "Sv32 and page walks"
+          ]
+        },
+        {
+          "id": "era-27-l3-n01",
+          "type": "single",
+          "prompt": "A cache handles 1000 memory accesses. Their total access time is 7000 cycles; this does not include other program time. A hit takes 2 cycles, and each miss costs an additional 50 cycles. What is the miss rate?",
+          "options": [
+            {
+              "id": "a",
+              "text": "14 %"
+            },
+            {
+              "id": "b",
+              "text": "2 %"
+            },
+            {
+              "id": "c",
+              "text": "20 %"
+            },
+            {
+              "id": "d",
+              "text": "10 %"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "The average access time is $7000/1000=7$ cycles. From $7=2+m\\cdot50$, it follows that $m=0{,}1$, or 10 %.",
+          "source": {
+            "file": "Cache Misses Hits n Latency.md",
+            "heading": "**2. Wie berechnet man die Miss Rate?**"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Miss rate",
+            "AMAT",
+            "Miss penalty"
+          ]
+        },
+        {
+          "id": "era-27-l3-n02",
+          "type": "calc",
+          "prompt": "A cache's average memory access time is calculated as $\\mathrm{AMAT}=T_{\\mathrm{L1}}+r_{\\mathrm{miss,L1}}\\cdot P_{\\mathrm{L1}}$. Here, $T_{\\mathrm{L1}}$ is the L1 access time, $r_{\\mathrm{miss,L1}}$ is the L1 miss rate, and $P_{\\mathrm{L1}}$ is the additional time on an L1 miss. What is the AMAT given $T_{\\mathrm{L1}}=2\\,\\text{ns}$, a miss rate of $5\\,\\%$, and a miss penalty of $40\\,\\text{ns}$?",
+          "options": [
+            {
+              "id": "a",
+              "text": "4 ns"
+            },
+            {
+              "id": "b",
+              "text": "10 ns"
+            },
+            {
+              "id": "c",
+              "text": "42 ns"
+            },
+            {
+              "id": "d",
+              "text": "2 ns"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The average additional time due to misses is $0{,}05\\cdot 40\\,\\text{ns}=2\\,\\text{ns}$. Together with the L1 access time, this gives $4\\,\\text{ns}$.",
+          "source": {
+            "file": "tutorium mitschrift era 18.11.md",
+            "heading": null
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache hierarchy and AMAT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-27-l4",
+      "index": 4,
+      "kind": "boss",
+      "title": "Boss",
+      "questions": [
+        {
+          "id": "era-27-l4-q01",
+          "type": "single",
+          "prompt": "A processor has 32 TLB entries, 4-KiB pages, and a 4-MiB L3 cache. An access to a virtual page misses in the TLB even though the corresponding data is in L3. What is still needed before the processor can use the data address?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A full cache flush, because the TLB and L3 must have the same capacity"
+            },
+            {
+              "id": "b",
+              "text": "A DRAM access, even if L3 contains the data block"
+            },
+            {
+              "id": "c",
+              "text": "An additional page offset stored in L3"
+            },
+            {
+              "id": "d",
+              "text": "A page walk to translate the virtual page number into a physical page number"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "L3 can contain the data while the translation is missing from the TLB. A page walk first obtains the physical page number; a TLB miss does not automatically mean that the data must come from DRAM.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Seitengröße und TLB-Reichweite"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "TLB reach",
+            "Sv32 and page walks",
+            "Cache hierarchy and AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l4-q02",
+          "type": "multi",
+          "prompt": "An Sv32 process uses only small, separate regions of its virtual address space. Select all statements that explain how two page table levels save memory.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Every Sv32 process must reserve a complete flat table of 4 MiB."
+            },
+            {
+              "id": "b",
+              "text": "An entry at level 1 represents a virtual region of 4 MiB."
+            },
+            {
+              "id": "c",
+              "text": "An invalid entry at level 1 can make a corresponding level 0 table unnecessary."
+            },
+            {
+              "id": "d",
+              "text": "A page walk through both levels can require up to two additional memory accesses."
+            }
+          ],
+          "correct": [
+            "b",
+            "c",
+            "d"
+          ],
+          "explanation": "The hierarchical table does not need to create lower-level tables for unused regions. A level 1 entry covers 4 MiB; a two-level walk that traverses both levels can cost two memory accesses.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum zwei Ebenen?"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Sv32 and page walks",
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l4-q03-r1",
+          "type": "calc",
+          "prompt": "An L1 D-cache stores 48 KiB of data. A cache line contains 64 Byte of payload, and each set contains exactly 12 cache lines (12-way). Use $1\\,\\text{KiB}=1024\\,\\text{Byte}$. How many sets does the cache have, and how many set index bits does it need if sets are selected by a binary index?",
+          "options": [
+            {
+              "id": "a",
+              "text": "64 sets and 6 index bits"
+            },
+            {
+              "id": "b",
+              "text": "96 sets and 7 index bits"
+            },
+            {
+              "id": "c",
+              "text": "128 sets and 7 index bits"
+            },
+            {
+              "id": "d",
+              "text": "32 sets and 5 index bits"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The number of cache lines is $48\\cdot1024/64=768$. With 12 lines per set, this gives $768/12=64$ sets. Selecting among 64 sets using a binary index requires $\\log_2(64)=6$ index bits.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Cachegröße, Assoziativität und Anzahl der Sets"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cache capacity",
+            "Associativity",
+            "Cache sets",
+            "Set index"
+          ]
+        },
+        {
+          "id": "era-27-l4-q04",
+          "type": "single",
+          "prompt": "A page table contains a valid translation, but it is missing from the TLB. What happens on this TLB miss?",
+          "options": [
+            {
+              "id": "a",
+              "text": "The physical memory space is automatically freed."
+            },
+            {
+              "id": "b",
+              "text": "A page fault must occur."
+            },
+            {
+              "id": "c",
+              "text": "The page table is bypassed and the page offset is used as the PPN."
+            },
+            {
+              "id": "d",
+              "text": "The processor performs a page walk, finds the translation, and can insert it into the TLB."
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "A TLB miss initially means only that the translation is not in the TLB. If the page table entry is valid, the page walk can find the translation; a TLB miss is not automatically a page fault.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO9.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "TLB reach",
+            "Sv32 and page walks"
+          ]
+        },
+        {
+          "id": "era-27-l4-q05",
+          "type": "single",
+          "prompt": "A cache is empty. A program accesses each of several distinct memory blocks for the first time. What type of miss occurs on the first access to each block, even with an infinitely large cache?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Capacity miss"
+            },
+            {
+              "id": "b",
+              "text": "Dirty miss"
+            },
+            {
+              "id": "c",
+              "text": "Conflict miss"
+            },
+            {
+              "id": "d",
+              "text": "Compulsory miss"
+            }
+          ],
+          "correct": [
+            "d"
+          ],
+          "explanation": "A compulsory miss occurs on the first access to a memory block. It occurs even with an infinitely large cache because the block has not previously been loaded.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO12.md",
+            "heading": null
+          },
+          "difficulty": 4,
+          "concepts": [
+            "Cache line size and spatial locality",
+            "Cache hierarchy and AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l4-q06",
+          "type": "calc",
+          "prompt": "For an `lw`, the base register `a1` equals `0x1FF8`, the offset is `8`, and the page size is 4 KiB. What is the 12-bit page offset of the resulting virtual address?",
+          "options": [
+            {
+              "id": "a",
+              "text": "`0x008`"
+            },
+            {
+              "id": "b",
+              "text": "`0xFF8`"
+            },
+            {
+              "id": "c",
+              "text": "`0x000`"
+            },
+            {
+              "id": "d",
+              "text": "`0xFFF`"
+            }
+          ],
+          "correct": [
+            "c"
+          ],
+          "explanation": "The effective address is `0x1FF8 + 8 = 0x2000`. The lower 12 bits are `0x000`; crossing the page boundary does not change that.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO4.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Virtual address space and page tables",
+            "Memory access path"
+          ]
+        },
+        {
+          "id": "era-27-l4-q07",
+          "type": "multi",
+          "prompt": "Select all correct statements about an additional L4 cache and AMAT.",
+          "options": [
+            {
+              "id": "a",
+              "text": "Only accesses that miss in the preceding cache levels reach L4."
+            },
+            {
+              "id": "b",
+              "text": "A perfect L4 also eliminates the latencies of all hits in L1 through L3."
+            },
+            {
+              "id": "c",
+              "text": "A perfect L4 with an access time of 0 ns can eliminate at most the DRAM contribution to AMAT."
+            },
+            {
+              "id": "d",
+              "text": "Accesses to L1, L2, and L3 still occur even with a perfect L4."
+            }
+          ],
+          "correct": [
+            "a",
+            "c",
+            "d"
+          ],
+          "explanation": "An access reaches a later cache level only after misses in the preceding levels. In the model, a perfect L4 replaces the DRAM contribution, but not the time spent on earlier levels.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zen-4-Beispiel aus Zentralübung 5"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Cache hierarchy and AMAT"
+          ]
+        },
+        {
+          "id": "era-27-l4-q08-r1",
+          "type": "single",
+          "prompt": "A 200 MiB data set must be available jointly to two cores of the same IBM-z16 chip. Consider the cache levels in this order, moving outward from the core: L2 → virtual L3 → virtual L4. Select the first level whose scope covers both cores and whose capacity is at least 200 MiB.",
+          "context": {
+            "type": "table",
+            "content": "| Cache level | Capacity | Scope |\n|---|---:|---|\n| L2 | 32 MiB | per core |\n| Virtual L3 | 256 MiB | per chip |\n| Virtual L4 | 2 GiB | per drawer |",
+            "caption": "Capacities and scopes of cache levels in the IBM z16"
+          },
+          "options": [
+            {
+              "id": "a",
+              "text": "None, because all virtual cache levels are smaller than 200 MiB"
+            },
+            {
+              "id": "b",
+              "text": "Virtual L3 with 256 MiB per chip"
+            },
+            {
+              "id": "c",
+              "text": "Virtual L4 with 2 GiB per drawer"
+            },
+            {
+              "id": "d",
+              "text": "L2 with 32 MiB per core"
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "L2 applies only per core and therefore does not cover both cores jointly. The virtual L3 applies per chip and holds 256 MiB, enough for 200 MiB. L4 is also large enough but comes later in the specified order.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Virtuelle Cache-Stufen bei IBM"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cache hierarchy",
+            "Cache capacity",
+            "Scope",
+            "Virtual cache levels"
+          ]
+        },
+        {
+          "id": "era-27-l4-q09",
+          "type": "single",
+          "prompt": "An ISA is the interface of a processor visible to software and specifies, among other things, instructions and registers. A hypothetical 16-bit instruction uses three 4-bit register addresses. What does the calculation $16-3\\cdot4=4$ show about this encoding?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Only 4 bits remain for encoding the operation; separate register fields compete with the encoding of the operation."
+            },
+            {
+              "id": "b",
+              "text": "The three register fields together address only 4 registers."
+            },
+            {
+              "id": "c",
+              "text": "The ISA must switch to 32-bit instructions because 16-bit instructions cannot address registers."
+            },
+            {
+              "id": "d",
+              "text": "The instruction can address 16 different registers."
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "Three register fields occupy 12 of the 16 bits in total. This leaves 4 bits for the opcode and operation details; choosing many separate operand fields constrains the rest of the encoding.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO3.md",
+            "heading": null
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Register fields and instruction encoding",
+            "Magic numbers and architectural trade-offs"
+          ]
+        },
+        {
+          "id": "era-27-l4-q10",
+          "type": "calc",
+          "prompt": "L1, L2, and L3 have local miss rates of 4 %, 30 %, and 25 %. An additional L4 hits on 80 % of the accesses that reach it. What fraction of all accesses still reaches DRAM?",
+          "options": [
+            {
+              "id": "a",
+              "text": "0,06 %"
+            },
+            {
+              "id": "b",
+              "text": "0,006 %"
+            },
+            {
+              "id": "c",
+              "text": "0,3 %"
+            },
+            {
+              "id": "d",
+              "text": "0,6 %"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "explanation": "The fraction reaching DRAM is $0{,}04\\cdot0{,}30\\cdot0{,}25\\cdot(1-0{,}80)=0{,}0006$, or 0,06 % of all accesses.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Zen-4-Beispiel aus Zentralübung 5"
+          },
+          "difficulty": 5,
+          "concepts": [
+            "Cache hierarchy and AMAT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era-27-l5",
+      "index": 5,
+      "kind": "bonus",
+      "title": "Practice: Numbers at Work",
+      "questions": [
+        {
+          "id": "era-27-l5-q01",
+          "type": "single",
+          "prompt": "A compiler translates a loop with many values needed at the same time. What can it do if not enough registers are free?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Store the values in the TLB until registers become free again."
+            },
+            {
+              "id": "b",
+              "text": "Temporarily store some values on the stack and load them back later."
+            },
+            {
+              "id": "c",
+              "text": "Reduce the program's virtual address space."
+            },
+            {
+              "id": "d",
+              "text": "Increase the cache line size so that more values fit."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "This is called spilling: the compiler moves register values to the stack and loads them back later. These additional memory accesses are one reason why having more registers can be useful.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Wozu mehr Register?"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Spilling and register pressure"
+          ]
+        },
+        {
+          "id": "era-27-l5-q02",
+          "type": "truefalse",
+          "prompt": "Two independent processes with their own page tables use the same virtual address. Can the two addresses point to different locations in physical memory?",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Yes. Each process has its own virtual address space and its own page table. The same virtual address can therefore be mapped to physical memory differently for each process.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Virtueller Speicher und Adressübersetzung"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l5-q03",
+          "type": "estimate",
+          "prompt": "A contiguous region aligned to page boundaries is 768 KiB in size. How many complete pages of 4 KiB each cover it?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 64,
+            "max": 384,
+            "step": 1,
+            "answer": 192,
+            "tolerance": 0,
+            "unit": "pages",
+            "scale": "linear"
+          },
+          "explanation": "Divide the region's size by the page size: 768 / 4 = 192 pages.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Seitengröße und TLB-Reichweite"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Page size and internal fragmentation"
+          ]
+        },
+        {
+          "id": "era-27-l5-q04",
+          "type": "multi",
+          "prompt": "In a loop, you read an array of 4-Byte values sequentially. A cache line is 64 Byte in size. Which statements apply? Select all applicable answers.",
+          "options": [
+            {
+              "id": "a",
+              "text": "A cache line can contain 16 values of this size."
+            },
+            {
+              "id": "b",
+              "text": "Neighboring values can often be read from the same cache line."
+            },
+            {
+              "id": "c",
+              "text": "Even with randomly scattered accesses, the next values are guaranteed to be in the same line."
+            },
+            {
+              "id": "d",
+              "text": "The cache line automatically translates 16 virtual pages without a page walk."
+            }
+          ],
+          "correct": [
+            "a",
+            "b"
+          ],
+          "explanation": "64 Byte divided by 4 Byte per value gives 16 values per line. With sequential access, neighboring values are often already loaded; this exploits spatial locality.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Räumliche Lokalität und Transferkosten"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "Cache line size and spatial locality"
+          ]
+        },
+        {
+          "id": "era-27-l5-q05",
+          "type": "truefalse",
+          "prompt": "A server uses larger pages for a large, frequently accessed memory region. With the same number of TLB entries, this can cover more memory; however, partially occupied pages can contain more unused memory. Is this correct?",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "true"
+          ],
+          "explanation": "Each TLB entry covers one page, so TLB reach increases with page size. If a large page is only partially used, more internal fragmentation can also occur.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Interne Fragmentierung"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "TLB reach",
+            "Page size and internal fragmentation"
+          ]
+        },
+        {
+          "id": "era-27-l5-q06",
+          "type": "estimate",
+          "prompt": "A TLB has 48 entries; each entry translates a different 16-KiB page. What is the theoretical TLB reach in KiB?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 64,
+            "max": 1536,
+            "step": 4,
+            "answer": 768,
+            "tolerance": 0,
+            "unit": "KiB",
+            "scale": "linear"
+          },
+          "explanation": "The theoretical TLB reach is the number of entries times the page size: 48 · 16 = 768 KiB.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Translation Lookaside Buffer (TLB)"
+          },
+          "difficulty": 2,
+          "concepts": [
+            "TLB reach"
+          ]
+        },
+        {
+          "id": "era-27-l5-q07",
+          "type": "single",
+          "prompt": "A VIPT cache must select the cache set while TLB translation is still in progress. Why must the set index and cache line offset lie entirely within the page offset for this purpose?",
+          "options": [
+            {
+              "id": "a",
+              "text": "So that TLB translation can be skipped for all cache accesses."
+            },
+            {
+              "id": "b",
+              "text": "These bits are the same in the virtual and physical addresses and can therefore be used before the translation result is available."
+            },
+            {
+              "id": "c",
+              "text": "So that the page table automatically contains more entries per page."
+            },
+            {
+              "id": "d",
+              "text": "So that the cache tag no longer has to be compared with a physical address."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "The page offset remains unchanged during translation. This allows the cache to select the set in parallel with TLB translation; the physical address is still needed for the tag comparison.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "VIPT und parallele Set-Auswahl"
+          },
+          "difficulty": 4,
+          "concepts": [
+            "VIPT cache"
+          ]
+        },
+        {
+          "id": "era-27-l5-q08",
+          "type": "estimate",
+          "prompt": "An L1 cache has a capacity of 48 KiB, 64-Byte cache lines, and 12 lines per set. How many sets does it have?",
+          "options": [],
+          "correct": [],
+          "slider": {
+            "min": 16,
+            "max": 160,
+            "step": 1,
+            "answer": 64,
+            "tolerance": 0,
+            "unit": "sets",
+            "scale": "linear"
+          },
+          "explanation": "Divide the cache capacity by the number of bytes per set: 48 · 1024 / (64 · 12) = 64 sets.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Cachegröße, Assoziativität und Anzahl der Sets"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache sets and associativity"
+          ]
+        },
+        {
+          "id": "era-27-l5-q09",
+          "type": "single",
+          "prompt": "An operating system leaves a large virtual address region available to a process, even though the process initially uses only a few widely separated regions. Why do multilevel page tables help?",
+          "options": [
+            {
+              "id": "a",
+              "text": "All virtual pages are placed in a single cache set."
+            },
+            {
+              "id": "b",
+              "text": "Tables for unused address regions can be omitted."
+            },
+            {
+              "id": "c",
+              "text": "Every virtual address thereby becomes directly physical without translation."
+            },
+            {
+              "id": "d",
+              "text": "The process no longer needs a page table."
+            }
+          ],
+          "correct": [
+            "b"
+          ],
+          "explanation": "A flat table would have an entry for every possible virtual page. Multiple levels allow lower-level tables for unused address regions to be omitted.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Warum zwei Ebenen?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Virtual address space and page tables"
+          ]
+        },
+        {
+          "id": "era-27-l5-q10",
+          "type": "truefalse",
+          "prompt": "Suppose an additional L4 cache hits on every access that reaches it and has an access time of 0 ns in the model. Does this also eliminate the access times for L1, L2, and L3?",
+          "options": [
+            {
+              "id": "true",
+              "text": "True"
+            },
+            {
+              "id": "false",
+              "text": "False"
+            }
+          ],
+          "correct": [
+            "false"
+          ],
+          "explanation": "A perfect L4 can eliminate the DRAM contribution to average access time. Accesses to the earlier cache levels still occur.",
+          "source": {
+            "file": "ERA/01_Vorlesungen/Einführung in die Rechnerarchitektur VO27.md",
+            "heading": "Cache-Ebenen – Was bringt ein zusätzlicher L4?"
+          },
+          "difficulty": 3,
+          "concepts": [
+            "Cache hierarchy and AMAT"
+          ]
+        }
+      ]
+    }
+  ]
+}
